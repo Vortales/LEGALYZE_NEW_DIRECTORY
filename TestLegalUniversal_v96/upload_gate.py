@@ -18,11 +18,6 @@
 | ошибка | `gcB4oc bGkj2b` | `div.rUmyzd`, `div.oIIrVc` + «При загрузке произошла ошибка» | `IbS5tc wdK4Nc`, `tabindex="-1"` |
 | наведение на удаление | `gcB4oc XYXmld` | — | — |
 
-Коррекция v96: активность кнопки относится к моменту ФАКТИЧЕСКОЙ отправки
-сообщения, а не к подтверждению уже прикреплённых файлов. Gemini может держать
-кнопку disabled при пустом поле ввода; после вставки текста отправитель отдельно
-ожидает её активности.
-
 Крестик `div.zXgSbc` и `data-progressvalue="0"` есть во ВСЕХ состояниях —
 поэтому старый признак «есть крестик → файл готов» мог подтвердить файл,
 который вообще не загрузился.
@@ -32,8 +27,7 @@
 1. ошибка важнее всего: пока в чате есть чип с ошибкой — отправлять нельзя;
 2. ошибку считаем настоящей, только если она видна `ERROR_CONFIRM` раз подряд
    (защита от мигания индикатора);
-3. подтверждение вложений определяется загрузкой и именами файлов, а не
-   состоянием кнопки; после вставки текста отправитель ждёт активную кнопку;
+3. иначе ждём активную кнопку «Отправить» не дольше `SEND_BUTTON_TIMEOUT`;
 4. после `CHIP_ERROR_RETRIES` неудачных попыток на файл — перезагрузка браузера;
 5. пустой чат (нет текста в поле ввода) — не повод ни ждать, ни перезагружать:
    ориентир только вложения;
@@ -52,6 +46,66 @@
 """
 
 from __future__ import annotations
+
+import os
+import threading
+from pathlib import Path
+
+
+class AttachmentAttemptLedger:
+    """Не допускает повторный автоматический впрыск того же локального файла.
+
+    Идентификатор включает путь, размер и время изменения: одинаковая заявка
+    не отправляется бесконечно, но изменённая версия файла считается новой.
+    """
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._attempted = set()
+
+    @staticmethod
+    def _key(path):
+        value = Path(path)
+        try:
+            resolved = value.resolve(strict=False)
+        except Exception:
+            resolved = value.absolute()
+        try:
+            stat = resolved.stat()
+            size, mtime_ns = int(stat.st_size), int(stat.st_mtime_ns)
+        except OSError:
+            size, mtime_ns = -1, -1
+        return (os.path.normcase(str(resolved)), size, mtime_ns)
+
+    def claim_paths(self, paths):
+        """Забирает пути для одной попытки и возвращает только новые пути."""
+        claimed = []
+        with self._lock:
+            for path in paths or []:
+                if not path:
+                    continue
+                key = self._key(path)
+                if key in self._attempted:
+                    continue
+                self._attempted.add(key)
+                claimed.append(path)
+        return claimed
+
+    def reset(self, paths=None):
+        """Сбрасывает весь цикл либо только явные пути при новой заявке."""
+        with self._lock:
+            if paths is None:
+                self._attempted.clear()
+                return
+            wanted = {self._key(path)[0] for path in paths or [] if path}
+            if wanted:
+                self._attempted = {key for key in self._attempted
+                                   if key[0] not in wanted}
+
+    def has_attempted(self):
+        with self._lock:
+            return bool(self._attempted)
+
 
 # --------------------------------------------------------------------------- #
 #  Константы времени и порогов
@@ -259,22 +313,19 @@ def should_send(chips: list, send: dict, required: list,
                 now: float | None = None, settle: float = SETTLE_SECONDS) -> dict:
     """Можно ли прямо сейчас отправить запрос в чат.
 
-    Порядок проверок:
+    Порядок проверок — как решил пользователь:
 
     1. в чате есть чип с ошибкой (подтверждённой `error_streak` раз) — нельзя;
     2. идёт загрузка файла — нельзя, ждём;
-    3. не все обязательные файлы загрузились — нельзя, ждём;
-    4. после подтверждения не прошла выдержка — нельзя, ждём.
-
-    Кнопка «Отправить» намеренно не является условием готовности вложений:
-    Gemini может держать её disabled, пока текст сообщения ещё не вставлен.
-    После вставки текста `_try_send_pending` отдельно ждёт активную кнопку
-    перед фактическим кликом.
+    3. кнопка «Отправить» неактивна — нельзя, ждём (до 20 с);
+    4. не все обязательные файлы загрузились — нельзя, ждём;
+    5. после подтверждения не прошла выдержка — нельзя, ждём.
     """
     import time
 
     now = time.monotonic() if now is None else float(now)
     chips = normalize_chips(chips)
+    send = normalize_send(send)
     required = [name for name in (required or []) if name]
     result = {"ready": False, "reason": "", "chips": chips,
               "names": [chip["name"] for chip in ready_chips(chips)]}
@@ -293,6 +344,11 @@ def should_send(chips: list, send: dict, required: list,
         return result
     if uploading_chips(chips):
         result["reason"] = REASON_UPLOADING
+        return result
+    if not send["enabled"]:
+        # Кнопка закрыта и тогда, когда файлы ещё не прикрепились: это и есть
+        # главный признак «экспорт не завершён» (v58).
+        result["reason"] = REASON_BUTTON if send["found"] else REASON_NO_PAGE
         return result
     missing = missing_chips(chips, required)
     if missing:

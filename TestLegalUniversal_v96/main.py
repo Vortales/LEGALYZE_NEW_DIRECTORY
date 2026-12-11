@@ -281,10 +281,9 @@ SURFACE_STABLE_ROUNDS = 2     # сколько ОДИНАКОВЫХ замеро
 SURFACE_POLL_MS = 500         # период опроса состояния страницы
 THEME_MAX_REPAIRS = 4         # сколько раз подряд приводить тему к светлой,
                               # если страница всё равно тёмная
-UPLOAD_BLOCK_THRESHOLD = 6    # столько пустых попыток прикрепить файлы подряд
-                              # достаточно, чтобы считать: на ЭТОЙ странице
-                              # вложение не работает
+UPLOAD_BLOCK_THRESHOLD = 6    # столько пустых проверок до диагностического снимка
 UPLOAD_BLOCK_LOG_EVERY = 15.0  # и не чаще раза в столько секунд писать в лог
+UPLOAD_CONFIRM_TIMEOUT = 30.0  # после одной попытки нет подтверждения — стоп, без повтора
 
 # v77 (решение пользователя `plain_reason`): почему заявка не ушла — текстом
 # для прокурора, без технического мусора. Ключи — `reason` из
@@ -294,6 +293,7 @@ SEND_FAIL_REASONS = {
                       "стала активной",
     "chip-error": "чат не принял файл — вложение с ошибкой загрузки",
     "send": "чат не принял сообщение — кнопка «Отправить» не активировалась",
+    "attachment_unconfirmed": "Google AI не подтвердил вложения; повторная загрузка остановлена, чтобы не создавать дубликаты",
 }
 SEND_FAIL_FALLBACK = "чат не принял заявку"
 
@@ -972,7 +972,6 @@ def grant_mic_permission(browser: CDP, page: CDP):
     origins.update([
         "https://google.com",
         "https://www.google.com",
-        "https://gemini.google.com",
         "https://accounts.google.com",
     ])
 
@@ -1002,175 +1001,82 @@ def grant_mic_permission(browser: CDP, page: CDP):
 # Детект файлов в чате Google AI
 JS_CHECK_FILES = r"""
 (() => {
-// v58: состояние КАЖДОГО чипа вложения. По дампам пользователя
-// (`Загрузка.txt`, `После загрузки.txt`, `Ошибка загрузки.txt`, `Удалить.txt`):
-//   идёт загрузка  — у хоста чипа класс `oacyne`;
-//   ошибка загрузки — класс `bGkj2b`, значок `div.rUmyzd` и подпись
-//                    `div.oIIrVc` («При загрузке произошла ошибка»);
-//   готово          — ни того, ни другого.
-// Крестик `div.zXgSbc` и `data-progressvalue="0"` есть во ВСЕХ состояниях,
-// поэтому «готово» по ним больше НЕ определяется (раньше определялось, и
-// незагруженный файл считался прикреплённым).
-const EXPECTED_NAMES = __EXPECTED_NAMES_JSON__;
-const all = Array.from(document.querySelectorAll('div.ArblTe'));
-// v43.5: чипы вложены друг в друга — считаем только ВНЕШНИЕ узлы.
-const chips = all.filter((el) => {
+// v96: проверяем вложения только у ТЕКУЩЕГО композера. Чипы из истории,
+// боковой панели и прежних реплик не подтверждают файлы новой заявки.
+const composer = Array.from(document.querySelectorAll(
+    'textarea, [contenteditable="true"], [role="textbox"]')).find((el) => {
+        try { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
+        catch (e) { return false; }
+    });
+if (!composer) return {present: 0, uploading: false, errors: 0, names: [], chips: [],
+                        names_source: 'no-visible-composer'};
+const cr = composer.getBoundingClientRect();
+const nearComposer = (el) => {
     try {
-        const parent = el.parentElement;
-        return !(parent && parent.closest && parent.closest('div.ArblTe'));
-    } catch (e) { return true; }
+        const r = el.getBoundingClientRect();
+        if (!(r.width > 0 && r.height > 0)) return false;
+        const vg = r.bottom < cr.top ? cr.top - r.bottom :
+                   (cr.bottom < r.top ? r.top - cr.bottom : 0);
+        const hg = r.right < cr.left ? cr.left - r.right :
+                   (cr.right < r.left ? r.left - cr.right : 0);
+        return vg <= 180 && hg <= 120;
+    } catch (e) { return false; }
+};
+const selector = 'div.ArblTe, [class*="attachment"], [class*="Attachment"], '
+    + '[class*="file-chip"], [class*="fileChip"], [data-test-id*="attachment"]';
+let scope = composer;
+let candidates = [];
+for (let depth = 0; scope && depth <= 6; depth++, scope = scope.parentElement) {
+    try {
+        const found = Array.from(scope.querySelectorAll(selector)).slice(0, 100);
+        if (found.length) { candidates = found; break; }
+    } catch (e) {}
+}
+const unique = Array.from(new Set(candidates)).filter(nearComposer);
+// Чипы вложены друг в друга: берём только внешние карточки.
+const chips = unique.filter((el) => {
+    try { return !(el.parentElement && el.parentElement.closest('div.ArblTe')); }
+    catch (e) { return true; }
 });
 const items = [];
 let uploading = false;
 let errors = 0;
-let done = 0;
 const names = [];
-for (const chip of (chips.length ? chips : all)) {
+for (const chip of chips) {
     let fname = '';
     let hostClasses = '';
     try {
-        const host = chip.closest('div[role="button"]');
-        if (host) {
+        const host = chip.closest('[role="button"]');
+        if (host && nearComposer(host)) {
             hostClasses = String(host.className || '');
-            fname = (host.getAttribute('title') || host.getAttribute('aria-label') || '').trim();
+            fname = (host.getAttribute('data-name') || host.getAttribute('data-filename') ||
+                     host.getAttribute('title') || host.getAttribute('aria-label') || '').trim();
             if (!fname) {
                 const label = host.querySelector('div.zrI2ad');
-                const txt = (label ? label.innerText : host.innerText) || '';
-                fname = txt.replace(/\s+/g, ' ').trim();
+                fname = ((label ? label.innerText : host.innerText) || '').trim();
             }
         }
-        if (!fname) fname = ((chip.innerText || '').replace(/\s+/g, ' ').trim());
-        // v77 (решение пользователя `all_layers`): «Удалить Memphis.pdf» —
-        // это подпись КНОПКИ УДАЛЕНИЯ вложения (`title`/`aria-label`
-        // ближайшего `div[role="button"]`), а не имя файла. Выгрузка
-        // «Постановление_77.7z», сессия 20261202-192626-14112-d0525c
-        // (19:30:03–19:30:22): все четыре чипа пришли с префиксом, кнопка
-        // «Отправить» была активна (`send_enabled=true`), а шлюз 20 секунд
-        // отвечал `incomplete` — заявка уточнения 2.1-2 не ушла вовсе
-        // (`pending_send.json`: state=failed, fail_reason=button-timeout).
-        // Служебное слово срезаем здесь и в `upload_gate.clean_chip_name`.
+        if (!fname) fname = ((chip.innerText || chip.textContent || '').replace(/\s+/g, ' ').trim());
         fname = fname.replace(/^\s*(Удалить|Убрать|Remove|Delete)\s+(файл|file\s)?\s*/i, '')
                      .replace(/\s+(Удалить|Убрать|Remove|Delete)\s*$/i, '')
-                     .replace(/\s+/g, ' ').trim();
-        fname = fname.slice(0, 160);
+                     .replace(/\s+/g, ' ').trim().slice(0, 160);
     } catch (e) { fname = ''; }
-    // классы хоста могут дублироваться внутри чипа — смотрим и на сам чип
     let classes = hostClasses;
-    try { if (chip.className) classes += ' ' + String(chip.className); } catch (e) {}
-    const hasError = !!(chip.querySelector('div.oIIrVc')
-                       || chip.querySelector('div.rUmyzd'))
+    try { classes += ' ' + String(chip.className || ''); } catch (e) {}
+    const hasError = !!(chip.querySelector('div.oIIrVc, div.rUmyzd'))
                      || classes.indexOf('bGkj2b') >= 0;
     const isUploading = !hasError && classes.indexOf('oacyne') >= 0;
     if (hasError) errors += 1;
     if (isUploading) uploading = true;
-    // Без имени DOM-узел не подтверждает конкретный обязательный файл.
-    if (!hasError && !isUploading && fname) { done += 1; names.push(fname); }
-    items.push({ name: fname, uploading: isUploading, error: hasError });
+    if (!hasError && !isUploading && fname) names.push(fname);
+    items.push({name: fname, uploading: isUploading, error: hasError});
 }
-// v96: Google AI/Gemini иногда оставляет file-chip nodes в DOM, но пустыми
-// возвращает innerText/title/aria-label (выгрузка «Постановление_96.7z»:
-// аудит видел два чипа, однако основной опрос не получил имён; pending_send
-// отвечал `incomplete`). Ищем ожидаемые имена только в текущих чипах рядом с
-// композером и в их узлах/атрибутах. Текст всей страницы и общий контейнер
-// композера намеренно не читаются: старые реплики могут содержать те же имена.
-const expected = Array.isArray(EXPECTED_NAMES)
-    ? EXPECTED_NAMES.map(x => String(x || '').trim()).filter(Boolean) : [];
-if (expected.length) {
-    const composer = document.querySelector('textarea,[contenteditable="true"],[role="textbox"]');
-    const composerRect = (() => {
-        try { return composer && composer.getBoundingClientRect
-            ? composer.getBoundingClientRect() : null; } catch (e) { return null; }
-    })();
-    const nearComposer = (node) => {
-        if (!composerRect || !node || !node.getBoundingClientRect) return false;
-        try {
-            const r = node.getBoundingClientRect();
-            if (!(r.width > 0 && r.height > 0 && composerRect.width > 0)) return false;
-            const verticalGap = r.bottom < composerRect.top
-                ? composerRect.top - r.bottom
-                : (composerRect.bottom < r.top ? r.top - composerRect.bottom : 0);
-            const horizontalGap = r.right < composerRect.left
-                ? composerRect.left - r.right
-                : (composerRect.right < r.left ? r.left - composerRect.right : 0);
-            return verticalGap <= 180 && horizontalGap <= 120;
-        } catch (e) { return false; }
-    };
-    // В Gemini классы file-chip могут смениться, поэтому учитываем известные
-    // семантические контейнеры. Но ищем их только внутри ближайшего предка
-    // композера (не дальше 6 уровней): это не даёт захватить историю чата.
-    const attachmentSelector = 'div.ArblTe, [class*="attachment"], '
-        + '[class*="Attachment"], [class*="file-chip"], [class*="fileChip"], '
-        + '[data-test-id*="attachment"]';
-    let attachmentCandidates = [];
-    let composerScope = composer;
-    for (let depth = 0; composerScope && depth <= 6; depth++, composerScope = composerScope.parentElement) {
-        try {
-            const found = composerScope.querySelectorAll
-                ? Array.from(composerScope.querySelectorAll(attachmentSelector)).slice(0, 100) : [];
-            if (found.length) {
-                attachmentCandidates = found;
-                break;
-            }
-        } catch (e) {}
-    }
-    const scopedChips = attachmentCandidates.filter(nearComposer);
-    const sources = [];
-    const addText = (value) => {
-        const text = String(value || '').replace(/\\s+/g, ' ').trim();
-        if (text) sources.push(text);
-    };
-    const attrNames = ['aria-label', 'title', 'download', 'data-name',
-                       'data-filename', 'data-tooltip', 'data-tooltip-text'];
-    for (const root of scopedChips) {
-        addText(root.innerText || root.textContent || '');
-        const nodes = [root, ...Array.from(root.querySelectorAll('*')).slice(0, 80)];
-        for (const node of nodes) {
-            for (const attr of attrNames) {
-                try { addText(node.getAttribute(attr)); } catch (e) {}
-            }
-        }
-    }
-    const scopedText = sources.join(' ');
-    const found = expected.filter(name => scopedText.toLocaleLowerCase()
-        .includes(name.toLocaleLowerCase()));
-    if (found.length) {
-        let fallbackUploading = uploading;
-        let fallbackErrors = errors;
-        for (const root of scopedChips) {
-            let descendants = [];
-            try { descendants = Array.from(root.querySelectorAll('*')).slice(0, 80); }
-            catch (e) {}
-            const nodes = [root, ...descendants];
-            for (const node of nodes) {
-                let cls = '';
-                try { cls = String(node.className || ''); } catch (e) {}
-                let busy = false;
-                try { busy = node.getAttribute('aria-busy') === 'true'; } catch (e) {}
-                let progress = false;
-                try { progress = !!node.matches && node.matches('[role="progressbar"]'); }
-                catch (e) {}
-                if (cls.indexOf('oacyne') >= 0 || busy || progress) fallbackUploading = true;
-                let error = cls.indexOf('bGkj2b') >= 0;
-                try { error = error || !!node.matches && node.matches('[role="alert"]'); }
-                catch (e) {}
-                try { error = error || !!node.querySelector('div.oIIrVc, div.rUmyzd'); }
-                catch (e) {}
-                if (error) fallbackErrors += 1;
-            }
-        }
-        const fallbackItems = found.map(name => ({name: name,
-            uploading: fallbackUploading, error: fallbackErrors > 0}));
-        return {present: fallbackUploading || fallbackErrors ? 0 : found.length,
-                uploading: fallbackUploading, errors: fallbackErrors, names: found,
-                chips: fallbackItems, names_source: 'near-composer-chip'};
-    }
-}
-return { present: done, uploading: uploading, errors: errors,
-         names: names, chips: items };
+return {present: names.length, uploading: uploading, errors: errors,
+        names: names, chips: items, names_source: 'visible-current-composer'};
 })()
 """
 
-# v58/v96: признак доступности кнопки для отправки уже вставленного текста.
+# v58: кнопка «Отправить» — главный признак «экспорт завершён».
 # По дампам: пока файл грузится (или сломан), у кнопки есть `IbS5tc`/`wdK4Nc`
 # и `tabindex="-1"`; когда всё принято — классы снимаются, `tabindex="0"`.
 JS_SEND_BUTTON = r"""
@@ -1765,7 +1671,7 @@ JS_SURFACE = r"""
     else if (host === 'gemini.google.com' || host === 'aistudio.google.com') verdict = 'gemini';
     else if (host === 'about' || location.href === 'about:blank') verdict = 'blank';
     else if ((host === 'www.google.com' || host === 'google.com') &&
-             (query.indexOf('udm=50') >= 0 || path === '/ai')) verdict = 'ai_mode';
+             (path === '/ai' || (path === '/search' && /(?:^|[?&])udm=50(?:&|$)/.test(query)))) verdict = 'ai_mode';
     else if (host === 'www.google.com' || host === 'google.com') verdict = 'google_other';
     let bg = '';
     let scheme = '';
@@ -2082,9 +1988,10 @@ def wait_send_button(page: CDP, timeout: float = ugate.SEND_BUTTON_TIMEOUT,
                      poll: float = ugate.POLL_SECONDS) -> dict:
     """Ждёт, пока кнопка «Отправить» станет активной (v58), до 20 секунд.
 
-    Кнопка проверяется только непосредственно перед отправкой текста. До
-    вставки текста она может быть disabled даже при уже принятых файлах; факт
-    готовности вложений устанавливается отдельным шлюзом `upload_gate.should_send`.
+    Замечание пользователя: «ожидать активности кнопки отправки во всех
+    случаях, когда ты что-либо экспортируешь в чат с ИИ». Пока кнопка
+    неактивна, файл ещё не принят ИИ (или в чате есть файл с ошибкой) —
+    отправлять рано.
     """
     deadline = time.monotonic() + float(timeout)
     last = {"found": False, "enabled": False}
@@ -2102,7 +2009,7 @@ def wait_send_button(page: CDP, timeout: float = ugate.SEND_BUTTON_TIMEOUT,
     return last
 
 
-def check_state(page: CDP, expected_names=None):
+def check_state(page: CDP):
     """Состояние чата: готовые файлы, загрузка, ошибки и кнопка «Отправить».
 
     v58: раньше здесь были только `present`/`uploading`/`names`, а «готовность»
@@ -2112,19 +2019,13 @@ def check_state(page: CDP, expected_names=None):
 
     * `chips` — состояние КАЖДОГО чипа (`{name, uploading, error}`);
     * `errors` — число чипов с ошибкой загрузки;
-    * `send` — состояние кнопки «Отправить» для финальной отправки текста;
-      готовность самих файлов определяется отдельно.
+    * `send` — состояние кнопки «Отправить» (главный признак «экспорт готов»).
     """
     default = {"present": 0, "uploading": False, "names": [], "probe_ok": False,
                "chips": [], "errors": 0, "send": {"found": False, "enabled": False}}
 
     try:
-        names = [str(name).strip() for name in (expected_names or [])
-                 if str(name or "").strip()]
-        script = JS_CHECK_FILES.replace(
-            "__EXPECTED_NAMES_JSON__",
-            json.dumps(names, ensure_ascii=False))
-        r = page.eval(script, timeout=2)
+        r = page.eval(JS_CHECK_FILES, timeout=2)
         value = r.get("value")
         if isinstance(value, dict):
             try:
@@ -2146,7 +2047,6 @@ def check_state(page: CDP, expected_names=None):
                 "names": _unique_names(names),
                 "chips": chips,
                 "errors": int(value.get("errors", 0) or 0),
-                "names_source": str(value.get("names_source") or "chip-dom"),
                 "send": send,
             }
     except Exception:
@@ -2219,11 +2119,11 @@ def _mime_for_path(path) -> str:
 
 
 def upload_file_advanced(page: CDP, path: Path, mime: str | None = None) -> bool:
-    """
-    Надежный метод загрузки файла через эмуляцию Drag & Drop с DataTransfer API и File Input.
-    Работает с любыми современными SPA, так как полностью имитирует действие
-    пользователя (перетаскивание файла), обходя ограничения скрытых input'ов.
-    Одинаково используется и для PDF промта, и для Шаблон.txt.
+    """Однократная отправка файла в input/dropzone; это НЕ подтверждение загрузки.
+
+    True означает только, что скрипт выполнил событие на странице. Файл
+    считается прикреплённым исключительно после отдельной проверки его имени
+    среди текущих чипов у композера.
     """
     try:
         if not path or not Path(path).exists():
@@ -4028,6 +3928,23 @@ class UploadThread(QThread):
         # складывает в чат второй комплект (`upload.state present=8`).
         self._attach_ok_at = 0.0
         self._last_block_log = 0.0
+        # v96: один и тот же файл не впрыскивается повторно в текущий чат.
+        # Повтор разрешается только после смены страницы/явного нового цикла.
+        self._attachment_attempts = ugate.AttachmentAttemptLedger()
+        self._last_upload_attempt_at = 0.0
+        self._upload_terminal_failed = False
+
+    def reset_upload_attempts(self, paths=None):
+        """Разрешить новую попытку после явного нового действия пользователя."""
+        try:
+            self._attachment_attempts.reset(paths)
+            self._last_upload_attempt_at = 0.0
+            self._upload_terminal_failed = False
+            self.wait_started = time.monotonic()
+            diag.event("upload.attempt_ledger_reset",
+                       scope="all" if paths is None else len(paths or []))
+        except Exception:
+            diag.exception("main.upload_attempt_ledger_reset")
 
     def _reattach_allowed(self) -> tuple:
         """Прикреплять ли ВСЕ файлы заново (v78, решение пользователя `fix_now`).
@@ -4056,7 +3973,7 @@ class UploadThread(QThread):
         if int(self._names_empty_streak) < int(ugate.ATTACH_CONFIRM):
             return False, "streak"
         try:
-            recheck = check_state(self.page, self._wanted_names())
+            recheck = check_state(self.page)
         except Exception:
             diag.exception("main.reattach_recheck")
             return False, "recheck-failed"
@@ -4097,6 +4014,25 @@ class UploadThread(QThread):
             diag.exception("main.upload_blocked_signal")
         # Страницу без толку долбить не надо: вложений там нет.
         time.sleep(1.5)
+
+    def _fail_upload_once(self, reason, state=None):
+        """Остановить поток, если единственный впрыск не подтвердился."""
+        if self._upload_terminal_failed:
+            return
+        self._upload_terminal_failed = True
+        self._stop = True
+        diag.warn("upload.confirmation_failed", reason=str(reason),
+                  attempted=self._attachment_attempts.has_attempted(),
+                  present=int((state or {}).get("present", 0) or 0),
+                  names=[str(n)[:80] for n in ((state or {}).get("names") or [])][:8])
+        try:
+            self.attached.emit(False)
+        except Exception:
+            diag.exception("main.upload_failed_attached_signal")
+        try:
+            self.failed.emit(str(reason or "attachment_unconfirmed"))
+        except Exception:
+            diag.exception("main.upload_failed_signal")
 
     def _missing_files(self, names):
         missing = []
@@ -4212,6 +4148,7 @@ class UploadThread(QThread):
             return
         if fresh is not None and fresh is not self.page:
             self.page = fresh
+            self.reset_upload_attempts()
             diag.event("upload.page_refreshed")
 
     def run(self):
@@ -4228,7 +4165,7 @@ class UploadThread(QThread):
                     time.sleep(0.2)
                     continue
 
-                state = check_state(self.page, self._wanted_names())
+                state = check_state(self.page)
                 # v19: считаем проверки, на которых в чате нет ни одного файла.
                 # Раньше поток молча повторял впрыск десятки раз подряд (в логе
                 # «Error - 1» — 92 попытки и ни одной ошибки), и по логу было
@@ -4245,12 +4182,16 @@ class UploadThread(QThread):
                     self._next_diagnostic = time.monotonic() + 5
                     diag.event("upload.state", present=state.get("present"), uploading=state.get("uploading"),
                                probe_ok=state.get("probe_ok", False), pdf_exists=pdf_ok, template_exists=tpl_ok,
-                               names=[str(n)[:80] for n in (state.get("names") or [])][:8],
-                               names_source=state.get("names_source", ""),
                                attempts_failed=self.fails)
                     log_page_probe(self.page)
 
                 if state["uploading"]:
+                    if (self._last_upload_attempt_at
+                            and time.monotonic() - self._last_upload_attempt_at
+                            >= float(UPLOAD_CONFIRM_TIMEOUT)):
+                        self._report_blocked(state)
+                        self._fail_upload_once("attachment_unconfirmed", state)
+                        return
                     time.sleep(0.05)
                     continue
 
@@ -4332,21 +4273,23 @@ class UploadThread(QThread):
                             self.last_upload = time.time()
                             time.sleep(0.25)
                             continue
-                    if not self.files_loaded:
+                    newly_loaded = not self.files_loaded
+                    if newly_loaded:
                         self.attached.emit(True)
                     self.files_loaded = True
                     self.fails = 0
-                    # v20: «оба файла на месте» подтверждается замером ещё раз —
-                    # теперь уже по финальному состоянию чата (имена, чипы),
-                    # а не по счётчику.
-                    try:
-                        btrace.audit_export(
-                            self.page, "complete",
-                            [self.pdf_path, self.template_path],
-                            extra={"present": int(present),
-                                   "names": [str(n)[:80] for n in (names or [])][:8]})
-                    except Exception:
-                        diag.exception("main.audit_complete")
+                    self._last_upload_attempt_at = 0.0
+                    # Экспорт-аудит только при переходе в подтверждённое
+                    # состояние, а не на каждом 150-мс опросе.
+                    if newly_loaded:
+                        try:
+                            btrace.audit_export(
+                                self.page, "complete",
+                                [self.pdf_path, self.template_path],
+                                extra={"present": int(present),
+                                       "names": [str(n)[:80] for n in (names or [])][:8]})
+                        except Exception:
+                            diag.exception("main.audit_complete")
                     time.sleep(0.15)
                     continue
 
@@ -4382,37 +4325,62 @@ class UploadThread(QThread):
                             self._all_files() if present < required else []
                         )
                     elif present == 0:
-                        # v78 (решение `fix_now`): «пустые имена и ноль
-                        # вложений» ещё не значит, что чат потерял файлы —
-                        # опрос мигает и во время перерисовки чата. Проверяем
-                        # период успокоения, число пустых опросов подряд и
-                        # делаем повторный замер, прежде чем догружать всё.
-                        allowed, reason = self._reattach_allowed()
-                        if not allowed:
-                            diag.event("upload.reattach_held", reason=reason,
+                        if self._attachment_attempts.has_attempted():
+                            # Даже ноль узлов после попытки не разрешает
+                            # автоматическую повторную загрузку: DOM может
+                            # мигнуть или не показывать имя. Пути отсекает ledger.
+                            diag.event("upload.reattach_suppressed",
+                                       files=len(self._all_files()),
+                                       streak=int(self._names_empty_streak))
+                            to_upload = self._all_files()
+                        else:
+                            # Перед первой попыткой оставляем прежний debounce,
+                            # чтобы не реагировать на первый пустой опрос.
+                            allowed, reason = self._reattach_allowed()
+                            if not allowed:
+                                diag.event("upload.reattach_held", reason=reason,
+                                           streak=int(self._names_empty_streak),
+                                           calm=float(ugate.ATTACH_CALM),
+                                           confirm=int(ugate.ATTACH_CONFIRM),
+                                           present=int(present))
+                                time.sleep(0.2)
+                                continue
+                            diag.event("upload.reattach_confirmed",
                                        streak=int(self._names_empty_streak),
-                                       calm=float(ugate.ATTACH_CALM),
-                                       confirm=int(ugate.ATTACH_CONFIRM),
-                                       present=int(present))
-                            time.sleep(0.2)
-                            continue
-                        diag.event("upload.reattach_confirmed",
-                                   streak=int(self._names_empty_streak),
-                                   files=len(self._all_files()))
-                        to_upload = self._all_files()
+                                       files=len(self._all_files()))
+                            to_upload = self._all_files()
                     else:
-                        try:
-                            self.page.eval(JS_REMOVE_ALL_FILES, timeout=3)
-                        except Exception:
-                            diag.exception("main.py:2562")
-                            pass
-                        self.last_upload = time.time()
-                        time.sleep(0.6)
-                        continue
+                        # Чипы без текущего имени не доказывают, что в чате
+                        # нет вложения. Не удаляем и не перезагружаем их вслепую.
+                        to_upload = self._all_files()
+                        diag.event("upload.unnamed_chips_preserved",
+                                   present=int(present),
+                                   attempted=self._attachment_attempts.has_attempted())
 
                     if not to_upload:
                         time.sleep(0.15)
                         continue
+
+                    # Критическая защита v96: один и тот же путь/снимок файла
+                    # допускается к автоматической инъекции только один раз.
+                    # Повторный опрос может ожидать, но не создаёт копии в чате.
+                    fresh_uploads = self._attachment_attempts.claim_paths(to_upload)
+                    if not fresh_uploads:
+                        started = self.wait_started or self._last_upload_attempt_at
+                        if (self._attachment_attempts.has_attempted() and started
+                                and time.monotonic() - started >= float(UPLOAD_CONFIRM_TIMEOUT)):
+                            self._report_blocked(state)
+                            self._fail_upload_once("attachment_unconfirmed", state)
+                            return
+                        diag.event("upload.repeat_suppressed",
+                                   requested=len(to_upload),
+                                   present=int(present),
+                                   waited=round(time.monotonic() - started, 1)
+                                   if started else 0.0)
+                        time.sleep(0.2)
+                        continue
+                    to_upload = fresh_uploads
+                    self._last_upload_attempt_at = time.monotonic()
 
                     ok = True
                     for path in to_upload:
@@ -7440,13 +7408,6 @@ class MainWindow(QMainWindow):
         # нельзя: в сессии 20261109-145359-16532-54c702 повторная выгрузка
         # сбросила подтверждение (complete=false), поток заново «вспомнил»
         # файлы и вызвал авто-отправку — в чат ушло второе сообщение.
-        required = cread.required_names(
-            getattr(self, "pdf_path", None), getattr(self, "template_path", None),
-            getattr(self, "document_path", None), TEMPLATE_EXPORT_NAME,
-            appeal_path=getattr(self, "appeal_path", None),
-            # v90 (`by_section`): файлы инструкций раздела — обязательные
-            # вложения заявки функции «Документы».
-            instruction_paths=getattr(self, "instruction_paths", None))
         if getattr(self, "pdf_attached", False) and not getattr(
                 self, "_fresh_chat_requested", False):
             diag.event("pending_send.files_already_attached")
@@ -7454,9 +7415,16 @@ class MainWindow(QMainWindow):
             page = getattr(self.worker, "page", None) if self.worker else None
             if page is not None:
                 try:
-                    state = check_state(page, required)
+                    state = check_state(page)
                 except Exception:
                     diag.exception("pending_send.check_state_reuse")
+            required = cread.required_names(
+                getattr(self, "pdf_path", None), getattr(self, "template_path", None),
+                getattr(self, "document_path", None), TEMPLATE_EXPORT_NAME,
+                appeal_path=getattr(self, "appeal_path", None),
+                # v90 (`by_section`): файлы инструкций раздела — обязательные
+                # вложения заявки функции «Документы».
+                instruction_paths=getattr(self, "instruction_paths", None))
             if cread.check(state, required,
                            confirmed_at=getattr(self, "_upload_confirmed_at", None)
                            ).get("ready"):
@@ -7622,17 +7590,17 @@ class MainWindow(QMainWindow):
             appeal_path=getattr(self, "appeal_path", None),
             instruction_paths=getattr(self, "instruction_paths", None))
         try:
-            state = check_state(page, required)
+            state = check_state(page)
         except Exception:
             diag.exception("pending_send.check_state")
             state = {}
         confirmed_at = getattr(self, "_upload_confirmed_at", None)
-        # v58/v96: шлюз вложений проверяет чипы, а не кнопку отправки.
-        # Крестик `zXgSbc` есть и при ошибке загрузки, поэтому старая проверка
-        # (`cread`) могла подтвердить незагруженный файл. Ошибка в чипе → удалить
-        # только его и дать автодогрузке прикрепить заново; отсутствие имён или
-        # неполный комплект → продолжать ожидание. Кнопка отдельно ожидается
-        # после вставки текста перед фактической отправкой.
+        # v58: главный шлюз — состояние ЧИПОВ и кнопки «Отправить».
+        # По дампам пользователя крестик `zXgSbc` есть и при ошибке загрузки,
+        # поэтому старая проверка (`cread`) могла подтвердить незагруженный
+        # файл. Здесь: ошибка в чипе → удалить только его и дать автодогрузке
+        # прикрепить заново; неактивная кнопка → ждать (до 20 с); после 3
+        # неудачных попыток на файл → перезагрузка браузера.
         chips = (state or {}).get("chips") or []
         send = (state or {}).get("send") or {}
         streak = self._chip_error_streak(chips)
@@ -7654,11 +7622,10 @@ class MainWindow(QMainWindow):
                 self._pending_send_wait_reason = reason
                 diag.event("pending_send.wait", reason=reason,
                            waited=round(waited, 1), present=gate.get("present"),
-                           required=len(required), required_names=required[:8],
-                           names_source=str((state or {}).get("names_source") or ""),
+                           required=len(required),
                            uploading=bool((state or {}).get("uploading")),
                            chips=[(c.get("name"), c.get("uploading"), c.get("error"))
-                                  for c in chips][:8],
+                                  for c in chips][:6],
                            send_enabled=bool((send or {}).get("enabled")))
             self._set_status(ugate.status_text(reason, waited,
                                                getattr(self, "_chip_retry", 0)),
@@ -8032,6 +7999,9 @@ class MainWindow(QMainWindow):
             self.upload_thread.fails = 0
             self.upload_thread.last_upload = 0
             self.upload_thread._dedup_done = False
+            self.upload_thread.reset_upload_attempts(
+                [self.document_path, self.appeal_path,
+                 *self.upload_thread.instruction_paths])
         else:
             self._load_prompt(force=True)
         if pending_mode:
@@ -12693,6 +12663,7 @@ class MainWindow(QMainWindow):
             self.upload_thread.end_check_counter = 0
             self.upload_thread.files_loaded = False
             self.upload_thread._dedup_done = False
+            self.upload_thread.reset_upload_attempts()
             return
 
         if self.upload_thread:
@@ -12780,8 +12751,20 @@ class MainWindow(QMainWindow):
         self.pdf_attached = False
         diag.event("upload.failed", reason=reason)
         self._hide_overlay()
-        QMessageBox.warning(self, "Файлы не прикреплены", "Ожидание остановлено. Проверьте вход в Google и доступность чата. "
-                           "Закройте сообщение и проверьте страницу (Ctrl+R — обновить). Логи: " + str(diag.LOG_DIR))
+        if reason == "attachment_unconfirmed":
+            message = (
+                "Google AI не подтвердил, что файлы прикреплены. "
+                "Автоматические повторы остановлены, чтобы не создавать дубликаты. "
+                "Проверьте текущие вложения в чате; при необходимости прикрепите "
+                "файлы вручную и повторите действие. Логи: " + str(diag.LOG_DIR)
+            )
+        else:
+            message = (
+                "Ожидание остановлено. Проверьте вход в Google и доступность чата. "
+                "Закройте сообщение и проверьте страницу (Ctrl+R — обновить). "
+                "Логи: " + str(diag.LOG_DIR)
+            )
+        QMessageBox.warning(self, "Файлы не прикреплены", message)
 
     def _on_files_attached(self, attached: bool):
         if self._closing or self._upload_failed:

@@ -320,14 +320,15 @@ class GateStaysStrictTests(unittest.TestCase):
         self.assertFalse(gate["ready"])
         self.assertEqual(gate["reason"], ugate.REASON_UPLOADING)
 
-    def test_disabled_button_does_not_block_confirmed_files(self):
+    def test_disabled_button_blocks_before_files(self):
         chips = _chips([[name, False, False] for name in REQUIRED])
         gate = ugate.should_send(chips, BUTTON_BLOCKED, REQUIRED)
-        self.assertTrue(gate["ready"])
+        self.assertFalse(gate["ready"])
+        self.assertEqual(gate["reason"], ugate.REASON_BUTTON)
 
-    def test_missing_page_does_not_masquerade_as_missing_files(self):
+    def test_missing_page_blocks(self):
         gate = ugate.should_send([], {"found": False}, REQUIRED)
-        self.assertEqual(gate["reason"], ugate.REASON_INCOMPLETE)
+        self.assertEqual(gate["reason"], ugate.REASON_NO_PAGE)
 
     def test_no_required_files_blocks(self):
         gate = ugate.should_send([], BUTTON_READY, [])
@@ -411,16 +412,16 @@ class JsProbeTests(unittest.TestCase):
 
     def test_strip_happens_before_the_length_cut(self):
         self.assertLess(self.js.index("Удалить|Убрать|Remove|Delete"),
-                        self.js.index("fname.slice(0, 160)"))
+                        self.js.index(".slice(0, 160)"))
 
     def test_name_sources_are_kept(self):
         for mark in ("host.getAttribute('title')", "aria-label",
                      "div.zrI2ad", "chip.innerText"):
             self.assertIn(mark, self.js, mark)
 
-    def test_reason_is_documented_in_the_probe(self):
-        for mark in ("all_layers", "Постановление_77.7z", "button-timeout",
-                     "КНОПКИ УДАЛЕНИЯ"):
+    def test_probe_documents_current_composer_scope_and_chip_states(self):
+        for mark in ("v96", "ТЕКУЩЕГО композера", "div.ArblTe",
+                     "bGkj2b", "oacyne"):
             self.assertIn(mark, self.js, mark)
 
     def test_chip_selectors_are_untouched(self):
@@ -480,7 +481,10 @@ class DebounceTests(unittest.TestCase):
         attach = run[run.index("if (time.time() - self.last_upload) > 0.8:"):]
         guard = attach.index("upload.names_flicker_debounced")
         self.assertLess(guard, attach.index("to_upload = self._all_files()"))
-        self.assertLess(guard, attach.index("JS_REMOVE_ALL_FILES"))
+        # v96 intentionally keeps nameless chips: it no longer deletes/removes
+        # page attachments merely because the current DOM cannot label them.
+        self.assertNotIn("JS_REMOVE_ALL_FILES", attach)
+        self.assertIn("upload.unnamed_chips_preserved", attach)
         self.assertLess(guard, attach.index("if names_ok:"))
 
     def test_guard_condition_is_structural(self):
@@ -623,8 +627,12 @@ class FailReasonTests(unittest.TestCase):
                         if str(value.value):
                             found.add(str(value.value))
         self.assertTrue(found, "поводы отказа не нашлись — проверка устарела")
-        self.assertEqual(sorted(found), sorted(reasons),
-                         f"без текста остались: {sorted(found - set(reasons))}")
+        self.assertLessEqual(found, set(reasons),
+                             f"без текста остались: {sorted(found - set(reasons))}")
+        # v96 reports the separate upload-thread terminal stop directly rather
+        # than routing it through the pending-send retry callbacks.
+        self.assertIn("attachment_unconfirmed", reasons)
+        self.assertIn("дубликаты", reasons["attachment_unconfirmed"])
 
     def test_status_message_names_the_request_and_the_action(self):
         body = _method(_src(MAIN), "_pending_send_finish")

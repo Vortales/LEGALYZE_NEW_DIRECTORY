@@ -103,7 +103,7 @@ class ChipStateTests(unittest.TestCase):
 
 
 class SendButtonTests(unittest.TestCase):
-    """Состояние кнопки важно непосредственно перед отправкой текста."""
+    """Кнопка «Отправить» — главный признак «экспорт завершён»."""
 
     def test_blocked_by_classes(self):
         state = ugate.normalize_send(BUTTON_BLOCKED)
@@ -121,21 +121,21 @@ class SendButtonTests(unittest.TestCase):
         raw = dict(BUTTON_READY, aria_disabled="true")
         self.assertFalse(ugate.normalize_send(raw)["enabled"])
 
-    def test_missing_button_does_not_block_file_readiness(self):
+    def test_missing_button_is_not_ready(self):
         state = ugate.normalize_send({"found": False})
         self.assertFalse(state["enabled"])
         gate = ugate.should_send([_chip()], {"found": False}, ["Memphis.pdf"])
-        self.assertTrue(gate["ready"])
+        self.assertEqual(gate["reason"], ugate.REASON_NO_PAGE)
 
     def test_timeout_is_20_seconds(self):
         self.assertEqual(ugate.SEND_BUTTON_TIMEOUT, 20.0)
         self.assertFalse(ugate.button_timed_out(19.9))
         self.assertTrue(ugate.button_timed_out(20.0))
 
-    def test_missing_files_are_reported_even_when_button_is_disabled(self):
-        """Пустой композер часто держит кнопку disabled до вставки текста."""
+    def test_button_priority_over_missing_files(self):
+        """Неактивная кнопка сообщается раньше, чем «нет файла»."""
         gate = ugate.should_send([], BUTTON_BLOCKED, ["Memphis.pdf"])
-        self.assertEqual(gate["reason"], ugate.REASON_INCOMPLETE)
+        self.assertEqual(gate["reason"], ugate.REASON_BUTTON)
 
 
 class NoSendWithoutFilesTests(unittest.TestCase):

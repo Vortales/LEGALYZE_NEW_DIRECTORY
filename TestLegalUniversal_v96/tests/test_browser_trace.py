@@ -236,10 +236,10 @@ class ExportAuditTests(TraceSessionMixin):
     def test_export_is_proved_with_names_and_disk_facts(self):
         payload = self.dir / "Тест.pdf"
         payload.write_bytes(b"%PDF-1.4 test payload")
-        page = FakePage(chips=2, chip_names=["Тест.pdf", "Шаблон.txt"], file_inputs=1,
+        page = FakePage(chips=2, chip_names=["Тест.pdf", "missing.txt"], file_inputs=1,
                         inputs_with_files=0)
-        # Файл прикреплён (чипы есть) — вердикт положительный, даже если одного
-        # из файлов нет на диске: доказательство вложения важнее.
+        # Имена текущих чипов подтверждают только соответствующие пути,
+        # даже если один из путей уже отсутствует на диске.
         record = btrace.audit_export(page, "complete", [payload, self.dir / "missing.txt"])
         self.assertEqual(record["verdict"], "confirmed_attached")
         # А вот когда в чате НИЧЕГО не прикрепилось и файла нет на диске —
@@ -399,7 +399,7 @@ class V431AttachmentNamesTests(unittest.TestCase):
     def test_audit_js_knows_more_than_one_chip_selector(self):
         import browser_trace as bt
         js = bt.JS_EXPORT_AUDIT
-        self.assertNotIn("div.ArblTe')", js)          # не единственный селектор
+        self.assertIn("div.ArblTe", js)               # legacy Google chip selector
         for marker in ("attachment", "file-chip", "aria-label", "NAME_RE", "pickName"):
             self.assertIn(marker, js)
 
@@ -456,25 +456,25 @@ class V431AttachmentNamesTests(unittest.TestCase):
             bt.audit_export(Page(), "complete")
             self.assertEqual(bt._counters.get("export.verdict.attached_unnamed"), 1)
 
-    def test_name_in_page_text_confirms_attachment(self):
+    def test_name_in_chat_history_does_not_confirm_attachment(self):
         import tempfile
         import browser_trace as bt
 
         class Page:
             def eval(self, js, timeout=2):
-                if "body.innerText" in js and "NAME_RE" not in js:
-                    return {"value": "Memphis.pdf"}
+                # В старом аудите запасной поиск по body.innerText ловил
+                # Memphis.pdf из истории вместо актуального вложения.
                 return {"value": {"file_inputs": 0, "inputs_with_files": 0,
-                                  "chips": 4, "chip_names": ["", "", "", ""],
-                                  "progress": 1, "alerts": [], "ready": "complete",
+                                  "chips": 0, "chip_names": [],
+                                  "progress": 0, "alerts": [], "ready": "complete",
                                   "focused": True, "active": "textarea"}}
 
         with tempfile.TemporaryDirectory() as tmp:
             bt.install(tmp, enabled=True)
             bt._counters.clear()
-            record = bt.audit_export(Page(), "complete")
-            self.assertEqual(record.get("verdict"), "confirmed_attached")
-            self.assertEqual(record.get("chip_names"), ["Memphis.pdf"])
+            record = bt.audit_export(Page(), "complete", [Path(tmp) / "Memphis.pdf"])
+            self.assertNotEqual(record.get("verdict"), "confirmed_attached")
+            self.assertEqual(record.get("chip_names"), [])
 
 
 class V431CaseWindowTests(unittest.TestCase):

@@ -453,29 +453,38 @@ class SourceTests(unittest.TestCase):
         self.assertIn('write_zoom(self.profile_dir)',
                       (ROOT / 'native_browser.py').read_text())
 
-    def test_consent_walls_are_never_automated(self):
-        # В ЕС (Испания) свежий профиль сначала отдаёт consent.google.com.
-        # Прежний выбор цели брал «любую страницу google.com» и встаивался
-        # в стену согласия — отсюда «браузер запускается и висит».
+    def test_only_requested_google_ai_mode_is_an_app_target(self):
+        # Приложение запускается только с config.CHAT_URL=https://google.com/ai.
+        # Google может показать тот же режим как /search?udm=50&aep=11;
+        # это рендер заданного маршрута, а не альтернативный сервис.
+        ai_mode = 'https://www.google.com/search?udm=50&aep=11'
         targets = [
             {'type': 'page', 'url': 'https://consent.google.com/m?gl=ES',
              'webSocketDebuggerUrl': 'ws://1'},
             {'type': 'page', 'url': 'https://gemini.google.com/app',
              'webSocketDebuggerUrl': 'ws://2'},
+            {'type': 'page', 'url': 'https://www.google.com/search?q=test',
+             'webSocketDebuggerUrl': 'ws://3'},
+            {'type': 'page', 'url': ai_mode, 'webSocketDebuggerUrl': 'ws://4'},
         ]
         chosen = native_browser.choose_target(targets)
-        self.assertEqual(chosen['url'], 'https://gemini.google.com/app')
+        self.assertEqual(chosen['url'], ai_mode)
+        self.assertTrue(native_browser.is_app_target('https://google.com/ai'))
+        self.assertTrue(native_browser.is_app_target(ai_mode))
+        self.assertFalse(native_browser.is_app_target('https://www.google.com/search?q=test'))
+        self.assertFalse(native_browser.is_app_target('https://gemini.google.com/app'))
         self.assertTrue(native_browser.is_blocked_target('https://consent.google.com/m'))
         self.assertTrue(native_browser.is_blocked_target('https://accounts.google.com/v3/signin'))
-        self.assertFalse(native_browser.is_blocked_target('https://gemini.google.com/app'))
-        # Стена — только крайний случай (чтобы кликер мог её закрыть).
+        # Стена разрешена только для завершения consent/login, если /ai ещё не открылся.
         only_wall = [{'type': 'page', 'url': 'https://consent.google.com/m',
                       'webSocketDebuggerUrl': 'ws://1'}]
         self.assertEqual(native_browser.choose_target(only_wall)['url'],
                          'https://consent.google.com/m')
-        # about:blank не выбирается: вызывающий продолжает опрос.
-        self.assertIsNone(native_browser.choose_target(
-            [{'type': 'page', 'url': 'about:blank', 'webSocketDebuggerUrl': 'ws://3'}]))
+        # Неизвестные страницы/обычный поиск не становятся fallback.
+        for url in ('about:blank', 'https://www.google.com/',
+                    'https://www.google.com/search?q=test'):
+            self.assertIsNone(native_browser.choose_target(
+                [{'type': 'page', 'url': url, 'webSocketDebuggerUrl': 'ws://5'}]))
 
     def test_consent_clicker_covers_the_languages_google_ships(self):
         script = literal('CONSENT_CLICK_JS')
@@ -2086,7 +2095,7 @@ for (const [host, protocol, visible, disabled, ready, expected] of [
  ['google.com','https:',false,false,'complete',false],
  ['google.com','https:',true,true,'complete',false],
  ['www.google.com','https:',true,false,'complete',true],
- ['gemini.google.com','https:',true,false,'interactive',true]
+ ['gemini.google.com','https:',true,false,'interactive',false]
 ]) {
  const result = vm.runInNewContext(script, {location:{hostname:host,protocol}, document:{
  readyState:ready, querySelectorAll:()=>[{disabled,readOnly:false,getClientRects:()=>visible?[{}]:[]}]}});

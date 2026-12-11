@@ -72,8 +72,7 @@ ZOOM = 2.0 / 3.0            # native 67 % window zoom, as in the working builds
 # log(2/3) / log(1.2) = -2.223901614059533 — the very value the working
 # `release/` build wrote into the profile preferences.
 ZOOM_LEVEL = math.log(ZOOM) / math.log(1.2)
-ZOOM_HOSTS = ("google.com", "www.google.com", "gemini.google.com",
-              "aistudio.google.com", "accounts.google.com")
+ZOOM_HOSTS = ("google.com", "www.google.com", "accounts.google.com")
 
 # Hosts that are NOT the chat: consent/account walls. Attaching to one of these
 # is what made the old build "hang" (Spain: EU consent interstitial).
@@ -90,12 +89,13 @@ NON_APP_HOSTS = (
     "about:blank",
     "chrome://",
 )
+# The sole app destination is CHAT_URL. Google may render its AI-mode route as
+# /search?udm=50 after opening /ai; no other chat host is an app target.
 APP_HOSTS = (
-    "gemini.google.com",
-    "aistudio.google.com",
     "google.com/ai",
-    "bard.google.com",
-    "www.google.com",
+    "www.google.com/ai",
+    "google.com/search?udm=50",
+    "www.google.com/search?udm=50",
 )
 
 BROWSER_CLASSES = ("Chrome_WidgetWin_1", "Chrome_WidgetWin_0")
@@ -481,44 +481,46 @@ def is_blocked_target(url):
 
 
 def is_app_target(url):
-    host = _host_of(url)
-    raw = (url or "").lower()
-    return (any(token in host for token in ("gemini.google.com", "aistudio.google.com",
-                                            "bard.google.com"))
-            or "/ai" in raw or "google.com/ai" in raw)
+    """Only accept google.com/ai and Google's own AI-mode rendering of it."""
+    try:
+        parsed = urllib.parse.urlsplit(url or "")
+        host = (parsed.hostname or "").lower()
+        path = (parsed.path or "").rstrip("/").lower() or "/"
+        query = urllib.parse.parse_qs(parsed.query)
+    except Exception:
+        return False
+    if parsed.scheme != "https" or host not in ("google.com", "www.google.com"):
+        return False
+    if path == "/ai":
+        return True
+    # Google redirects the requested /ai entry point to this same AI Mode view.
+    # A normal Google search, Gemini, and other AI sites are deliberately not
+    # accepted as replacement destinations.
+    return path == "/search" and "50" in query.get("udm", [])
 
 
 def choose_target(targets):
-    """Pick the chat page, never a consent/account wall.
+    """Select only the configured Google AI Mode page, never an arbitrary tab.
 
-    The old picker took the first `google.com` page — `consent.google.com`
-    matched, so automation attached to the wall and waited for a chat that was
-    never there ("chrome starts, hangs, does nothing").
-
-    Order: the chat page -> any ordinary page -> a consent/account wall (last
-    resort, so the clicker can dismiss it and the redirect can happen) -> a
-    blank/error page is never chosen (keeps the caller polling).
+    Consent/sign-in walls may be selected only when no AI Mode tab exists so
+    the existing consent flow can complete. Ordinary search pages, Gemini and
+    every unrelated tab are rejected instead of becoming a silent fallback.
     """
     pages = [t for t in (targets or [])
              if t.get("type") == "page" and t.get("webSocketDebuggerUrl")]
     real = [p for p in pages if (p.get("url") or "").lower().startswith(("http://", "https://"))]
-    blocked = [p for p in real if is_blocked_target(p["url"])]
-    neutral = [p for p in real if not is_blocked_target(p["url"])]
-    app = [p for p in neutral if is_app_target(p["url"])]
+    app = [p for p in real if is_app_target(p.get("url"))]
+    blocked = [p for p in real if is_blocked_target(p.get("url"))]
     if app:
         chosen = app[0]
-    elif neutral:
-        chosen = neutral[0]
     elif blocked:
         chosen = blocked[0]
-    elif real:
-        chosen = real[0]
     else:
         chosen = None
     diag.event("browser.target_chosen",
                pages=[(p.get("url") or "")[:120] for p in pages][:8],
                chosen=(chosen.get("url") if chosen else "")[:120],
-               wall_only=bool(blocked and not neutral))
+               wall_only=bool(blocked and not app))
     return chosen
 
 
@@ -1173,8 +1175,7 @@ def grant_microphone(browser, page):
             origins.add(origin)
     except Exception:
         diag.exception("native_browser.origin")
-    origins.update(["https://google.com", "https://www.google.com",
-                    "https://gemini.google.com", "https://aistudio.google.com"])
+    origins.update(["https://google.com", "https://www.google.com"])
     context_id = None
     try:
         info = browser.send("Target.getBrowserContexts", timeout=5)

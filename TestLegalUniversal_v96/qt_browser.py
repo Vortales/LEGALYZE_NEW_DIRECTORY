@@ -27,12 +27,12 @@ from config import CHAT_URL
 
 #: v55: единственный адрес приложения (config.CHAT_URL).
 HOME = CHAT_URL
-ALLOWED_HOSTS = {'google.com', 'www.google.com', 'gemini.google.com'}
+ALLOWED_HOSTS = {'google.com', 'www.google.com'}
 # Native page zoom, identical to Chrome's "67%" step (2/3) used before.
 ZOOM_FACTOR = 2.0 / 3.0
 READY_SCRIPT = """(() => {
     if (location.protocol !== 'https:' ||
-        !['google.com','www.google.com','gemini.google.com'].includes(location.hostname)) return false;
+        !['google.com','www.google.com'].includes(location.hostname)) return false;
     if (!['interactive','complete'].includes(document.readyState)) return false;
     return Array.from(document.querySelectorAll('textarea,[contenteditable="true"],[role="textbox"]'))
         .some(e => e.getClientRects().length > 0 && !e.disabled && !e.readOnly);
