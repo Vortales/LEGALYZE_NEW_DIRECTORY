@@ -639,18 +639,23 @@ class SourceTests(unittest.TestCase):
                       and n.name == 'upload_file_advanced')
         self.assertNotIn('|| document.body;', ast.unparse(upload))
 
-    def test_synthetic_drag_drop_cannot_claim_upload_success(self):
+    def test_attachment_name_probes_use_real_js_whitespace_and_extension_regexes(self):
+        check_js = literal('JS_CHECK_FILES', 'main.py')
+        self.assertIn(r'replace(/\s+/g', check_js)
+        self.assertIn(r'\.(?:pdf|txt|docx?', check_js)
+        self.assertNotIn(r'\\s', check_js)
+
+    def test_v96_keeps_v95_upload_injection_without_opening_ui_buttons(self):
         source = (ROOT / 'main.py').read_text()
         upload = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)
                       and n.name == 'upload_file_advanced')
         body = ast.unparse(upload)
-        self.assertNotIn('new DragEvent', body)
-        self.assertIn('querySelectorAll', body)
-        self.assertIn('input[type="file"]', body)
-        self.assertIn('f.name === fileName', body)
-        self.assertIn('button[aria-expanded="false"]', body)
-        self.assertIn('uploadOption', body)
-        self.assertIn('await_promise=True', body)
+        self.assertIn('new DragEvent', body)
+        self.assertIn('DataTransfer', body)
+        self.assertIn("dispatchEvent(new DragEvent('drop'", body)
+        self.assertNotIn('button[aria-expanded', body)
+        self.assertNotIn('uploadOption', body)
+        self.assertIn('exact filename among current chat attachment chips', body)
 
     def test_purge_protects_input_and_microphone(self):
         purge = literal('JS_PURGE', 'web_compat.py')
@@ -3674,8 +3679,10 @@ class UploadDiagnosticsTests(unittest.TestCase):
         source = (ROOT / 'main.py').read_text()
         upload = source.split('class UploadThread(', 1)[1].split('\\nclass PromptSelectionWindow', 1)[0]
         run = upload.split('def run(self):', 1)[1].split('\\n    def stop(', 1)[0]
-        chip_assignment = run.index('chips = ugate.normalize_chips(state.get("chips"))')
+        raw_chips_assignment = run.index('raw_chips = state.get("chips") or []')
+        chip_assignment = run.index('chips = ugate.normalize_chips(raw_chips)')
         state_log = run.index('diag.event("upload.state"')
+        self.assertLess(raw_chips_assignment, chip_assignment)
         self.assertLess(chip_assignment, state_log)
 
     def test_unverifiable_or_failed_attachments_stop_safely(self):

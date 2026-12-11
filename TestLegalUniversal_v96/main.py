@@ -1047,25 +1047,38 @@ const items = [];
 let uploading = false;
 let errors = 0;
 const names = [];
+const seenNames = new Set();
+const cleanFileName = (value) => {
+    let text = String(value || '').replace(/\s+/g, ' ').trim();
+    text = text.replace(/^.*?(?:Удалить|Убрать|Remove|Delete)\s+(?:файл|file|attachment|вложение)?\s*[:：-]?\s*/i, '');
+    text = text.replace(/\s+(?:Удалить|Убрать|Remove|Delete)(?:\s+(?:файл|file))?\s*$/i, '').trim();
+    const match = text.match(/^(.+\.(?:pdf|txt|docx?|rtf|odt|xlsx?|csv|pptx?|png|jpe?g|gif|webp|zip|rar|7z|md|json))$/i);
+    return match ? match[1].slice(0, 160) : '';
+};
 for (const chip of chips) {
     let fname = '';
+    let nameSource = '';
     let hostClasses = '';
     try {
         const host = chip.closest('[role="button"]');
-        if (host && nearComposer(host)) {
-            hostClasses = String(host.className || '');
-            fname = (host.getAttribute('data-name') || host.getAttribute('data-filename') ||
-                     host.getAttribute('title') || host.getAttribute('aria-label') || '').trim();
-            if (!fname) {
-                const label = host.querySelector('div.zrI2ad');
-                fname = ((label ? label.innerText : host.innerText) || '').trim();
+        const roots = [host, chip].filter((el, index, all) => el && all.indexOf(el) === index);
+        for (const root of roots) {
+            if (host) hostClasses = String(host.className || '');
+            const nodes = [root, ...Array.from(root.querySelectorAll('*')).slice(0, 32)];
+            for (const node of nodes) {
+                for (const attr of ['data-name', 'data-filename', 'title', 'aria-label', 'download']) {
+                    const found = cleanFileName(node.getAttribute && node.getAttribute(attr));
+                    if (found) { fname = found; nameSource = 'attribute:' + attr; break; }
+                }
+                if (fname) break;
+                const text = node.matches && node.matches('div.zrI2ad')
+                    ? (node.innerText || node.textContent) : (node.innerText || node.textContent);
+                const found = cleanFileName(text);
+                if (found) { fname = found; nameSource = node === root ? 'node-text' : 'descendant-text'; break; }
             }
+            if (fname) break;
         }
-        if (!fname) fname = ((chip.innerText || chip.textContent || '').replace(/\s+/g, ' ').trim());
-        fname = fname.replace(/^\s*(Удалить|Убрать|Remove|Delete)\s+(файл|file\s)?\s*/i, '')
-                     .replace(/\s+(Удалить|Убрать|Remove|Delete)\s*$/i, '')
-                     .replace(/\s+/g, ' ').trim().slice(0, 160);
-    } catch (e) { fname = ''; }
+    } catch (e) { fname = ''; nameSource = ''; }
     let classes = hostClasses;
     try { classes += ' ' + String(chip.className || ''); } catch (e) {}
     const hasError = !!(chip.querySelector('div.oIIrVc, div.rUmyzd'))
@@ -1073,8 +1086,11 @@ for (const chip of chips) {
     const isUploading = !hasError && classes.indexOf('oacyne') >= 0;
     if (hasError) errors += 1;
     if (isUploading) uploading = true;
-    if (!hasError && !isUploading && fname) names.push(fname);
-    items.push({name: fname, uploading: isUploading, error: hasError});
+    if (!hasError && !isUploading && fname) {
+        const key = fname.toLocaleLowerCase();
+        if (!seenNames.has(key)) { seenNames.add(key); names.push(fname); }
+    }
+    items.push({name: fname, name_source: nameSource, uploading: isUploading, error: hasError});
 }
 return {present: names.length, uploading: uploading, errors: errors,
         names: names, chips: items, names_source: 'visible-current-composer'};
@@ -2088,10 +2104,10 @@ def _mime_for_path(path) -> str:
 
 
 def upload_file_advanced(page: CDP, path: Path, mime: str | None = None) -> bool:
-    """Attempt one file injection; success is confirmed separately from DOM chips.
+    """Use the established v95 DataTransfer/input + drag-drop injection path.
 
-    A true return only means the page accepted the injection script. The caller
-    must still verify the exact filename among current chat attachments.
+    A true return only means the injection event path was available; the caller
+    must verify the exact filename among current chat attachment chips.
     """
     try:
         if not path or not Path(path).exists():
@@ -2106,7 +2122,7 @@ def upload_file_advanced(page: CDP, path: Path, mime: str | None = None) -> bool
         b64_data = base64.b64encode(file_data).decode('ascii')
 
         js_inject = f"""
-        (async () => {{
+        (() => {{
             try {{
                 const b64 = "{b64_data}";
                 const fileName = "{file_name}";
@@ -2122,58 +2138,34 @@ def upload_file_advanced(page: CDP, path: Path, mime: str | None = None) -> bool
                 const dt = new DataTransfer();
                 dt.items.add(file);
 
-                const visible = (el) => {{
-                    try {{ const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }}
-                    catch (e) {{ return false; }}
-                }};
-                const getInputs = () => Array.from(document.querySelectorAll('input[type="file"]'));
-                let inputs = getInputs();
-
-                // Google AI Mode can create its file input only after the
-                // visible add-attachment menu is opened. Never synthesize a
-                // drop on the text composer: that can look successful without
-                // the page accepting the file.
-                if (!inputs.length) {{
-                    const composer = Array.from(document.querySelectorAll(
-                        'textarea,[contenteditable="true"],[role="textbox"]')).find(visible);
-                    const scope = composer && composer.closest('.esoFne');
-                    const addButton = Array.from((scope || document).querySelectorAll(
-                        'button[aria-expanded="false"]')).find((el) =>
-                            visible(el) && !el.classList.contains('vpw7Fc'));
-                    if (addButton) {{
-                        addButton.click();
-                        await new Promise((resolve) => setTimeout(resolve, 180));
-                        inputs = getInputs();
-                    }}
-                    if (!inputs.length) {{
-                        const menus = Array.from(document.querySelectorAll(
-                            '[role="menu"],[role="listbox"]')).filter(visible);
-                        const options = menus.flatMap((menu) => Array.from(menu.querySelectorAll(
-                            'button,[role="menuitem"],[role="option"]')));
-                        const uploadOption = options.find((el) => {{
-                            if (!visible(el)) return false;
-                            const label = [el.getAttribute('aria-label'), el.getAttribute('title'),
-                                           el.innerText, el.textContent].filter(Boolean).join(' ');
-                            return /upload|file|загруз|файл|компьютер/i.test(label);
-                        }});
-                        if (uploadOption) {{
-                            uploadOption.click();
-                            await new Promise((resolve) => setTimeout(resolve, 220));
-                            inputs = getInputs();
-                        }}
-                    }}
-                }}
-
                 let matched = false;
+
+                // 1. Устанавливаем в скрытый input
+                const inputs = Array.from(document.querySelectorAll('input[type="file"]'));
                 for (const input of inputs) {{
                     try {{
                         input.files = dt.files;
                         input.dispatchEvent(new Event('change', {{ bubbles: true }}));
                         input.dispatchEvent(new Event('input', {{ bubbles: true }}));
-                        if (input.files && Array.from(input.files).some((f) => f.name === fileName)) {{
-                            matched = true;
-                        }}
+                        matched = true;
                     }} catch (e) {{}}
+                }}
+
+                // 2. Эмулируем Drag & Drop на текстовое поле (основной триггер для Google AI)
+                const dropZone = document.querySelector('.esoFne')
+                              || document.querySelector('textarea')
+                              || document.querySelector('[role="textbox"]')
+;
+
+                if (dropZone) {{
+                    dropZone.dispatchEvent(new DragEvent('dragenter', {{ bubbles: true, cancelable: true, dataTransfer: dt }}));
+                    dropZone.dispatchEvent(new DragEvent('dragover', {{ bubbles: true, cancelable: true, dataTransfer: dt }}));
+                    dropZone.dispatchEvent(new DragEvent('drop', {{
+                        bubbles: true,
+                        cancelable: true,
+                        dataTransfer: dt
+                    }}));
+                    matched = true;
                 }}
 
                 return matched;
@@ -2183,7 +2175,7 @@ def upload_file_advanced(page: CDP, path: Path, mime: str | None = None) -> bool
         }})()
         """
 
-        res = page.eval(js_inject, await_promise=True, timeout=10)
+        res = page.eval(js_inject, timeout=10)
         return bool(res.get("value"))
 
     except Exception:
@@ -4099,6 +4091,7 @@ class UploadThread(QThread):
     def run(self):
         """Прикрепить каждый нужный файл максимум один раз и проверить чипы."""
         last_diag = 0.0
+        last_state_signature = None
         while not self._stop:
             try:
                 self._refresh_page()
@@ -4129,18 +4122,34 @@ class UploadThread(QThread):
                     time.sleep(0.25)
                     continue
                 present = int(state.get("present", 0) or 0)
-                chips = ugate.normalize_chips(state.get("chips"))
-                if time.monotonic() - last_diag >= 5:
+                raw_chips = state.get("chips") or []
+                if not isinstance(raw_chips, list):
+                    raw_chips = []
+                chips = ugate.normalize_chips(raw_chips)
+                names = [str(name or "").strip()
+                         for name in (state.get("names") or [])
+                         if str(name or "").strip()]
+                signature = (present, tuple(name.casefold() for name in names),
+                             tuple((str(c.get("name") or "").casefold(),
+                                    bool(c.get("uploading")), bool(c.get("error"))) for c in chips),
+                             tuple(str(c.get("name_source") or "")
+                                   for c in raw_chips if isinstance(c, dict)),
+                             bool(state.get("uploading")),
+                             bool((state.get("send") or {}).get("enabled")))
+                if (signature != last_state_signature or
+                        time.monotonic() - last_diag >= 5):
                     last_diag = time.monotonic()
+                    last_state_signature = signature
                     diag.event("upload.state", present=state.get("present"),
                                uploading=state.get("uploading"),
                                probe_ok=state.get("probe_ok"),
                                required=len(files),
                                names=[str(n)[:100] for n in (state.get("names") or [])[:10]],
                                chips=[{"name": str(c.get("name") or "")[:100],
+                                       "name_source": str(c.get("name_source") or "")[:40],
                                        "uploading": bool(c.get("uploading")),
                                        "error": bool(c.get("error"))}
-                                      for c in chips[:10]],
+                                      for c in raw_chips[:10] if isinstance(c, dict)],
                                errors=state.get("errors", 0),
                                send=state.get("send"),
                                attempted=self.attachment_ledger.has_attempted())
@@ -4156,9 +4165,6 @@ class UploadThread(QThread):
                 if state.get("uploading"):
                     time.sleep(0.2)
                     continue
-                names = [str(name or "").strip()
-                         for name in (state.get("names") or [])
-                         if str(name or "").strip()]
                 names_ok = bool(names)
                 unknown_chips = [chip for chip in chips
                                  if not str(chip.get("name") or "").strip()]
@@ -4249,14 +4255,6 @@ class UploadThread(QThread):
                                       visible_composers: Array.from(document.querySelectorAll(
                                         'textarea,[contenteditable="true"],[role="textbox"]'))
                                         .filter((el) => { const r = el.getBoundingClientRect();
-                                          return r.width > 0 && r.height > 0; }).length,
-                                      attachment_controls: Array.from(document.querySelectorAll(
-                                        '.esoFne button[aria-expanded]'))
-                                        .filter((el) => { const r = el.getBoundingClientRect();
-                                          return r.width > 0 && r.height > 0; }).length,
-                                      visible_menus: Array.from(document.querySelectorAll(
-                                        '[role="menu"],[role="listbox"]'))
-                                        .filter((el) => { const r = el.getBoundingClientRect();
                                           return r.width > 0 && r.height > 0; }).length
                                     }))()""", timeout=2).get("value") or {}
                             except Exception:
@@ -4264,9 +4262,7 @@ class UploadThread(QThread):
                             diag.warn("upload.inject_not_accepted", kind=kind,
                                       file_inputs=surface.get("file_inputs"),
                                       visible_composers=surface.get("visible_composers"),
-                                      attachment_controls=surface.get("attachment_controls"),
-                                      visible_menus=surface.get("visible_menus"),
-                                      reason="attachment-input-not-created-or-file-not-accepted")
+                                      reason="no-file-input-or-drop-target")
                             self.failed.emit("injection_failed")
                             return
                         time.sleep(0.25)

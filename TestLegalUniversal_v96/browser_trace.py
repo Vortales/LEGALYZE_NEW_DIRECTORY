@@ -1273,54 +1273,62 @@ JS_EXPORT_AUDIT = r"""(() => {
     // 460 повторных записей «attached_unnamed» и проваленная проверка export).
     // Теперь: известные контейнеры → любые элементы с именем файла в тексте или
     // в атрибутах (aria-label / title / download) → соседи композера.
-    const NAME_RE = /[^\s/\\]+\.(pdf|txt|docx?|rtf|odt|xlsx?|csv|pptx?|png|jpe?g|gif|webp|zip|rar|7z|md|json)\b/i;
-    const clean = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 80);
+    const clean = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+    const fileNameFrom = (value) => {
+      let text = clean(value);
+      text = text.replace(/^.*?(?:Удалить|Убрать|Remove|Delete)\s+(?:файл|file|attachment|вложение)?\s*[:：-]?\s*/i, '');
+      text = text.replace(/\s+(?:Удалить|Убрать|Remove|Delete)(?:\s+(?:файл|file))?\s*$/i, '').trim();
+      const m = text.match(/^(.+\.(?:pdf|txt|docx?|rtf|odt|xlsx?|csv|pptx?|png|jpe?g|gif|webp|zip|rar|7z|md|json))$/i);
+      return m ? m[1].slice(0, 120) : '';
+    };
     const pickName = (el) => {
-      if (!el) return '';
-      for (const attr of ['aria-label', 'title', 'download', 'data-name', 'data-filename']) {
-        const v = clean(el.getAttribute && el.getAttribute(attr));
-        if (v && NAME_RE.test(v)) return v;
+      if (!el) return {name: '', source: ''};
+      const host = el.closest && el.closest('[role="button"]');
+      const roots = [host, el].filter((node, index, all) => node && all.indexOf(node) === index);
+      for (const root of roots) {
+        const descendants = Array.from(root.querySelectorAll ? root.querySelectorAll('*') : []).slice(0, 32);
+        for (const node of [root, ...descendants]) {
+          for (const attr of ['aria-label', 'title', 'download', 'data-name', 'data-filename']) {
+            const name = fileNameFrom(node.getAttribute && node.getAttribute(attr));
+            if (name) return {name, source: 'attribute:' + attr};
+          }
+          const name = fileNameFrom(node.innerText || node.textContent);
+          if (name) return {name, source: node === root ? 'node-text' : 'descendant-text'};
+        }
       }
-      const text = clean(el.textContent);
-      if (text && NAME_RE.test(text)) {
-        const m = text.match(NAME_RE);
-        return m ? clean(m[0]) : text;
-      }
-      for (const child of Array.from(el.querySelectorAll ? el.querySelectorAll('*') : []).slice(0, 6)) {
-        const v = clean(child.getAttribute && (child.getAttribute('aria-label') || child.getAttribute('title')));
-        if (v && NAME_RE.test(v)) return v;
-      }
-      return '';
+      return {name: '', source: ''};
+    };
+    const visible = (el) => {
+      try { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
+      catch (e) { return false; }
+    };
+    const composer = Array.from(document.querySelectorAll(
+        'textarea,[contenteditable="true"],[role="textbox"]')).find(visible);
+    const cr = composer && composer.getBoundingClientRect();
+    const nearComposer = (el) => {
+      if (!cr || !visible(el)) return false;
+      const r = el.getBoundingClientRect();
+      const vg = r.bottom < cr.top ? cr.top - r.bottom : (cr.bottom < r.top ? r.top - cr.bottom : 0);
+      const hg = r.right < cr.left ? cr.left - r.right : (cr.right < r.left ? r.left - cr.right : 0);
+      return vg <= 180 && hg <= 120;
     };
     const seen = new Set();
     const chips = [];
     for (const node of Array.from(document.querySelectorAll(
         'div.ArblTe, [class*="attachment"], [class*="Attachment"], [class*="file-chip"],'
         + ' [class*="fileChip"], [data-test-id*="attachment"], [role="listitem"]')).slice(0, 24)) {
-      if (seen.has(node)) continue;
+      if (seen.has(node) || !nearComposer(node)) continue;
       seen.add(node);
       chips.push(node);
     }
-    // Запасной путь: искать прямо по имени файла в видимом тексте страницы —
-    // так вложение видно даже при полностью перегенерированных классах.
-    if (!chips.length) {
-      for (const node of Array.from(document.querySelectorAll('body *')).slice(0, 4000)) {
-        if (node.children && node.children.length > 6) continue;
-        if (!pickName(node)) continue;
-        if (seen.has(node)) continue;
-        // Берём самый глубокий элемент: обёртка вложений тоже содержит те же
-        // имена, и без этой проверки один файл считался двумя.
-        let deeper = false;
-        for (const child of Array.from(node.children || [])) {
-          if (pickName(child)) { deeper = true; break; }
-        }
-        if (deeper) continue;
-        seen.add(node);
-        chips.push(node);
-        if (chips.length >= 8) break;
-      }
-    }
-    const chipNames = chips.slice(0, 8).map(pickName);
+    const chipEvidence = chips.slice(0, 8).map((node) => {
+      const result = pickName(node);
+      return {tag: String(node.tagName || '').toLowerCase(),
+              classes: String(node.className || '').slice(0, 160),
+              role: String(node.getAttribute && node.getAttribute('role') || '').slice(0, 40),
+              name: result.name, name_source: result.source};
+    });
+    const chipNames = chipEvidence.map((entry) => entry.name);
     const progress = document.querySelectorAll(
       '[role="progressbar"], mat-progress-bar, .progress, [aria-busy="true"]').length;
     const alerts = [];
@@ -1332,7 +1340,7 @@ JS_EXPORT_AUDIT = r"""(() => {
       file_inputs: files.length,
       inputs_with_files: picked.filter(p => p.count > 0).length,
       picked: picked,
-      chips: chips.length, chip_names: chipNames,
+      chips: chips.length, chip_names: chipNames, chip_evidence: chipEvidence,
       progress: progress, alerts: alerts.filter(Boolean),
       ready: document.readyState,
       focused: document.hasFocus(),

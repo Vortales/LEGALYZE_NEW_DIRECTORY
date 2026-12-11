@@ -401,8 +401,13 @@ class V431AttachmentNamesTests(unittest.TestCase):
         import browser_trace as bt
         js = bt.JS_EXPORT_AUDIT
         self.assertNotIn("div.ArblTe')", js)          # не единственный селектор
-        for marker in ("attachment", "file-chip", "aria-label", "NAME_RE", "pickName"):
+        for marker in ("attachment", "file-chip", "aria-label", "fileNameFrom",
+                       "pickName", "chipEvidence", "descendant-text", "nearComposer",
+                       "textarea,[contenteditable="):
             self.assertIn(marker, js)
+        self.assertIn(r'replace(/\s+/g', js)
+        self.assertIn(r'\.(?:pdf|txt', js)
+        self.assertNotIn(r'\\s', js)
 
     def test_file_name_helper_requires_an_extension(self):
         import browser_trace as bt
