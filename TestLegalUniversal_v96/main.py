@@ -12409,16 +12409,21 @@ class MainWindow(QMainWindow):
         elif not self.upload_deadline_timer.isActive():
             self.upload_deadline_timer.start(120000)
         diag.event("upload.attachments_confirmed", complete=attached)
-        if attached == self._last_attached_state:
+        duplicate_state = attached == self._last_attached_state
+        if attached:
+            # Refresh even for duplicate True: a pending request can clear this
+            # timestamp while the exact same files remain attached. Returning
+            # on duplicate state first leaves the gate at REASON_STALE forever.
+            self._upload_confirmed_at = time.monotonic()
+            if duplicate_state:
+                diag.event("upload.duplicate_confirmation_refreshed")
+        if duplicate_state:
             return
         self._last_attached_state = attached
         self.pdf_attached = attached
 
         if attached:
             self.pdf_was_loaded_once = True
-            # v43.4: момент подтверждения вложений. Выдержка перед отправкой
-            # считается от него — файлам нужно 1–2 с, чтобы прикрепиться.
-            self._upload_confirmed_at = time.monotonic()
             self._set_dot(THEME["ok"])
             self._set_status("Готов к работе", THEME["ok"])
             self._hide_overlay()

@@ -130,6 +130,14 @@ def test_upload_and_send_are_file_only_and_stop_after_one_failed_attempt():
     assert "Input.insertText" not in main
 
 
+def test_duplicate_positive_confirmation_refreshes_ready_timestamp():
+    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    handler = _method_body(main, "_on_files_attached")
+    refresh = handler.index("self._upload_confirmed_at = time.monotonic()")
+    duplicate_guard = handler.index("if duplicate_state:\n            return")
+    assert refresh < duplicate_guard
+
+
 def test_ledger_reset_occurs_only_in_fresh_chat_flow():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     assert main.count("self._attachment_attempt_ledger.reset()") == 1
