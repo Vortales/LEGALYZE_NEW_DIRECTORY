@@ -110,3 +110,8 @@
 - `TestLegalUniversal_v96/main.py`: инъекция больше не принимает наличие общего textarea или synthetic drag/drop за успех; требует точный файл в input[type=file], а проверки UploadThread остаются обязательными. При отказе логируются только число input/composer; upload.state может содержать ограниченные имена файлов/состояния chips (не тело заявки).
 - `TestLegalUniversal_v96/browser_trace.py`: `confirmed_attached` выдаётся только на именованные чипы текущего attachment DOM и совпадение всего ожидаемого набора; общий текст страницы больше не используется.
 - Проверки: `tests/test_browser_trace.py`, backend upload tests, `tests/test_chat_ready.py`, `tests/test_v96_feedback.py`. Полный прогон дополнительно зависит от отсутствующих в checkout исторических prompt/release артефактов.
+
+
+РЕГРЕССИЯ ЗАГРУЗЧИКА v96 ПО АРХИВУ 96_5
+- `TestLegalUniversal_v96/main.py` → `UploadThread.run`: сначала нормализуются `present` и `chips`, затем формируется `upload.state`; иначе `UnboundLocalError` завершает поток до попыток прикрепления. `upload_file_advanced` для AI Mode раскрывает видимый контрол вложений и ищет меню файлового импорта; успех принимается только для реального input, проверка имени чипа выполняется отдельно.
+- `tests/test_backend.py::UploadDiagnosticsTests.test_upload_state_diagnostics_only_use_initialized_chips` фиксирует порядок и предотвращает регрессию. Архив 96_5 подтверждает потоковый crash, но реальный UI-upload требует повторной проверки в браузере.

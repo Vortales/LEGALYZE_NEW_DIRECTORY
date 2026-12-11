@@ -648,6 +648,9 @@ class SourceTests(unittest.TestCase):
         self.assertIn('querySelectorAll', body)
         self.assertIn('input[type="file"]', body)
         self.assertIn('f.name === fileName', body)
+        self.assertIn('button[aria-expanded="false"]', body)
+        self.assertIn('uploadOption', body)
+        self.assertIn('await_promise=True', body)
 
     def test_purge_protects_input_and_microphone(self):
         purge = literal('JS_PURGE', 'web_compat.py')
@@ -3666,6 +3669,14 @@ class UploadDiagnosticsTests(unittest.TestCase):
         run = upload.split('def run(self):', 1)[1].split('\n    def stop(', 1)[0]
         self.assertIn('attachment_ledger.claim_paths(candidates)', run)
         self.assertIn('upload.repeat_suppressed', run)
+
+    def test_upload_state_diagnostics_only_use_initialized_chips(self):
+        source = (ROOT / 'main.py').read_text()
+        upload = source.split('class UploadThread(', 1)[1].split('\\nclass PromptSelectionWindow', 1)[0]
+        run = upload.split('def run(self):', 1)[1].split('\\n    def stop(', 1)[0]
+        chip_assignment = run.index('chips = ugate.normalize_chips(state.get("chips"))')
+        state_log = run.index('diag.event("upload.state"')
+        self.assertLess(chip_assignment, state_log)
 
     def test_unverifiable_or_failed_attachments_stop_safely(self):
         source = (ROOT / 'main.py').read_text()

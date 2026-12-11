@@ -2106,7 +2106,7 @@ def upload_file_advanced(page: CDP, path: Path, mime: str | None = None) -> bool
         b64_data = base64.b64encode(file_data).decode('ascii')
 
         js_inject = f"""
-        (() => {{
+        (async () => {{
             try {{
                 const b64 = "{b64_data}";
                 const fileName = "{file_name}";
@@ -2122,12 +2122,49 @@ def upload_file_advanced(page: CDP, path: Path, mime: str | None = None) -> bool
                 const dt = new DataTransfer();
                 dt.items.add(file);
 
-                let matched = false;
+                const visible = (el) => {{
+                    try {{ const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }}
+                    catch (e) {{ return false; }}
+                }};
+                const getInputs = () => Array.from(document.querySelectorAll('input[type="file"]'));
+                let inputs = getInputs();
 
-                // Synthetic drag/drop events are untrusted. Google Search's AI
-                // textarea can receive them without accepting the file, so that
-                // path must never be reported as a successful injection.
-                const inputs = Array.from(document.querySelectorAll('input[type="file"]'));
+                // Google AI Mode can create its file input only after the
+                // visible add-attachment menu is opened. Never synthesize a
+                // drop on the text composer: that can look successful without
+                // the page accepting the file.
+                if (!inputs.length) {{
+                    const composer = Array.from(document.querySelectorAll(
+                        'textarea,[contenteditable="true"],[role="textbox"]')).find(visible);
+                    const scope = composer && composer.closest('.esoFne');
+                    const addButton = Array.from((scope || document).querySelectorAll(
+                        'button[aria-expanded="false"]')).find((el) =>
+                            visible(el) && !el.classList.contains('vpw7Fc'));
+                    if (addButton) {{
+                        addButton.click();
+                        await new Promise((resolve) => setTimeout(resolve, 180));
+                        inputs = getInputs();
+                    }}
+                    if (!inputs.length) {{
+                        const menus = Array.from(document.querySelectorAll(
+                            '[role="menu"],[role="listbox"]')).filter(visible);
+                        const options = menus.flatMap((menu) => Array.from(menu.querySelectorAll(
+                            'button,[role="menuitem"],[role="option"]')));
+                        const uploadOption = options.find((el) => {{
+                            if (!visible(el)) return false;
+                            const label = [el.getAttribute('aria-label'), el.getAttribute('title'),
+                                           el.innerText, el.textContent].filter(Boolean).join(' ');
+                            return /upload|file|загруз|файл|компьютер/i.test(label);
+                        }});
+                        if (uploadOption) {{
+                            uploadOption.click();
+                            await new Promise((resolve) => setTimeout(resolve, 220));
+                            inputs = getInputs();
+                        }}
+                    }}
+                }}
+
+                let matched = false;
                 for (const input of inputs) {{
                     try {{
                         input.files = dt.files;
@@ -2146,7 +2183,7 @@ def upload_file_advanced(page: CDP, path: Path, mime: str | None = None) -> bool
         }})()
         """
 
-        res = page.eval(js_inject, timeout=10)
+        res = page.eval(js_inject, await_promise=True, timeout=10)
         return bool(res.get("value"))
 
     except Exception:
@@ -4091,6 +4128,8 @@ class UploadThread(QThread):
                 if not state.get("probe_ok"):
                     time.sleep(0.25)
                     continue
+                present = int(state.get("present", 0) or 0)
+                chips = ugate.normalize_chips(state.get("chips"))
                 if time.monotonic() - last_diag >= 5:
                     last_diag = time.monotonic()
                     diag.event("upload.state", present=state.get("present"),
@@ -4107,8 +4146,6 @@ class UploadThread(QThread):
                                attempted=self.attachment_ledger.has_attempted())
                     log_page_probe(self.page)
 
-                present = int(state.get("present", 0) or 0)
-                chips = ugate.normalize_chips(state.get("chips"))
                 errors = ugate.error_chips(chips)
                 if errors:
                     diag.warn("upload.chip_error_terminal",
@@ -4212,6 +4249,14 @@ class UploadThread(QThread):
                                       visible_composers: Array.from(document.querySelectorAll(
                                         'textarea,[contenteditable="true"],[role="textbox"]'))
                                         .filter((el) => { const r = el.getBoundingClientRect();
+                                          return r.width > 0 && r.height > 0; }).length,
+                                      attachment_controls: Array.from(document.querySelectorAll(
+                                        '.esoFne button[aria-expanded]'))
+                                        .filter((el) => { const r = el.getBoundingClientRect();
+                                          return r.width > 0 && r.height > 0; }).length,
+                                      visible_menus: Array.from(document.querySelectorAll(
+                                        '[role="menu"],[role="listbox"]'))
+                                        .filter((el) => { const r = el.getBoundingClientRect();
                                           return r.width > 0 && r.height > 0; }).length
                                     }))()""", timeout=2).get("value") or {}
                             except Exception:
@@ -4219,7 +4264,9 @@ class UploadThread(QThread):
                             diag.warn("upload.inject_not_accepted", kind=kind,
                                       file_inputs=surface.get("file_inputs"),
                                       visible_composers=surface.get("visible_composers"),
-                                      reason="no-file-input-or-rejected-by-page")
+                                      attachment_controls=surface.get("attachment_controls"),
+                                      visible_menus=surface.get("visible_menus"),
+                                      reason="attachment-input-not-created-or-file-not-accepted")
                             self.failed.emit("injection_failed")
                             return
                         time.sleep(0.25)
