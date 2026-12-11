@@ -47,66 +47,6 @@
 
 from __future__ import annotations
 
-import os
-import threading
-from pathlib import Path
-
-
-class AttachmentAttemptLedger:
-    """Не допускает повторный автоматический впрыск того же локального файла.
-
-    Идентификатор включает путь, размер и время изменения: одинаковая заявка
-    не отправляется бесконечно, но изменённая версия файла считается новой.
-    """
-
-    def __init__(self):
-        self._lock = threading.Lock()
-        self._attempted = set()
-
-    @staticmethod
-    def _key(path):
-        value = Path(path)
-        try:
-            resolved = value.resolve(strict=False)
-        except Exception:
-            resolved = value.absolute()
-        try:
-            stat = resolved.stat()
-            size, mtime_ns = int(stat.st_size), int(stat.st_mtime_ns)
-        except OSError:
-            size, mtime_ns = -1, -1
-        return (os.path.normcase(str(resolved)), size, mtime_ns)
-
-    def claim_paths(self, paths):
-        """Забирает пути для одной попытки и возвращает только новые пути."""
-        claimed = []
-        with self._lock:
-            for path in paths or []:
-                if not path:
-                    continue
-                key = self._key(path)
-                if key in self._attempted:
-                    continue
-                self._attempted.add(key)
-                claimed.append(path)
-        return claimed
-
-    def reset(self, paths=None):
-        """Сбрасывает весь цикл либо только явные пути при новой заявке."""
-        with self._lock:
-            if paths is None:
-                self._attempted.clear()
-                return
-            wanted = {self._key(path)[0] for path in paths or [] if path}
-            if wanted:
-                self._attempted = {key for key in self._attempted
-                                   if key[0] not in wanted}
-
-    def has_attempted(self):
-        with self._lock:
-            return bool(self._attempted)
-
-
 # --------------------------------------------------------------------------- #
 #  Константы времени и порогов
 # --------------------------------------------------------------------------- #

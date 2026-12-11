@@ -1079,7 +1079,7 @@ class PostanovlenieDialog(QDialog):
 
     @staticmethod
     def _message_text(request_name: str) -> str:
-        """Короткое сообщение в поле запроса (v50): всё содержание — в файлах."""
+        """Legacy-инструкция, переносимая v96 внутрь файла-заявки."""
         try:
             return ai_request.document_message(request_name)
         except Exception:

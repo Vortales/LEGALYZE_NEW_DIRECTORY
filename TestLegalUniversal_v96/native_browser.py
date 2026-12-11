@@ -89,8 +89,6 @@ NON_APP_HOSTS = (
     "about:blank",
     "chrome://",
 )
-# The sole app destination is CHAT_URL. Google may render its AI-mode route as
-# /search?udm=50 after opening /ai; no other chat host is an app target.
 APP_HOSTS = (
     "google.com/ai",
     "www.google.com/ai",
@@ -481,7 +479,7 @@ def is_blocked_target(url):
 
 
 def is_app_target(url):
-    """Only accept google.com/ai and Google's own AI-mode rendering of it."""
+    """Accept only the configured Google AI Mode route and its same-mode redirect."""
     try:
         parsed = urllib.parse.urlsplit(url or "")
         host = (parsed.hostname or "").lower()
@@ -493,30 +491,17 @@ def is_app_target(url):
         return False
     if path == "/ai":
         return True
-    # Google redirects the requested /ai entry point to this same AI Mode view.
-    # A normal Google search, Gemini, and other AI sites are deliberately not
-    # accepted as replacement destinations.
     return path == "/search" and "50" in query.get("udm", [])
 
 
 def choose_target(targets):
-    """Select only the configured Google AI Mode page, never an arbitrary tab.
-
-    Consent/sign-in walls may be selected only when no AI Mode tab exists so
-    the existing consent flow can complete. Ordinary search pages, Gemini and
-    every unrelated tab are rejected instead of becoming a silent fallback.
-    """
+    """Select the only configured AI surface; never fall back to other sites."""
     pages = [t for t in (targets or [])
              if t.get("type") == "page" and t.get("webSocketDebuggerUrl")]
     real = [p for p in pages if (p.get("url") or "").lower().startswith(("http://", "https://"))]
     app = [p for p in real if is_app_target(p.get("url"))]
     blocked = [p for p in real if is_blocked_target(p.get("url"))]
-    if app:
-        chosen = app[0]
-    elif blocked:
-        chosen = blocked[0]
-    else:
-        chosen = None
+    chosen = app[0] if app else (blocked[0] if blocked else None)
     diag.event("browser.target_chosen",
                pages=[(p.get("url") or "")[:120] for p in pages][:8],
                chosen=(chosen.get("url") if chosen else "")[:120],

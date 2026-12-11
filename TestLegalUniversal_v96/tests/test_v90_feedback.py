@@ -720,8 +720,8 @@ class AttachmentTests(unittest.TestCase):
     def test_the_pdf_of_the_prompt_is_still_attached(self):
         """.pdf промта не откреплён: в нём законодательная база."""
         source = _src(MAIN)
-        self.assertIn("files = [self.pdf_path, self.template_path]", source)
         self.assertIn("def _all_files(self) -> list:", source)
+        self.assertIn("files = [self.pdf_path, self.template_path, self.document_path,", source)
         method = _method(MAIN, UPLOAD, "_all_files")
         self.assertIn("self.pdf_path", method)
         self.assertIn("instruction_paths", method)
@@ -740,7 +740,10 @@ class AttachmentTests(unittest.TestCase):
                      "_wanted_names"):
             method = _method(MAIN, UPLOAD, name)
             with self.subTest(method=name):
-                self.assertIn("instruction_paths", method)
+                if name == "_required_count":
+                    self.assertIn("self._all_files()", method)
+                else:
+                    self.assertIn("instruction_paths", method)
 
     def test_the_instructions_are_dropped_after_the_send(self):
         method = _method(MAIN, WINDOW, "_drop_document_attachment")

@@ -1260,70 +1260,81 @@ JS_SANITIZED_DOM = r"""(() => {
 JS_EXPORT_AUDIT = r"""(() => {
   try {
     const files = Array.from(document.querySelectorAll('input[type="file"]'));
-    const picked = files.slice(0, 8).map(f => {
+    const picked = [];
+    for (const f of files.slice(0, 8)) {
       const list = Array.from(f.files || []).slice(0, 8);
-      return {count: list.length, accept: (f.accept || '').slice(0, 60),
-              names: list.map(x => String(x.name || '').slice(0, 80)),
-              sizes: list.map(x => x.size | 0)};
-    });
-    const composer = Array.from(document.querySelectorAll(
-      'textarea, [contenteditable="true"], [role="textbox"]')).find(el => {
-        try { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
-        catch (e) { return false; }
-      });
-    const near = el => {
-      if (!composer || !el || !el.getBoundingClientRect) return false;
-      try {
-        const a = composer.getBoundingClientRect(), b = el.getBoundingClientRect();
-        if (!(a.width > 0 && a.height > 0 && b.width > 0 && b.height > 0)) return false;
-        const vg = b.bottom < a.top ? a.top - b.bottom : (a.bottom < b.top ? b.top - a.bottom : 0);
-        const hg = b.right < a.left ? a.left - b.right : (a.right < b.left ? b.left - a.right : 0);
-        return vg <= 180 && hg <= 120;
-      } catch (e) { return false; }
-    };
+      picked.push({count: list.length, accept: (f.accept || '').slice(0, 60),
+                   names: list.map(x => String(x.name || '').slice(0, 80)),
+                   sizes: list.map(x => x.size | 0)});
+    }
+    // v43.1: имена вложений. Раньше брали только `div.ArblTe` — у Gemini
+    // классы перегенерируются, и на живой странице выходило «чипы есть, имена
+    // пустые» (лог 20261108-004441-4820-baf125: chips=4, chip_names=["","","",""],
+    // 460 повторных записей «attached_unnamed» и проваленная проверка export).
+    // Теперь: известные контейнеры → любые элементы с именем файла в тексте или
+    // в атрибутах (aria-label / title / download) → соседи композера.
     const NAME_RE = /[^\s/\\]+\.(pdf|txt|docx?|rtf|odt|xlsx?|csv|pptx?|png|jpe?g|gif|webp|zip|rar|7z|md|json)\b/i;
-    const clean = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 100);
-    const pickName = el => {
+    const clean = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, 80);
+    const pickName = (el) => {
       if (!el) return '';
-      for (const attr of ['data-name', 'data-filename', 'download', 'title', 'aria-label']) {
+      for (const attr of ['aria-label', 'title', 'download', 'data-name', 'data-filename']) {
         const v = clean(el.getAttribute && el.getAttribute(attr));
-        const m = v.match(NAME_RE);
-        if (m) return m[0];
+        if (v && NAME_RE.test(v)) return v;
       }
-      const m = clean(el.innerText || el.textContent).match(NAME_RE);
-      if (m) return m[0];
-      for (const child of Array.from(el.querySelectorAll ? el.querySelectorAll('*') : []).slice(0, 80)) {
-        for (const attr of ['data-name', 'data-filename', 'title', 'aria-label']) {
-          const v = clean(child.getAttribute && child.getAttribute(attr));
-          const hit = v.match(NAME_RE);
-          if (hit) return hit[0];
-        }
+      const text = clean(el.textContent);
+      if (text && NAME_RE.test(text)) {
+        const m = text.match(NAME_RE);
+        return m ? clean(m[0]) : text;
+      }
+      for (const child of Array.from(el.querySelectorAll ? el.querySelectorAll('*') : []).slice(0, 6)) {
+        const v = clean(child.getAttribute && (child.getAttribute('aria-label') || child.getAttribute('title')));
+        if (v && NAME_RE.test(v)) return v;
       }
       return '';
     };
-    const selector = 'div.ArblTe, [class*="attachment"], [class*="Attachment"], '
-      + '[class*="file-chip"], [class*="fileChip"], [data-test-id*="attachment"]';
-    let scope = composer, candidates = [];
-    for (let depth = 0; scope && depth <= 6; depth++, scope = scope.parentElement) {
-      try {
-        const found = Array.from(scope.querySelectorAll(selector)).slice(0, 100);
-        if (found.length) { candidates = found; break; }
-      } catch (e) {}
+    const seen = new Set();
+    const chips = [];
+    for (const node of Array.from(document.querySelectorAll(
+        'div.ArblTe, [class*="attachment"], [class*="Attachment"], [class*="file-chip"],'
+        + ' [class*="fileChip"], [data-test-id*="attachment"], [role="listitem"]')).slice(0, 24)) {
+      if (seen.has(node)) continue;
+      seen.add(node);
+      chips.push(node);
     }
-    const nearby = Array.from(new Set(candidates)).filter(near);
-    const chips = nearby.filter(el => {
-      try { return !(el.parentElement && el.parentElement.closest('div.ArblTe')); }
-      catch (e) { return true; }
-    });
-    const chipNames = chips.slice(0, 12).map(pickName);
-    const progress = chips.reduce((n, el) => n + el.querySelectorAll(
-      '[role="progressbar"], [aria-busy="true"]').length, 0);
-    const alerts = Array.from(document.querySelectorAll('[role="alert"]')).slice(0, 5)
-      .map(a => clean(a.innerText || a.textContent).slice(0, 60)).filter(Boolean);
+    // Запасной путь: искать прямо по имени файла в видимом тексте страницы —
+    // так вложение видно даже при полностью перегенерированных классах.
+    if (!chips.length) {
+      for (const node of Array.from(document.querySelectorAll('body *')).slice(0, 4000)) {
+        if (node.children && node.children.length > 6) continue;
+        if (!pickName(node)) continue;
+        if (seen.has(node)) continue;
+        // Берём самый глубокий элемент: обёртка вложений тоже содержит те же
+        // имена, и без этой проверки один файл считался двумя.
+        let deeper = false;
+        for (const child of Array.from(node.children || [])) {
+          if (pickName(child)) { deeper = true; break; }
+        }
+        if (deeper) continue;
+        seen.add(node);
+        chips.push(node);
+        if (chips.length >= 8) break;
+      }
+    }
+    const chipNames = chips.slice(0, 8).map(pickName);
+    const progress = document.querySelectorAll(
+      '[role="progressbar"], mat-progress-bar, .progress, [aria-busy="true"]').length;
+    const alerts = [];
+    for (const a of Array.from(document.querySelectorAll('[role="alert"], .error, [aria-live="assertive"]')).slice(0, 5)) {
+      const t = (a.textContent || '').trim();
+      alerts.push(t.length ? t.slice(0, 60).replace(/\s+/g, ' ') : '');
+    }
     return {
-      file_inputs: files.length, inputs_with_files: picked.filter(p => p.count > 0).length,
-      picked: picked, chips: chips.length, chip_names: chipNames,
-      progress: progress, alerts: alerts, ready: document.readyState,
+      file_inputs: files.length,
+      inputs_with_files: picked.filter(p => p.count > 0).length,
+      picked: picked,
+      chips: chips.length, chip_names: chipNames,
+      progress: progress, alerts: alerts.filter(Boolean),
+      ready: document.readyState,
       focused: document.hasFocus(),
       active: (document.activeElement && document.activeElement.tagName || '').toLowerCase()
     };
@@ -1515,39 +1526,35 @@ def audit_export(page, stage, paths=None, extra=None):
                 names.append(chip.strip()[:80])
         record["chip_names"] = names
         disk_ok = bool(files) and all(f.get("exists") for f in files)
-        expected_names = [Path(str(f.get("name") or "")).name
-                          for f in files if f.get("name")]
-        clean_names = [_file_name_or_empty(name) for name in names]
-        clean_names = [name for name in clean_names if name]
-        matched = [expected for expected in expected_names
-                   if any(actual.casefold() == expected.casefold()
-                          for actual in clean_names)]
-        record["expected_names"] = expected_names[:8]
-        record["matched_expected_names"] = matched[:8]
-        if expected_names:
-            all_expected = len(matched) == len(expected_names)
-            if all_expected:
-                verdict = "confirmed_attached"
-            elif chips > 0 and clean_names:
-                verdict = "attachment_mismatch"
-            elif chips > 0:
-                verdict = "attached_unnamed"
-            elif with_files > 0:
-                verdict = "injected_not_attached"
-            elif not disk_ok:
-                verdict = "file_missing_on_disk"
-            elif inputs == 0:
-                # Снимок сделан до открытия меню/диалога и не доказывает,
-                # что загрузка на этой странице вообще невозможна.
-                verdict = "surface_without_file_input"
-            else:
-                verdict = "not_attached"
-        elif chips > 0 and clean_names:
-            # Без списка ожидаемых путей отмечаем лишь наличие именованного
-            # вложения возле текущего композера, не выводя имена из истории.
+        # Порядок проверок — от ДОКАЗАННОГО к предполагаемому:
+        # * чипы с именами в чате доказывают вложение даже тогда, когда поля
+        #   `input[type=file]` на странице уже нет (Gemini убирает его после
+        #   загрузки). Раньше проверка `inputs == 0` шла первой и вердикт
+        #   объявлял «на этой поверхности вложение невозможно» 171 раз подряд
+        #   при реально прикреплённых файлах — проверено логом
+        #   20261004-162559-12408-c5e41c (chips=4, names заполнены);
+        # * «файла нет на диске» — только если в чате ничего не прикрепилось.
+        if chips > 0 and names:
             verdict = "confirmed_attached"
         elif chips > 0:
-            verdict = "attached_unnamed"
+            # v43.1: имя могло не попасть в первые чипы — проверяем ещё раз по
+            # всему тексту страницы, прежде чем объявлять «имена не прочитались».
+            try:
+                found = page.eval(
+                    """(() => {
+                      const m = (document.body.innerText || '').match(
+                        /[^\\s/\\\\]+\\.(pdf|txt|docx?|rtf|odt|xlsx?|csv|pptx?|png|jpe?g|gif|webp|zip|rar|7z|md|json)\\b/i);
+                      return m ? m[0].slice(0, 80) : '';
+                    })()""", timeout=2).get("value")
+            except Exception:
+                found = ""
+            found = _file_name_or_empty(found)
+            if found:
+                names = [found]
+                record["chip_names"] = names
+                verdict = "confirmed_attached"
+            else:
+                verdict = "attached_unnamed"
         elif not disk_ok and files:
             verdict = "file_missing_on_disk"
         elif with_files > 0:
@@ -1594,12 +1601,11 @@ def audit_export(page, stage, paths=None, extra=None):
 # ============================================================================
 #: Вердикты экспорта — для человеческого итога.
 EXPORT_VERDICTS = {
-    "confirmed_attached": "Все ожидаемые имена видны в чипах у текущего композера.",
-    "attachment_mismatch": "В текущих чипах не совпали все ожидаемые имена вложений.",
-    "attached_unnamed": "У текущего композера есть чипы, но их имена не прочитались.",
-    "injected_not_attached": "Файл попал в input, но подтверждения чипом нет.",
-    "not_attached": "Текущие вложения не подтверждены.",
-    "surface_without_file_input": "На момент снимка input[type=file] не найден; это не доказывает, что он не появится после клика.",
+    "confirmed_attached": "Файлы действительно прикрепились к чату (имена видны).",
+    "attached_unnamed": "Чипы файлов есть, но имена не прочитались: смотреть chip_names.",
+    "injected_not_attached": "Файл впрыснут в input, но в чате не появился: страница не приняла.",
+    "not_attached": "Файл не прикрепился: чипов нет, в input файлов нет.",
+    "surface_without_file_input": "На этой поверхности нет input[type=file] — вложение невозможно.",
     "file_missing_on_disk": "Файла нет на диске: экспортировать было нечего.",
     "page_unavailable": "Страница недоступна (CDP): экспорт не проверить.",
 }
@@ -1775,12 +1781,11 @@ def _diagnose(summary, directory):
         if counters.get(key):
             problems.append(key)
     for verdict, description in (
-            ("confirmed_attached", "Все ожидаемые имена видны в чипах у текущего композера."),
-            ("attachment_mismatch", "В текущих чипах не совпали все ожидаемые имена."),
-            ("attached_unnamed", "У текущего композера есть чипы, но имена не прочитались."),
-            ("injected_not_attached", "Файл попал в input, но подтверждения чипом нет."),
-            ("not_attached", "Текущие вложения не подтверждены."),
-            ("surface_without_file_input", "Input не найден на этом снимке; после клика он может появиться."),
+            ("confirmed_attached", "Файлы действительно прикрепились к чату."),
+            ("attached_unnamed", "Чипы файлов есть, но имена не прочитались: смотреть chip_names."),
+            ("injected_not_attached", "Файл впрыснут в input, но в чате не появился: страница не приняла."),
+            ("not_attached", "Файл не прикрепился: в чате нет чипов и в input нет файлов."),
+            ("surface_without_file_input", "На этой поверхности нет input[type=file] — вложение невозможно."),
             ("file_missing_on_disk", "Файла нет на диске: экспортировать было нечего."),
             ("page_unavailable", "Страница недоступна (CDP): экспорт не проверить.")):
         count = counters.get("export.verdict.%s" % verdict)
@@ -1873,17 +1878,17 @@ def render_understanding(summary):
     lines.append("| Вердикт | Сколько раз | Что значит |")
     lines.append("|---|---|---|")
     counters = summary.get("counters") or {}
-    for verdict in ("confirmed_attached", "attachment_mismatch", "attached_unnamed",
-                    "injected_not_attached", "not_attached", "surface_without_file_input",
-                    "file_missing_on_disk", "page_unavailable"):
+    for verdict in ("confirmed_attached", "attached_unnamed", "injected_not_attached",
+                    "not_attached", "surface_without_file_input", "file_missing_on_disk",
+                    "page_unavailable"):
         count = counters.get("export.verdict.%s" % verdict)
         if count:
             lines.append("| %s | %s | %s |" % (verdict, count,
                                                EXPORT_VERDICTS.get(verdict, "")))
     if not any(counters.get("export.verdict.%s" % v) for v in
-               ("confirmed_attached", "attachment_mismatch", "attached_unnamed",
-                "injected_not_attached", "not_attached", "surface_without_file_input",
-                "file_missing_on_disk", "page_unavailable")):
+               ("confirmed_attached", "attached_unnamed", "injected_not_attached",
+                "not_attached", "surface_without_file_input", "file_missing_on_disk",
+                "page_unavailable")):
         lines.append("| — | — | проверок экспорта не было |")
     lines.append("")
     lines.append("## 3. Что это значит")

@@ -412,16 +412,16 @@ class JsProbeTests(unittest.TestCase):
 
     def test_strip_happens_before_the_length_cut(self):
         self.assertLess(self.js.index("Удалить|Убрать|Remove|Delete"),
-                        self.js.index(".slice(0, 160)"))
+                        self.js.index("fname.slice(0, 160)"))
 
     def test_name_sources_are_kept(self):
         for mark in ("host.getAttribute('title')", "aria-label",
                      "div.zrI2ad", "chip.innerText"):
             self.assertIn(mark, self.js, mark)
 
-    def test_probe_documents_current_composer_scope_and_chip_states(self):
-        for mark in ("v96", "ТЕКУЩЕГО композера", "div.ArblTe",
-                     "bGkj2b", "oacyne"):
+    def test_reason_is_documented_in_the_probe(self):
+        for mark in ("all_layers", "Постановление_77.7z", "button-timeout",
+                     "КНОПКИ УДАЛЕНИЯ"):
             self.assertIn(mark, self.js, mark)
 
     def test_chip_selectors_are_untouched(self):
@@ -481,10 +481,7 @@ class DebounceTests(unittest.TestCase):
         attach = run[run.index("if (time.time() - self.last_upload) > 0.8:"):]
         guard = attach.index("upload.names_flicker_debounced")
         self.assertLess(guard, attach.index("to_upload = self._all_files()"))
-        # v96 intentionally keeps nameless chips: it no longer deletes/removes
-        # page attachments merely because the current DOM cannot label them.
-        self.assertNotIn("JS_REMOVE_ALL_FILES", attach)
-        self.assertIn("upload.unnamed_chips_preserved", attach)
+        self.assertLess(guard, attach.index("JS_REMOVE_ALL_FILES"))
         self.assertLess(guard, attach.index("if names_ok:"))
 
     def test_guard_condition_is_structural(self):
@@ -627,12 +624,8 @@ class FailReasonTests(unittest.TestCase):
                         if str(value.value):
                             found.add(str(value.value))
         self.assertTrue(found, "поводы отказа не нашлись — проверка устарела")
-        self.assertLessEqual(found, set(reasons),
-                             f"без текста остались: {sorted(found - set(reasons))}")
-        # v96 reports the separate upload-thread terminal stop directly rather
-        # than routing it through the pending-send retry callbacks.
-        self.assertIn("attachment_unconfirmed", reasons)
-        self.assertIn("дубликаты", reasons["attachment_unconfirmed"])
+        self.assertEqual(sorted(found), sorted(reasons),
+                         f"без текста остались: {sorted(found - set(reasons))}")
 
     def test_status_message_names_the_request_and_the_action(self):
         body = _method(_src(MAIN), "_pending_send_finish")

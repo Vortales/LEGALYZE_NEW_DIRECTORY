@@ -99,6 +99,7 @@ import pending_send as psend
 import ai_request
 import chat_ready as cread
 import upload_gate as ugate
+import attachment_manifest as aman
 #: v80: перечень организаций-разделов окна «Документы» (данные без Qt).
 import documents_menu as dmenu
 import instructions as instr   # v90: файлы инструкций раздела «Документы»
@@ -281,9 +282,10 @@ SURFACE_STABLE_ROUNDS = 2     # сколько ОДИНАКОВЫХ замеро
 SURFACE_POLL_MS = 500         # период опроса состояния страницы
 THEME_MAX_REPAIRS = 4         # сколько раз подряд приводить тему к светлой,
                               # если страница всё равно тёмная
-UPLOAD_BLOCK_THRESHOLD = 6    # столько пустых проверок до диагностического снимка
+UPLOAD_BLOCK_THRESHOLD = 6    # столько пустых попыток прикрепить файлы подряд
+                              # достаточно, чтобы считать: на ЭТОЙ странице
+                              # вложение не работает
 UPLOAD_BLOCK_LOG_EVERY = 15.0  # и не чаще раза в столько секунд писать в лог
-UPLOAD_CONFIRM_TIMEOUT = 30.0  # после одной попытки нет подтверждения — стоп, без повтора
 
 # v77 (решение пользователя `plain_reason`): почему заявка не ушла — текстом
 # для прокурора, без технического мусора. Ключи — `reason` из
@@ -292,8 +294,11 @@ SEND_FAIL_REASONS = {
     "button-timeout": "чат не принял вложения — кнопка «Отправить» так и не "
                       "стала активной",
     "chip-error": "чат не принял файл — вложение с ошибкой загрузки",
-    "send": "чат не принял сообщение — кнопка «Отправить» не активировалась",
-    "attachment_unconfirmed": "Google AI не подтвердил вложения; повторная загрузка остановлена, чтобы не создавать дубликаты",
+    "unrecognized_existing_attachments": "имена уже прикреплённых файлов не удалось проверить",
+    "file_limit_exceeded": "в комплекте больше 10 уникальных файлов",
+    "attachment_unconfirmed": "не удалось подтвердить полный комплект вложений до тайм-аута",
+    "send": "чат не принял файлы — обычная кнопка отправки недоступна",
+    "request_file_invalid": "заявка не сохранена как связанный .txt-файл; отправка остановлена",
 }
 SEND_FAIL_FALLBACK = "чат не принял заявку"
 
@@ -1083,7 +1088,6 @@ JS_SEND_BUTTON = r"""
 (() => {
 const selectors = [
     'button[data-xid="input-plate-send-button"]',
-    'button[data-xid="input-plate-voice-send-button"]',
     'button[aria-label="Отправить"]',
     'button[aria-label="Send"]'
 ];
@@ -1296,36 +1300,32 @@ JS_CHECK_RECORDING = r"""
 })()
 """
 
-# Микрофон: ОТПРАВКА голосовой записи в ИИ чат (ТЗ п.3)
+# v96: отправить только подтверждённые вложения штатной кнопкой composer.
 JS_STOP_AND_SEND = r"""
 (() => {
     const findSend = () => {
-        // 1. Поиск точной кнопки отправки голосового ввода
-        const selectors = [
-            'button[data-xid="input-plate-voice-send-button"]',
-            'button.wdK4Nc',
-            'button[aria-label="Отправить"]',
-            'button.uMMzHc.wdK4Nc',
-            'button[data-xid*="voice-send"]',
-            'button[data-xid*="send"]',
-            'button[aria-label*="тправить" i]',
-            'button[aria-label*="end" i]',
-            'button[aria-label*="ubmit" i]',
-            'div[role="button"][aria-label*="тправить" i]'
-        ];
-        for (const sel of selectors) {
-            const el = document.querySelector(sel);
-            if (el) return el;
-        }
-
-        // 2. Поиск по иконке отправки в области ввода
-        const inputArea = document.querySelector('.esoFne, .Txyg0d, footer, form') || document.body;
-        const buttons = Array.from(inputArea.querySelectorAll('button, div[role="button"]'));
-        for (const btn of buttons) {
-            const label = (btn.getAttribute('aria-label') || '').toLowerCase();
-            const xid = (btn.getAttribute('data-xid') || '').toLowerCase();
-            if (label.includes('отправ') || label.includes('send') || xid.includes('send')) {
-                return btn;
+        // Require a visible chat composer, then search only its nearby ancestors.
+        // Never search document.body (could click an unrelated form control).
+        const composer = Array.from(document.querySelectorAll(
+            'textarea, [contenteditable="true"], [role="textbox"]')).find((el) => {
+                try { return el.getClientRects().length > 0 && !el.disabled && !el.readOnly; }
+                catch (e) { return false; }
+            });
+        if (!composer) return null;
+        let scope = composer.closest('.esoFne, .Txyg0d, footer, form') || composer.parentElement;
+        for (let depth = 0; scope && scope !== document.body && depth < 7;
+             depth++, scope = scope.parentElement) {
+            const buttons = Array.from(scope.querySelectorAll('button, div[role="button"]'));
+            for (const btn of buttons) {
+                const label = (btn.getAttribute('aria-label') || '').toLowerCase();
+                const xid = (btn.getAttribute('data-xid') || '').toLowerCase();
+                const meta = `${label} ${xid} ${String(btn.className || '').toLowerCase()}`;
+                const looksLikeSend = label.includes('отправ') || label === 'send'
+                    || label.includes('send message') || label.includes('submit')
+                    || xid === 'input-plate-send-button';
+                let visible = false;
+                try { visible = btn.getClientRects().length > 0; } catch (e) {}
+                if (visible && looksLikeSend && !/voice|record|stop|cancel/.test(meta)) return btn;
             }
         }
         return null;
@@ -1349,28 +1349,12 @@ JS_STOP_AND_SEND = r"""
         } catch(e) {}
         try { el.focus(); } catch(e) {}
 
-        const rect = el.getBoundingClientRect();
-        const x = rect.left + rect.width / 2;
-        const y = rect.top + rect.height / 2;
-
-        const evOpts = {
-            bubbles: true,
-            cancelable: true,
-            view: window,
-            clientX: x,
-            clientY: y,
-            button: 0,
-            buttons: 1
-        };
-
-        try { el.dispatchEvent(new PointerEvent('pointerdown', { ...evOpts, pointerId: 1, pointerType: 'mouse', isPrimary: true, pressure: 0.5 })); } catch(e) {}
-        try { el.dispatchEvent(new MouseEvent('mousedown', evOpts)); } catch(e) {}
-        try { el.dispatchEvent(new PointerEvent('pointerup', { ...evOpts, pointerId: 1, pointerType: 'mouse', isPrimary: true, buttons: 0, pressure: 0 })); } catch(e) {}
-        try { el.dispatchEvent(new MouseEvent('mouseup', { ...evOpts, buttons: 0 })); } catch(e) {}
-        try { el.dispatchEvent(new MouseEvent('click', { ...evOpts, buttons: 0 })); } catch(e) {}
-        try { el.click(); } catch(e) {}
-
-        return { ok: true, x: x, y: y };
+        try {
+            el.click();
+            return { ok: true, action: 'composer-send-click' };
+        } catch(e) {
+            return { ok: false, reason: 'click_failed' };
+        }
     };
 
     const el = findSend();
@@ -1378,24 +1362,9 @@ JS_STOP_AND_SEND = r"""
         return triggerClick(el);
     }
 
-    // Fallback: клик по контейнеру остановки или Enter в текстовом поле
-    const waveEl = document.querySelector('.tFTltc, .pRjbAe, .S34Aff');
-    if (waveEl) {
-        triggerClick(waveEl);
-    }
-
-    const inputEl = document.querySelector('textarea, div[contenteditable="true"], div[role="textbox"]');
-    if (inputEl) {
-        try { inputEl.hidden = false; } catch(e) {}
-        try { inputEl.focus(); } catch(e) {}
-        const opts = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true };
-        inputEl.dispatchEvent(new KeyboardEvent('keydown', opts));
-        inputEl.dispatchEvent(new KeyboardEvent('keypress', opts));
-        inputEl.dispatchEvent(new KeyboardEvent('keyup', opts));
-        return { ok: true, fallback: 'enter' };
-    }
-
-    return { ok: false, reason: 'not_found' };
+    // File-only mode: if the real send control is missing or disabled, stop.
+    // Never press Enter or click a voice/stop control as a substitute.
+    return { ok: false, reason: 'send_button_not_found' };
 })()
 """
 
@@ -2119,11 +2088,10 @@ def _mime_for_path(path) -> str:
 
 
 def upload_file_advanced(page: CDP, path: Path, mime: str | None = None) -> bool:
-    """Однократная отправка файла в input/dropzone; это НЕ подтверждение загрузки.
+    """Attempt one file injection; success is confirmed separately from DOM chips.
 
-    True означает только, что скрипт выполнил событие на странице. Файл
-    считается прикреплённым исключительно после отдельной проверки его имени
-    среди текущих чипов у композера.
+    A true return only means the page accepted the injection script. The caller
+    must still verify the exact filename among current chat attachments.
     """
     try:
         if not path or not Path(path).exists():
@@ -2294,6 +2262,7 @@ TEMPLATE_EXPORT_NAME = "Шаблон.txt"
 DOCUMENT_MARKER = "ПОСТАНОВЛЕНИЕ"
 SHABLON_MANIFEST_KEY = "__shablon_txt__"
 REQUIRED_CHAT_FILES = 2
+MAX_CHAT_ATTACHMENTS = aman.MAX_CHAT_FILES
 
 WORKSPACE = SecureWorkspace(prefix="legalyze_")
 MANIFEST = PromptCacheManifest(DATA_DIR / "prompt_cache.json")
@@ -3022,9 +2991,9 @@ class OnboardingHotkeyWindow(DraggableDialog):
         mic_layout.setContentsMargins(18, 14, 18, 14)
         mic_info = QVBoxLayout()
         mic_info.setSpacing(4)
-        mic_title = QLabel("Микрофон (голосовой ввод в ИИ)")
+        mic_title = QLabel("Микрофон (отключён в режиме «только файлы»)")
         mic_title.setStyleSheet(f"font-weight: 700; font-size: 14px; color: {THEME['text']}; border: none;")
-        mic_desc = QLabel("Запись голоса с микрофона и отправка вопроса напрямую в нейросеть.")
+        mic_desc = QLabel("Диктовка не вводит текст в чат. В v96 запросы отправляются только вложениями.")
         mic_desc.setObjectName("Caption")
         mic_desc.setWordWrap(True)
         mic_desc.setStyleSheet(f"border: none; color: {THEME['muted']}; font-size: 11px;")
@@ -3884,7 +3853,8 @@ class UploadThread(QThread):
 
     @stage
     def __init__(self, page, pdf_path, template_path, token, page_provider=None,
-                 document_path=None, appeal_path=None, instruction_paths=None):
+                 document_path=None, appeal_path=None, instruction_paths=None,
+                 attachment_ledger=None):
         super().__init__()
         self.page = page
         # CDP-соединение умирает при навигации/перезагрузке страницы: поток
@@ -3903,6 +3873,7 @@ class UploadThread(QThread):
         # прикладываются только к заявке функции «Документы»: обычный вопрос
         # идёт с прежними двумя файлами.
         self.instruction_paths = list(instruction_paths or [])
+        self.attachment_ledger = attachment_ledger or aman.AttachmentAttemptLedger()
         self.token = token
 
         self._stop = False
@@ -3928,23 +3899,6 @@ class UploadThread(QThread):
         # складывает в чат второй комплект (`upload.state present=8`).
         self._attach_ok_at = 0.0
         self._last_block_log = 0.0
-        # v96: один и тот же файл не впрыскивается повторно в текущий чат.
-        # Повтор разрешается только после смены страницы/явного нового цикла.
-        self._attachment_attempts = ugate.AttachmentAttemptLedger()
-        self._last_upload_attempt_at = 0.0
-        self._upload_terminal_failed = False
-
-    def reset_upload_attempts(self, paths=None):
-        """Разрешить новую попытку после явного нового действия пользователя."""
-        try:
-            self._attachment_attempts.reset(paths)
-            self._last_upload_attempt_at = 0.0
-            self._upload_terminal_failed = False
-            self.wait_started = time.monotonic()
-            diag.event("upload.attempt_ledger_reset",
-                       scope="all" if paths is None else len(paths or []))
-        except Exception:
-            diag.exception("main.upload_attempt_ledger_reset")
 
     def _reattach_allowed(self) -> tuple:
         """Прикреплять ли ВСЕ файлы заново (v78, решение пользователя `fix_now`).
@@ -4015,25 +3969,6 @@ class UploadThread(QThread):
         # Страницу без толку долбить не надо: вложений там нет.
         time.sleep(1.5)
 
-    def _fail_upload_once(self, reason, state=None):
-        """Остановить поток, если единственный впрыск не подтвердился."""
-        if self._upload_terminal_failed:
-            return
-        self._upload_terminal_failed = True
-        self._stop = True
-        diag.warn("upload.confirmation_failed", reason=str(reason),
-                  attempted=self._attachment_attempts.has_attempted(),
-                  present=int((state or {}).get("present", 0) or 0),
-                  names=[str(n)[:80] for n in ((state or {}).get("names") or [])][:8])
-        try:
-            self.attached.emit(False)
-        except Exception:
-            diag.exception("main.upload_failed_attached_signal")
-        try:
-            self.failed.emit(str(reason or "attachment_unconfirmed"))
-        except Exception:
-            diag.exception("main.upload_failed_signal")
-
     def _missing_files(self, names):
         missing = []
         try:
@@ -4079,28 +4014,15 @@ class UploadThread(QThread):
                     if path)
         )
 
-    def _required_count(self) -> int:
-        """Сколько вложений держим в чате: 2 обычно, 3–6 при заявке (v27, v50).
-
-        v90 (`by_section`): заявка функции раздела «Документы» несёт ещё два
-        файла инструкций — общий и файл раздела.
-        """
-        return (REQUIRED_CHAT_FILES + (1 if self.document_path else 0)
-                + (1 if self.appeal_path else 0)
-                + len([p for p in (getattr(self, "instruction_paths", None)
-                                   or []) if p]))
-
     def _all_files(self) -> list:
-        files = [self.pdf_path, self.template_path]
-        if self.document_path:
-            files.append(self.document_path)
-        if self.appeal_path:
-            files.append(self.appeal_path)
-        # v90 (`by_section`): инструкции раздела «Документы» — следом за
-        # заявкой и текстом обращения/описания ситуации.
-        files.extend(p for p in (getattr(self, "instruction_paths", None) or [])
-                     if p)
-        return [f for f in files if f]
+        files = [self.pdf_path, self.template_path, self.document_path,
+                 self.appeal_path]
+        files.extend(getattr(self, "instruction_paths", None) or [])
+        return aman.unique_paths(files)
+
+    def _required_count(self) -> int:
+        """Число уникальных вложений, ограниченное лимитом Google AI."""
+        return len(self._all_files())
 
     def _wanted_names(self) -> list:
         """Имена вложений, которые ДОЛЖНЫ лежать в чате (v80)."""
@@ -4148,245 +4070,122 @@ class UploadThread(QThread):
             return
         if fresh is not None and fresh is not self.page:
             self.page = fresh
-            self.reset_upload_attempts()
             diag.event("upload.page_refreshed")
 
     def run(self):
+        """Прикрепить каждый нужный файл максимум один раз и проверить чипы."""
+        last_diag = 0.0
         while not self._stop:
             try:
                 self._refresh_page()
-                if self.wait_started is not None and time.monotonic() - self.wait_started >= 90:
-                    self.failed.emit("attachment_deadline")
+                files = aman.unique_paths(self._all_files())
+                try:
+                    aman.validate_file_count(files, MAX_CHAT_ATTACHMENTS)
+                except ValueError:
+                    diag.warn("upload.file_limit", count=len(files),
+                              maximum=MAX_CHAT_ATTACHMENTS)
+                    self.failed.emit("file_limit_exceeded")
                     return
-                pdf_ok = bool(self.pdf_path) and Path(self.pdf_path).exists()
-                tpl_ok = bool(self.template_path) and Path(self.template_path).exists()
-                if not self.page or not pdf_ok or not tpl_ok:
-                    self.attached.emit(False)
+                if not files or any(not Path(path).is_file() for path in files):
+                    self.failed.emit("attachment_source_missing")
+                    return
+                if not self.page:
                     time.sleep(0.2)
                     continue
+                if (self.wait_started is not None and
+                        time.monotonic() - self.wait_started >= 90):
+                    diag.warn("upload.confirmation_timeout",
+                              attempted=self.attachment_ledger.has_attempted(),
+                              required=len(files))
+                    self.failed.emit("attachment_deadline")
+                    return
 
                 state = check_state(self.page)
-                # v19: считаем проверки, на которых в чате нет ни одного файла.
-                # Раньше поток молча повторял впрыск десятки раз подряд (в логе
-                # «Error - 1» — 92 попытки и ни одной ошибки), и по логу было
-                # невозможно понять, что вложение вообще не работает.
-                if int(state.get("present", 0) or 0) == 0:
-                    self.empty_rounds += 1
-                else:
-                    self.empty_rounds = 0
-                if (self.empty_rounds >= int(UPLOAD_BLOCK_THRESHOLD)
-                        and self.wait_started is not None
-                        and time.monotonic() - self.wait_started > 12):
-                    self._report_blocked(state)
-                if time.monotonic() >= self._next_diagnostic:
-                    self._next_diagnostic = time.monotonic() + 5
-                    diag.event("upload.state", present=state.get("present"), uploading=state.get("uploading"),
-                               probe_ok=state.get("probe_ok", False), pdf_exists=pdf_ok, template_exists=tpl_ok,
-                               attempts_failed=self.fails)
+                if not state.get("probe_ok"):
+                    time.sleep(0.25)
+                    continue
+                if time.monotonic() - last_diag >= 5:
+                    last_diag = time.monotonic()
+                    diag.event("upload.state", present=state.get("present"),
+                               uploading=state.get("uploading"),
+                               probe_ok=state.get("probe_ok"),
+                               required=len(files),
+                               attempted=self.attachment_ledger.has_attempted())
                     log_page_probe(self.page)
 
-                if state["uploading"]:
-                    if (self._last_upload_attempt_at
-                            and time.monotonic() - self._last_upload_attempt_at
-                            >= float(UPLOAD_CONFIRM_TIMEOUT)):
-                        self._report_blocked(state)
-                        self._fail_upload_once("attachment_unconfirmed", state)
-                        return
-                    time.sleep(0.05)
-                    continue
-
                 present = int(state.get("present", 0) or 0)
-                names = state.get("names", []) or []
-                names_ok = any(str(n or "").strip() for n in names)
-                # v58: чип с ошибкой загрузки — это НЕ вложение. Раньше он
-                # попадал в `names`, файл считался прикреплённым и повторно не
-                # отправлялся, а запрос уходил без файла. Теперь «грязные»
-                # имена убираем, и автодогрузка прикрепляет файл заново
-                # (замечание по «Ошибка загрузки.txt»).
-                bad = [str(chip.get("name") or "").strip().lower()
-                       for chip in ugate.error_chips(
-                           ugate.normalize_chips(state.get("chips")))]
-                if bad:
-                    names = [n for n in names
-                             if str(n or "").strip().lower() not in bad]
-                    present = max(0, present - len(bad))
-                    names_ok = any(str(n or "").strip() for n in names)
-                    diag.event("upload.chip_error_seen", names=bad[:4],
-                               present=present, attempt=int(self.fails))
+                chips = ugate.normalize_chips(state.get("chips"))
+                errors = ugate.error_chips(chips)
+                if errors:
+                    diag.warn("upload.chip_error_terminal",
+                              names=[str(c.get("name") or "")[:80]
+                                     for c in errors[:5]])
+                    self.failed.emit("upload_error")
+                    return
+                if state.get("uploading"):
+                    time.sleep(0.2)
+                    continue
+                names = [str(name or "").strip()
+                         for name in (state.get("names") or [])
+                         if str(name or "").strip()]
+                names_ok = bool(names)
+                unknown_chips = [chip for chip in chips
+                                 if not str(chip.get("name") or "").strip()]
+                if unknown_chips:
+                    diag.warn("upload.unrecognized_existing_chips",
+                              present=present, named=len(names),
+                              chips=len(chips))
+                    self.failed.emit("unrecognized_existing_attachments")
+                    return
+                if present > MAX_CHAT_ATTACHMENTS:
+                    diag.warn("upload.chat_file_limit", present=present,
+                              maximum=MAX_CHAT_ATTACHMENTS)
+                    self.failed.emit("file_limit_exceeded")
+                    return
 
-                # v77 (`debounce`): считаем подряд идущие «имён не видно».
-                if names_ok:
-                    self._names_empty_streak = 0
-                else:
-                    self._names_empty_streak += 1
-
-                required = self._required_count()
-                # v43.4 (сессия logs_43v): «готово» — это когда в чате лежат
-                # ИМЕННО нужные файлы. `present >= required` подтверждал
-                # готовность по счётчику: 3 чужих файла проходили проверку, и
-                # запрос уходил без «Шаблон.txt» / без заявки. Теперь без
-                # имён готовность не объявляется вовсе, а недостающие файлы
-                # догружаются.
-                if names_ok:
-                    missing = self._missing_files(names)
-                    complete = present >= required and not missing
-                else:
-                    missing = list(self._all_files())
-                    complete = False
-
+                missing = self._missing_files(names) if names_ok else list(files)
+                complete = not missing and all(
+                    _chat_has_file(names, Path(path).name) for path in files)
                 if complete:
                     self.wait_started = None
-                    # v44: дедупликация не должна сбрасывать подтверждение
-                    # перед отправкой — после удаления дублей файлы догружались
-                    # заново, состояние прыгало false → true, и вызывалась
-                    # повторная отправка того же текста. Ждём, пока вложения
-                    # понадобятся заново (сброс `_dedup_done` при новой заявке).
-                    if (
-                        not getattr(self, "_keep_attachments", False)
-                        and names_ok
-                        and not self._dedup_done
-                        and present > required + 2
-                        and self._has_both_files(names)
-                    ):
-                        self._dedup_done = True
-                        # v80 (пункт 1 обратной связи): прежняя дедупликация
-                        # сносила ВСЕ вложения, сбрасывала подтверждение
-                        # («Синхронизация…») и ждала повторной выгрузки —
-                        # четыре лишних секунды на ровном месте. Счётчик
-                        # `present` считает узлы DOM, а один файл бывает
-                        # представлен несколькими узлами (v43.5), поэтому
-                        # очистка срабатывала и на чистом чате. Теперь лишние
-                        # чипы убираются точечно — логикой v58 из «Удалить.txt»
-                        # (`remove_chip`), нужные файлы остаются прикреплёнными,
-                        # подтверждение вложений не сбрасывается.
-                        extras = self._extra_chip_names(names)
-                        for name in extras:
-                            if self._stop:
-                                return
-                            remove_chip(self.page, name)
-                            time.sleep(0.15)
-                        diag.event("upload.dedup_targeted",
-                                   extras=len(extras), present=int(present),
-                                   required=int(required),
-                                   names=[str(n)[:60] for n in (names or [])][:8])
-                        if extras:
-                            self.last_upload = time.time()
-                            time.sleep(0.25)
-                            continue
-                    newly_loaded = not self.files_loaded
-                    if newly_loaded:
-                        self.attached.emit(True)
                     self.files_loaded = True
-                    self.fails = 0
-                    self._last_upload_attempt_at = 0.0
-                    # Экспорт-аудит только при переходе в подтверждённое
-                    # состояние, а не на каждом 150-мс опросе.
-                    if newly_loaded:
-                        try:
-                            btrace.audit_export(
-                                self.page, "complete",
-                                [self.pdf_path, self.template_path],
-                                extra={"present": int(present),
-                                       "names": [str(n)[:80] for n in (names or [])][:8]})
-                        except Exception:
-                            diag.exception("main.audit_complete")
-                    time.sleep(0.15)
-                    continue
+                    self.attached.emit(True)
+                    try:
+                        btrace.audit_export(
+                            self.page, "complete", files,
+                            extra={"present": present,
+                                   "required": len(files),
+                                   "names": [str(n)[:80] for n in names][:10]})
+                    except Exception:
+                        diag.exception("main.audit_complete")
+                    return
 
-                if self.wait_started is None:
-                    self.wait_started = time.monotonic()
-                if self.files_loaded:
-                    self.files_loaded = False
-                    self.last_upload = 0
-                    self.end_check_counter = 0
-                    self.attached.emit(False)
+                # Unknown chips are not safe to ignore: do not append a new
+                # batch when the current attachment state cannot be verified.
+                if present > len(names):
+                    diag.warn("upload.unrecognized_existing_chips",
+                              present=present, named=len(names))
+                    self.failed.emit("unrecognized_existing_attachments")
+                    return
+                if present > 0 and not names_ok:
+                    diag.warn("upload.unrecognized_existing_chips",
+                              present=present, named=0)
+                    self.failed.emit("unrecognized_existing_attachments")
+                    return
 
-                if (time.time() - self.last_upload) > 0.8:
-                    time.sleep(random.uniform(0.05, 0.2))
-
-                    # v77 (решение пользователя `debounce`): опрос чипов
-                    # мигает — в 19:30:05 один опрос вернул пустой список при
-                    # четырёх прикреплённых файлах. Действуем (догружаем всё
-                    # заново или вычищаем чат) только после
-                    # `ugate.NAMES_CONFIRM` подтверждений подряд, иначе в чате
-                    # оказываются дубли вложений (`upload.state present=8`).
-                    if (not names_ok
-                            and int(self._names_empty_streak)
-                            < int(ugate.NAMES_CONFIRM)):
-                        diag.event("upload.names_flicker_debounced",
-                                   streak=int(self._names_empty_streak),
-                                   confirm=int(ugate.NAMES_CONFIRM),
-                                   present=int(present))
-                        time.sleep(0.15)
-                        continue
-
-                    if names_ok:
-                        to_upload = list(missing) or (
-                            self._all_files() if present < required else []
-                        )
-                    elif present == 0:
-                        if self._attachment_attempts.has_attempted():
-                            # Даже ноль узлов после попытки не разрешает
-                            # автоматическую повторную загрузку: DOM может
-                            # мигнуть или не показывать имя. Пути отсекает ledger.
-                            diag.event("upload.reattach_suppressed",
-                                       files=len(self._all_files()),
-                                       streak=int(self._names_empty_streak))
-                            to_upload = self._all_files()
-                        else:
-                            # Перед первой попыткой оставляем прежний debounce,
-                            # чтобы не реагировать на первый пустой опрос.
-                            allowed, reason = self._reattach_allowed()
-                            if not allowed:
-                                diag.event("upload.reattach_held", reason=reason,
-                                           streak=int(self._names_empty_streak),
-                                           calm=float(ugate.ATTACH_CALM),
-                                           confirm=int(ugate.ATTACH_CONFIRM),
-                                           present=int(present))
-                                time.sleep(0.2)
-                                continue
-                            diag.event("upload.reattach_confirmed",
-                                       streak=int(self._names_empty_streak),
-                                       files=len(self._all_files()))
-                            to_upload = self._all_files()
-                    else:
-                        # Чипы без текущего имени не доказывают, что в чате
-                        # нет вложения. Не удаляем и не перезагружаем их вслепую.
-                        to_upload = self._all_files()
-                        diag.event("upload.unnamed_chips_preserved",
-                                   present=int(present),
-                                   attempted=self._attachment_attempts.has_attempted())
-
-                    if not to_upload:
-                        time.sleep(0.15)
-                        continue
-
-                    # Критическая защита v96: один и тот же путь/снимок файла
-                    # допускается к автоматической инъекции только один раз.
-                    # Повторный опрос может ожидать, но не создаёт копии в чате.
-                    fresh_uploads = self._attachment_attempts.claim_paths(to_upload)
-                    if not fresh_uploads:
-                        started = self.wait_started or self._last_upload_attempt_at
-                        if (self._attachment_attempts.has_attempted() and started
-                                and time.monotonic() - started >= float(UPLOAD_CONFIRM_TIMEOUT)):
-                            self._report_blocked(state)
-                            self._fail_upload_once("attachment_unconfirmed", state)
-                            return
-                        diag.event("upload.repeat_suppressed",
-                                   requested=len(to_upload),
-                                   present=int(present),
-                                   waited=round(time.monotonic() - started, 1)
-                                   if started else 0.0)
-                        time.sleep(0.2)
-                        continue
-                    to_upload = fresh_uploads
-                    self._last_upload_attempt_at = time.monotonic()
-
-                    ok = True
-                    for path in to_upload:
+                candidates = missing or files
+                fresh = self.attachment_ledger.claim_paths(candidates)
+                if fresh:
+                    if present + len(fresh) > MAX_CHAT_ATTACHMENTS:
+                        diag.warn("upload.projected_file_limit",
+                                  present=present, adding=len(fresh),
+                                  maximum=MAX_CHAT_ATTACHMENTS)
+                        self.failed.emit("file_limit_exceeded")
+                        return
+                    for path in fresh:
                         if self._stop:
                             return
-                        started_attempt = time.monotonic()
+                        started = time.monotonic()
                         if path == self.pdf_path:
                             kind = "pdf"
                         elif path == self.template_path:
@@ -4394,56 +4193,41 @@ class UploadThread(QThread):
                         else:
                             kind = "document"
                         try:
-                            size = Path(path).stat().st_size if path else 0
-                        except Exception:
+                            size = Path(path).stat().st_size
+                        except OSError:
                             size = 0
-                        injected = upload_file_advanced(self.page, path)
-                        # v19: попытка видна целиком — чем впрыскивали, сколько
-                        # весило, сколько заняло и во что (сколько в странице
-                        # полей для файла). Без этого «файлы не экспортируются»
-                        # остаётся непроверяемым утверждением.
-                        diag.event("upload.attempt", kind=kind, injected=bool(injected),
-                                   bytes=int(size),
-                                   ms=round((time.monotonic() - started_attempt) * 1000),
-                                   empty_rounds=int(self.empty_rounds),
-                                   fails=int(self.fails),
-                                   name=Path(path).name if path else "")
-                        # v20: доказательство экспорта по каждому вложению —
-                        # файл на диске (размер/sha), результат впрыска, что
-                        # оказалось в input[type=file] и в чипах чата.
+                        injected = bool(upload_file_advanced(self.page, path))
+                        diag.event("upload.attempt", kind=kind,
+                                   injected=injected, bytes=int(size),
+                                   ms=round((time.monotonic() - started) * 1000),
+                                   name=Path(path).name)
                         try:
                             btrace.audit_export(
-                                self.page, "after_inject" if injected else "inject_failed",
-                                [path], extra={"attach": kind, "injected": bool(injected),
-                                               "bytes": int(size),
-                                               "ms": round((time.monotonic() - started_attempt) * 1000)})
+                                self.page,
+                                "after_inject" if injected else "inject_failed",
+                                [path], extra={"attach": kind,
+                                               "injected": injected,
+                                               "bytes": int(size)})
                         except Exception:
                             diag.exception("main.audit_inject")
                         if not injected:
-                            ok = False
-                            break
-                        time.sleep(0.3)
-
-                    if ok:
-                        self.last_upload = time.time()
-                        self.fails = 0
-                        # v78: период успокоения начинается с успешного
-                        # прикрепления (решение пользователя `fix_now`).
-                        self._attach_ok_at = time.monotonic()
-                        time.sleep(0.3)
-                        continue
-
-                    self.fails += 1
-                    # Безопасный повтор без аварийного выхода из цикла
-                    backoff = min(3.0, 0.5 + 0.3 * min(self.fails, 8))
-                    time.sleep(backoff)
-                    continue
-
-                time.sleep(0.05)
-
+                            self.failed.emit("injection_failed")
+                            return
+                        time.sleep(0.25)
+                else:
+                    # Повторную инъекцию не делаем: только ждём/проверяем
+                    # состояние чипов до единого общего deadline.
+                    diag.event("upload.repeat_suppressed",
+                               requested=len(candidates), present=present,
+                               required=len(files))
+                    if present + len(files) - len(missing) > MAX_CHAT_ATTACHMENTS:
+                        self.failed.emit("file_limit_exceeded")
+                        return
+                time.sleep(0.25)
             except Exception:
-                diag.exception("main.py:2594")
-                time.sleep(0.2)
+                diag.exception("main.upload_thread")
+                self.failed.emit("upload_internal_error")
+                return
 
     def stop(self):
         self._stop = True
@@ -4647,6 +4431,9 @@ class MainWindow(QMainWindow):
         self.worker = None
         self.chrome_hwnd = None
         self.upload_thread = None
+        # Один файл — одна автоматическая инъекция в текущий чистый чат.
+        # Сброс разрешён только при явном открытии нового диалога.
+        self._attachment_attempt_ledger = aman.AttachmentAttemptLedger()
         #: v50: второе вложение заявки — «Обращение.txt» с текстом обращения.
         self.appeal_path = None
         #: v90 (решение пользователя `by_section`): файлы инструкций раздела
@@ -5981,166 +5768,11 @@ class MainWindow(QMainWindow):
             pass
 
     def _toggle_mic(self):
-        if not self.worker or not getattr(self.worker, "page", None):
-            return
-        if not self._chat_ready:
-            self._set_status("Страница ещё загружается — подождите…", THEME["muted"])
-            return
-
-        now = time.monotonic()
-        # Защита от дребезга и удержания клавиши (одиночное нажатие)
-        if self._mic_busy or (now - self._mic_last_ts) < 0.35:
-            return
-
-        self._mic_last_ts = now
-        self._mic_busy = True
-
-        # Снимаем блокировку СТРОГО в главном потоке Qt
-        QTimer.singleShot(350, lambda: setattr(self, "_mic_busy", False))
-
-        if not self.mic_active:
-            # ─────────────────────────────────────────────────────────────
-            # 1-е нажатие: старт записи речи (п.1 ТЗ)
-            # ─────────────────────────────────────────────────────────────
-            self.mic_active = True
-            # v24: сразу выставляем готовность к отправке, чтобы быстрый повторный клик не отменял запись
-            self._mic_got_text = True
-            self.chip_mic.set_active(True)
-            self._set_status("Запись голоса… (повтор: отправить)", THEME["ok"])
-
-            if self.native_mode:
-                # ШТАТНАЯ запись голоса самим браузером: клик по кнопке
-                # микрофона страницы. Ни моста, ни диктовки Windows.
-                self._mic_retried = False
-                self._native_mic_start()
-                return
-
-            def on_shim_eval(ok):
-                if ok:
-                    # НАСТОЯЩАЯ диктовка (Windows System.Speech) запущена:
-                    # текст идёт в поле ввода. Кнопка сайта/реплика лишь
-                    # показывает состояние — веб-конвейер сайта не вызывается.
-                    diag.event("mic.dictation_started")
-                    try:
-                        btrace.selfcheck(
-                            "mic", False,
-                            detail="запись идёт диктовкой Windows, не страницей",
-                            advice="резервный путь: у большинства пользователей "
-                                   "Win11 диктовки нет — нужен внешний Chrome")
-                    except Exception:
-                        diag.exception("main.selfcheck_mic")
-                    return
-                diag.event("mic.dictation_unavailable")
-
-                # Запасной путь: штатный сценарий клика по кнопке микрофона.
-                def on_mic_eval(val):
-                    if isinstance(val, dict) and "x" in val and "y" in val:
-                        self._cdp_click_coords(val["x"], val["y"])
-                    else:
-                        reason = val.get("reason") if isinstance(val, dict) else "no_result"
-                        diag.event("mic.button_missing", reason=str(reason))
-                        self.mic_active = False
-                        self.chip_mic.set_active(False)
-                        self._set_status(
-                            "Микрофон недоступен — проверьте разрешения Windows",
-                            THEME["danger"],
-                        )
-
-                self._page_eval_async(JS_START_RECORDING, timeout=3, callback=on_mic_eval)
-
-            # Явный старт (не toggle): если состояние страницы рассинхронизировалось,
-            # первое нажатие всё равно должно НАЧАТЬ запись, а не отправить.
-            self._page_eval_async(JS_MIC_START, timeout=3, callback=on_shim_eval)
-        else:
-            # ─────────────────────────────────────────────────────────────
-            # 2-е нажатие: отправка запроса в чат ИИ (п.3 ТЗ)
-            # ─────────────────────────────────────────────────────────────
-            # Отправляем ТОЛЬКО когда диктовка дала текст. Если хост
-            # умер/язык не поддерживается, второе нажатие обязано
-            # СНОВА начать запись, а не отправить пустой запрос
-            # (реальный лог v6: "нажимаю микрофон — сразу отправка").
-            if not self._mic_got_text:
-                self._mic_cancel("Запись не началась — нажмите «Микрофон» ещё раз")
-                return
-
-            self.mic_active = False
-            self._mic_got_text = False
-            self.chip_mic.set_active(False)
-            self._set_status("Отправка запроса…", THEME["accent"])
-
-            if self.native_mode:
-                # v24: в нативном режиме Chrome отправка происходит МГНОВЕННО одним вызовом JS_STOP_AND_SEND
-                # без лишнего промежуточного JS_MIC_STOP и без задержки повторного _cdp_click_coords.
-                def on_native_send(val):
-                    diag.event("mic.native_sent", result=str((val or {}).get("ok") or (val or {}).get("fallback")))
-                    if not (isinstance(val, dict) and (val.get("ok") is True or val.get("fallback"))):
-                        diag.event("mic.send_missing")
-                        self._set_status("Кнопка отправки не найдена — проверьте страницу", THEME["danger"])
-
-                self._page_eval_async(JS_STOP_AND_SEND, timeout=3, callback=on_native_send)
-                QTimer.singleShot(2500, lambda: self._set_status("Готов к работе", THEME["ok"]))
-            else:
-                def on_send_eval(val):
-                    if isinstance(val, dict) and "x" in val and "y" in val:
-                        self._cdp_click_coords(val["x"], val["y"])
-                    elif not (isinstance(val, dict) and val.get("ok") is True):
-                        diag.event("mic.send_missing")
-                        self._set_status("Кнопка отправки не найдена — проверьте страницу", THEME["danger"])
-
-                def on_stop_eval(_val):
-                    self._page_eval_async(JS_STOP_AND_SEND, timeout=3, callback=on_send_eval)
-
-                self._page_eval_async(JS_MIC_STOP, timeout=3, callback=on_stop_eval)
-                QTimer.singleShot(2500, lambda: self._set_status("Готов к работе", THEME["ok"]))
-
-    def _native_mic_start(self):
-        """Первое нажатие: запустить ШТАТНУЮ запись голоса страницы."""
-
-        def on_click(val):
-            if not (isinstance(val, dict) and val.get("ok")):
-                diag.event("mic.native_button_missing",
-                           reason=str((val or {}).get("reason")))
-                self._mic_reset_state()
-                self._set_status("Кнопка микрофона не найдена — обновите страницу (Ctrl+R)",
-                                 THEME["danger"])
-                return
-            diag.event("mic.native_started")
-            try:
-                btrace.selfcheck("mic", True,
-                                 detail="штатная запись страницы (кнопка микрофона)")
-            except Exception:
-                diag.exception("main.selfcheck_mic")
-            QTimer.singleShot(700, self._native_mic_verify)
-
-        self._page_eval_async(JS_START_RECORDING, timeout=3, callback=on_click)
-
-    def _native_mic_verify(self):
-        """Убеждаемся, что страница ДЕЙСТВИТЕЛЬНО записывает.
-
-        Прежняя сборка просто отправляла запрос, не проверяя этого, — отсюда
-        «нажимаю на микрофон и всё, сразу отправка без записи».
-        """
-        def on_check(val):
-            recording = bool(isinstance(val, dict) and val.get("recording"))
-            diag.event("mic.native_verify", recording=recording)
-            if recording:
-                # Сайт записывает сам: повторное нажатие = отправка.
-                self._mic_got_text = True
-                self._set_status("Идёт запись… (повтор: отправить)", THEME["ok"])
-                return
-            if not self._mic_retried:
-                # Клик мог не дойти во время перерисовки — один повтор.
-                self._mic_retried = True
-                self._page_eval_async(JS_START_RECORDING, timeout=3)
-                QTimer.singleShot(900, self._native_mic_verify)
-                return
-            self._mic_retried = False
-            self._mic_reset_state()
-            self._set_status(
-                "Запись не началась — разрешите микрофон в Windows и повторите (F3)",
-                THEME["danger"])
-
-        self._page_eval_async(JS_CHECK_RECORDING, timeout=3, callback=on_check)
+        """Voice dictation is disabled: it would populate the forbidden chat text field."""
+        diag.event("mic.disabled_file_only")
+        self._set_status(
+            "В v96 отправляются только файлы; ввод текста и диктовка отключены.",
+            THEME["muted"])
 
     def _open_template(self):
         # v35: гасим оверлей, чтобы окно «Шаблон» было доступно для ввода
@@ -6565,7 +6197,7 @@ class MainWindow(QMainWindow):
         self._iad_dialog = None
 
     def _open_postanovlenie_prokurora(self, mode: str = "review"):
-        """Форма постановления Прокурора: заявка в чат → PNG из ответа ИИ.
+        """Форма постановления Прокурора: заявка .txt-вложением → PNG из ответа ИИ.
 
         v43: сначала открывается стартовое окно «Обращения» со списком дел и
         их состояний — из него можно открыть обращение или начать новое.
@@ -6649,9 +6281,9 @@ class MainWindow(QMainWindow):
                 dlg.dossier_links_answered.connect(
                     self._on_gov_dossier_links_answered)
             dlg.resend_requested.connect(self._on_resend_pending_request)
-            # v64: «Сформировать» — это ЗАЯВКА НА ДОКУМЕНТ в чат (решение
-            # пользователя), поэтому отдельного сигнала печати нет: .png
-            # собирает `_apply_gov_answer` из ответа ИИ.
+            # v64: «Сформировать» готовит заявку-документ как .txt-вложение;
+            # отдельного сигнала печати нет: .png собирает `_apply_gov_answer`
+            # из ответа ИИ.
             # v65 (решение пользователя по выгрузке «Обращение №1.7z»): ЛЮБАЯ
             # заявка формы — «Этап 1», «Этап 2.N», «Этап 3», «Сформировать»,
             # «Согласовать порядок» — уходит через чистый чат
@@ -6707,7 +6339,7 @@ class MainWindow(QMainWindow):
     # ─────────────────────────── v60: «Обращение в ОГП» ──────────────────
 
     def _open_appeal_ogp(self):
-        """«Документы → Обращение в ОГП»: анкета → заявка в чат → BB-код.
+        """«Документы → Обращение в ОГП»: анкета → заявка .txt-вложением → BB-код.
 
         Окно устроено так же, как формы постановлений: заявка уходит в ИИ, а
         ответ возвращается в это же окно (`_apply_appeal_ogp`). Постоянные
@@ -6738,46 +6370,33 @@ class MainWindow(QMainWindow):
                 force_topmost(int(self.overlay.winId()))
 
     def _on_appeal_ogp_requested(self, text, title=""):
-        """Заявка обращения готова: отправляем её в чат как обычный запрос.
-
-        Вложения не нужны: весь текст заявки уже содержит анкету и правила
-        формы. Отправка идёт через тот же шлюз, что и остальные запросы
-        (v58: только по активной кнопке «Отправить»).
-        """
-        if not str(text or "").strip():
+        """Сохранить текст обращения в .txt и отправить только вложение."""
+        body = str(text or "").strip()
+        if not body:
             return
-        self._appeal_request_text = str(text)
         page = getattr(self.worker, "page", None) if self.worker else None
         if page is None:
             self._set_status("Чат ещё не готов — откройте форму позже", "#f59e0b")
             return
+        folder = Path(self._documents_root()) / "Обращения в ОГП"
+        folder.mkdir(parents=True, exist_ok=True)
+        safe_title = re.sub(r"[^\wА-Яа-яЁё -]+", "", str(title or "Обращение"))
+        filename = f"{safe_title[:50] or 'Обращение'} - {datetime.now():%Y%m%d-%H%M%S}.txt"
+        request_path = folder / filename
+        self._appeal_request_text = body
         self._doc_request_mode = "appeal"
-        self._set_status("Обращение в ОГП: отправляю заявку в чат…", THEME["accent"])
-        payload = str(text)
-
-        def do_send():
-            try:
-                page.eval(JS_FOCUS_INPUT, timeout=2)
-            except Exception:
-                diag.exception("appeal_ogp.focus_input")
-            time.sleep(0.15)
-            try:
-                page.send("Input.insertText", {"text": payload}, timeout=5)
-            except Exception:
-                diag.exception("appeal_ogp.insert_text")
-            time.sleep(0.3)
-            # v58: отправляем только по активной кнопке «Отправить».
-            if not wait_send_button(page).get("enabled"):
-                diag.event("appeal_ogp.send_blocked", reason="send-button-disabled")
-                return
-            try:
-                sent = page.eval(JS_STOP_AND_SEND, timeout=3).get("value")
-                diag.event("appeal_ogp.sent", result=str(sent)[:120])
-            except Exception:
-                diag.exception("appeal_ogp.send")
-
-        threading.Thread(target=do_send, name="AppealOgpSend", daemon=True).start()
-        self._watch_document_answer()
+        self.document_path = request_path
+        self.appeal_path = None
+        self.instruction_paths = []
+        self._doc_request_text = self._prepare_linked_request_file(
+            request_path, request_body=body)
+        self._doc_sent_path = None
+        self._request_sent_key = ""
+        diag.event("appeal_ogp.file_only_prepared", name=request_path.name,
+                   chars=len(body), text_inserted=False)
+        self._set_status("Заявка сохранена в .txt — прикрепляю файл…",
+                         THEME["accent"])
+        self._start_upload_thread()
 
     def _apply_appeal_ogp(self, text):
         """Ответ ИИ с готовым обращением: отдаём его в окно обращения.
@@ -7120,6 +6739,9 @@ class MainWindow(QMainWindow):
         except Exception:
             diag.exception("main.fresh_chat_upload_stop")
         self.upload_thread = None
+        # Страница сейчас перезагружается в новый диалог; это единственное
+        # место, где разрешаем повторное прикрепление уже использованных путей.
+        self._attachment_attempt_ledger.reset()
         self.upload_deadline_timer.stop()
         self.pdf_attached = False
         self._last_attached_state = None
@@ -7243,6 +6865,75 @@ class MainWindow(QMainWindow):
         QTimer.singleShot(600, self._start_web_automation)
         self._start_web_automation()
 
+    def _prepare_linked_request_file(self, path, message_text="", request_body=None):
+        """Положить весь текст задачи в .txt и сослаться на остальные вложения."""
+        if not path:
+            return ""
+        try:
+            path = Path(path)
+            body = (str(request_body) if request_body is not None else
+                    path.read_text(encoding="utf-8") if path.exists() else "")
+            result = aman.write_linked_request(
+                path,
+                message_text=str(message_text or ""),
+                request_body=body,
+                appeal_path=getattr(self, "appeal_path", None),
+                instruction_paths=getattr(self, "instruction_paths", None),
+                pdf_path=getattr(self, "pdf_path", None),
+                template_path=getattr(self, "template_path", None),
+            )
+            diag.event("prompt.file_only_prepared", file=path.name,
+                       chars=len(result), links=1 +
+                       len([p for p in (getattr(self, "instruction_paths", None) or []) if p]) +
+                       int(bool(getattr(self, "appeal_path", None))) +
+                       int(bool(getattr(self, "pdf_path", None))) +
+                       int(bool(getattr(self, "template_path", None))))
+            return result
+        except Exception:
+            diag.exception("main.file_only_prompt")
+            return ""
+
+    def _ensure_file_only_request(self) -> bool:
+        """Require every outgoing document request to be a linked .txt file.
+
+        Migrate legacy queue messages into the file before any upload/send. If
+        the file cannot be written or verified, fail closed rather than send a
+        partial request or put text into the chat composer.
+        """
+        raw_path = getattr(self, "document_path", None)
+        if not raw_path:
+            return True
+        path = Path(raw_path)
+        if path.suffix.lower() != ".txt" or not path.is_file():
+            diag.warn("documents.file_only_invalid_path", name=path.name,
+                      suffix=path.suffix.lower())
+            return False
+        try:
+            body = path.read_text(encoding="utf-8")
+            record = dict(getattr(self, "_pending_send_record_data", {}) or {})
+            legacy_message = str(record.get("message_text") or "")
+            if (aman.TASK_BODY_MARKER not in body or
+                    (legacy_message and legacy_message not in body)):
+                body = self._prepare_linked_request_file(
+                    path, message_text=legacy_message, request_body=body)
+            if not body or aman.TASK_BODY_MARKER not in body:
+                diag.warn("documents.file_only_manifest_missing",
+                          name=path.name)
+                return False
+            if legacy_message:
+                record["message_text"] = ""
+                self._pending_send_record_data = record
+                try:
+                    psend.save(self._documents_root(), record)
+                except Exception:
+                    diag.exception("documents.file_only_legacy_message_save")
+                    return False
+            self._doc_request_text = body
+            return True
+        except Exception:
+            diag.exception("documents.file_only_request_prepare")
+            return False
+
     def _load_pending_document(self):
         """Готовит вложения для отложенной заявки после чистого чата (v43.4).
 
@@ -7282,7 +6973,20 @@ class MainWindow(QMainWindow):
             # нет, заявка уходит с прежними вложениями, а отсутствие видно в
             # журнале (`instructions.missing`).
             self.instruction_paths = instr.paths_for_record(record)
-            self._doc_request_text = path.read_text(encoding="utf-8")
+            body = path.read_text(encoding="utf-8")
+            message_text = str(record.get("message_text") or "")
+            if self.pdf_path and self.template_path:
+                self._doc_request_text = self._prepare_linked_request_file(
+                    path, message_text=message_text, request_body=body) or body
+                # После подготовки больше не хранить альтернативный текст для поля чата.
+                record["message_text"] = ""
+                self._pending_send_record_data = record
+                try:
+                    psend.save(self._documents_root(), record)
+                except Exception:
+                    diag.exception("main.pending_send.file_only_save")
+            else:
+                self._doc_request_text = body
             self._load_pending_fields(record, path)
             diag.event("pending_send.source_loaded", kind=record.get("kind"),
                        name=path.name, appeal=Path(appeal_path).name
@@ -7475,8 +7179,8 @@ class MainWindow(QMainWindow):
             self._gov_intake_appeal = str(
                 record.get("appeal_text") or record.get("request_text") or "")
             self._gov_intake_handled = None
-        # Отправляем только когда файлы подтверждены и «устоялись»: иначе
-        # текст уйдёт в чат без вложений (ошибка сессии logs_43v).
+        # Отправляем только после подтверждения полного комплекта и выдержки;
+        # если проверка не прошла, штатная кнопка отправки не нажимается.
         if getattr(self, "_pending_send_timer", None) is None:
             self._pending_send_timer = QTimer(self)
             self._pending_send_timer.setInterval(700)
@@ -7560,19 +7264,7 @@ class MainWindow(QMainWindow):
             diag.exception("upload.reload_for_retry")
 
     def _try_send_pending(self):
-        """Ждём ФАКТИЧЕСКОЙ готовности вложений, затем отправляем заявку.
-
-        v43.4 (сессия logs_43v). Раньше здесь было только «pdf_attached ==
-        True», а этот флаг выставлял поток загрузки — и выставлял его рано:
-        в логе запрос ушёл в 11:06:51.125, когда в чате было `present=0`,
-        а файлы начали прикрепляться только в 11:06:51.5 и подтвердились в
-        11:06:52.5. ИИ получал сообщение без .pdf и .txt.
-
-        Теперь перед отправкой проверяется состояние страницы: все нужные
-        файлы по именам, загрузка не идёт, лишних файлов нет, и после
-        подтверждения прошла выдержка `chat_ready.SETTLE_SECONDS` — файлам
-        нужно 1–2 секунды, чтобы прикрепиться окончательно.
-        """
+        """Подтвердить полный комплект и отправить только сами вложения."""
         record = getattr(self, "_pending_send_record_data", {}) or {}
         if not record:
             self._pending_send_stop()
@@ -7582,8 +7274,23 @@ class MainWindow(QMainWindow):
         page = getattr(self.worker, "page", None) if self.worker else None
         if page is None or self._closing:
             return
+        if not self.document_path or not self._ensure_file_only_request():
+            self._pending_send_finish(psend.STATE_FAILED, record,
+                                      reason="request_file_invalid")
+            return
         waited = time.monotonic() - float(
             getattr(self, "_pending_send_started_at", 0.0) or 0.0)
+        paths = aman.unique_paths([
+            getattr(self, "pdf_path", None), getattr(self, "template_path", None),
+            getattr(self, "document_path", None), getattr(self, "appeal_path", None),
+            *(getattr(self, "instruction_paths", None) or []),
+        ])
+        try:
+            aman.validate_file_count(paths, MAX_CHAT_ATTACHMENTS)
+        except ValueError:
+            self._pending_send_finish(psend.STATE_FAILED, record,
+                                      reason="file_limit_exceeded")
+            return
         required = cread.required_names(
             getattr(self, "pdf_path", None), getattr(self, "template_path", None),
             getattr(self, "document_path", None), TEMPLATE_EXPORT_NAME,
@@ -7594,103 +7301,72 @@ class MainWindow(QMainWindow):
         except Exception:
             diag.exception("pending_send.check_state")
             state = {}
-        confirmed_at = getattr(self, "_upload_confirmed_at", None)
-        # v58: главный шлюз — состояние ЧИПОВ и кнопки «Отправить».
-        # По дампам пользователя крестик `zXgSbc` есть и при ошибке загрузки,
-        # поэтому старая проверка (`cread`) могла подтвердить незагруженный
-        # файл. Здесь: ошибка в чипе → удалить только его и дать автодогрузке
-        # прикрепить заново; неактивная кнопка → ждать (до 20 с); после 3
-        # неудачных попыток на файл → перезагрузка браузера.
+        present = int((state or {}).get("present", 0) or 0)
         chips = (state or {}).get("chips") or []
-        send = (state or {}).get("send") or {}
-        streak = self._chip_error_streak(chips)
-        gate = ugate.should_send(chips, send, required, error_streak=streak,
-                                 confirmed_at=confirmed_at)
-        reason = str(gate.get("reason") or "")
-        # v77 (решение пользователя `plain_reason`): последний повод отказа
-        # запоминаем — он уходит в отметку `ui.gov.send_failed`, если заявка
-        # так и не ушла. В выгрузке «Постановление_77.7z» картину пришлось
-        # восстанавливать по одиннадцати событиям `pending_send.wait`.
-        self._pending_send_last_reason = reason
-        self._pending_send_last_chips = [str(chip.get("name") or "")[:60]
-                                         for chip in chips][:6]
-        if reason == ugate.REASON_ERROR:
-            self._handle_chip_error(page, gate.get("errors") or [])
+        errors = ugate.error_chips(chips)
+        unknown_chips = [chip for chip in chips if isinstance(chip, dict)
+                         and not str(chip.get("name") or "").strip()]
+        if present > MAX_CHAT_ATTACHMENTS:
+            self._pending_send_finish(psend.STATE_FAILED, record,
+                                      reason="file_limit_exceeded")
             return
+        if unknown_chips:
+            self._pending_send_finish(
+                psend.STATE_FAILED, record,
+                reason="unrecognized_existing_attachments")
+            return
+        if errors:
+            gate = {"ready": False, "reason": "upload-error", "present": present,
+                    "names": (state or {}).get("names", [])}
+        else:
+            gate = cread.check(
+                state, required,
+                confirmed_at=getattr(self, "_upload_confirmed_at", None))
+        reason = str(gate.get("reason") or "")
+        self._pending_send_last_reason = reason
+        self._pending_send_last_chips = [str(c.get("name") or "")[:60]
+                                         for c in chips[:10]]
         if not gate.get("ready"):
             if reason != getattr(self, "_pending_send_wait_reason", ""):
                 self._pending_send_wait_reason = reason
                 diag.event("pending_send.wait", reason=reason,
-                           waited=round(waited, 1), present=gate.get("present"),
+                           waited=round(waited, 1), present=present,
                            required=len(required),
                            uploading=bool((state or {}).get("uploading")),
                            chips=[(c.get("name"), c.get("uploading"), c.get("error"))
-                                  for c in chips][:6],
-                           send_enabled=bool((send or {}).get("enabled")))
-            self._set_status(ugate.status_text(reason, waited,
-                                               getattr(self, "_chip_retry", 0)),
-                             THEME["accent"])
-            if ugate.button_timed_out(waited):
-                # 20 секунд кнопка не активировалась — перезагружаем чат и
-                # повторяем экспорт (решение пользователя).
-                self._reload_for_upload_retry()
+                                  for c in chips[:10]],
+                           send_enabled=None)
+            self._set_status(cread.wait_message(reason, waited), THEME["accent"])
+            if cread.expired(waited):
+                self._pending_send_finish(psend.STATE_FAILED, record,
+                                          reason="attachment_unconfirmed")
             return
-        self._chip_error_streak_reset()
+
         self._pending_send_wait_reason = ""
-        diag.event("pending_send.ready", present=gate.get("present"),
-                   names=[str(n)[:60] for n in (gate.get("names") or [])][:5],
-                   extra=[str(n)[:40] for n in (gate.get("extra") or [])][:4],
-                   waited=round(waited, 1))
+        diag.event("pending_send.attachments_ready", present=present,
+                   required=len(required), text_inserted=False,
+                   names=[str(n)[:80] for n in (gate.get("names") or [])][:10])
         self._pending_send_stop()
-        # v50: в поле запроса печатается КОРОТКОЕ сообщение (`message_text`),
-        # а не вся заявка: обращения и реквизиты ИИ читает из вложений. У
-        # старых записей `message_text` пуст — тогда отправляем заявку, как
-        # раньше.
-        text = str(record.get("message_text") or record.get("request_text") or "")
         kind = str(record.get("kind") or "document")
-        if getattr(self, "_pending_send_busy", False):
-            return
-        # v44: помечаем заявку отправленной ДО самого действия. Пока идёт
-        # отправка, поток вложений успевает сменить состояние (false → true
-        # после повторной загрузки и дедупликации) и вызвать авто-отправку —
-        # так в чат уходило ВТОРОЕ сообщение с тем же текстом (сессия
-        # 20261109-145359-16532-54c702: два запроса подряд, первый ИИ даже не
-        # начал обрабатывать).
         self._request_sent_key = self._request_key()
         self._pending_send_busy = True
         self._pending_send_sent_at = time.monotonic()
-        self._set_status("Файлы на месте — отправляем заявку ИИ…", THEME["accent"])
+        self._set_status("Файлы подтверждены — отправляю только вложения…",
+                         THEME["accent"])
 
         def task():
-            inserted = False
+            ok = False
             try:
-                page.eval(JS_FOCUS_INPUT, timeout=2)
+                result = page.eval(JS_STOP_AND_SEND, timeout=4).get("value")
+                ok = bool(isinstance(result, dict) and result.get("ok"))
+                diag.event("pending_send.sent", kind=kind,
+                           attachment_only=True, text_inserted=False,
+                           result=str(result)[:120])
             except Exception:
-                diag.exception("pending_send.focus_input")
-            time.sleep(0.15)
-            try:
-                page.send("Input.insertText", {"text": text}, timeout=6)
-                inserted = True
-            except Exception:
-                diag.exception("pending_send.insert_text")
-            if inserted:
-                time.sleep(0.4)
-                # v58: шлюз по кнопке «Отправить» — она активна только когда
-                # ИИ принял вложения. Ждём до 20 секунд.
-                if not wait_send_button(page).get("enabled"):
-                    diag.event("pending_send.send_blocked", kind=kind,
-                               reason="send-button-disabled")
-                    self._pending_send_done.emit(False, kind)
-                    return
-                try:
-                    sent = page.eval(JS_STOP_AND_SEND, timeout=4).get("value")
-                    diag.event("pending_send.sent", kind=kind,
-                               chars=len(text), result=str(sent)[:120])
-                except Exception:
-                    diag.exception("pending_send.send")
-            self._pending_send_done.emit(inserted, kind)
+                diag.exception("pending_send.send_attachments_only")
+            self._pending_send_done.emit(ok, kind)
 
-        threading.Thread(target=task, name="PendingSend", daemon=True).start()
+        threading.Thread(target=task, name="PendingAttachmentSend", daemon=True).start()
 
     @pyqtSlot(bool, str)
     def _on_pending_send_done(self, ok, kind):
@@ -7713,16 +7389,16 @@ class MainWindow(QMainWindow):
             # (`_doc_request_mode`), поэтому просто включаем опрос.
             self._watch_document_answer()
             return
-        # v65 (`keep_draft`): текст в поле запроса не вставился или кнопка
-        # «Отправить» так и не стала активной — заявка остаётся сохранённой.
+        # v96: кнопка отправки вложений недоступна — заявка остаётся
+        # сохранённой, текст в composer не вводился.
         self._pending_send_finish(psend.STATE_FAILED, record, reason="send")
 
     def _request_key(self) -> str:
         """Ключ заявки: по нему видно, что это ТА ЖЕ заявка (v44).
 
-        Нужен, чтобы одна заявка уходила в чат одним сообщением. В ключ идут
-        имя файла, его размер и начало текста: повторная выгрузка того же
-        файла даёт тот же ключ, а другая заявка — другой.
+        Нужен, чтобы один комплект вложений отправлялся не более одного раза.
+        В ключ идут имя файла, его размер и начало сохранённого текста: повтор
+        той же заявки даёт тот же ключ, а другая заявка — другой.
         """
         path = getattr(self, "document_path", None)
         if not path:
@@ -7917,9 +7593,9 @@ class MainWindow(QMainWindow):
         # v36: бланк Прокурора и бланк IAD разбираются разными модулями.
         self._document_kind = "gov" if isinstance(document, pgov.PostanovlenieProkurora) \
             else "iad"
-        # v65 (выгрузка «Обращение №1.7z»): заявку формы уже положила запись
-        # отложенной отправки — по ней чат очистится и уйдёт ОДНО короткое
-        # сообщение с четырьмя вложениями. Раньше здесь запись сбрасывалась и
+        # v65 (выгрузка «Обращение №1.7z»): заявка формы уже в очереди — по ней
+        # чат очистится и уйдёт ОДИН проверенный комплект файлов без текста.
+        # Раньше здесь запись сбрасывалась и
         # начиналась выгрузка в ТЕКУЩУЮ страницу: следом срабатывала старая
         # авто-отправка `_auto_send_document_request` (6684 знака, три файла,
         # «Обращение.txt» терялся), и в чате оказывалось ДВА сообщения на одно
@@ -7933,9 +7609,8 @@ class MainWindow(QMainWindow):
             self._pending_send_record_data = {}
             self._pending_send_busy = False
             self._upload_confirmed_at = None
-        # v44: одна заявка — одно сообщение в чате. Признак один на все пути
-        # отправки (отложенная и автоматическая), чтобы не появлялось второе
-        # сообщение с тем же текстом.
+        # v96: одна заявка — одна отправка комплекта вложений. Признак общий
+        # для отложенного и прямого пути; текстовое сообщение не создаётся.
         self._request_sent_key = ""
         # v44: «Сформировать» — ждём ПОСТАНОВЛЕНИЕ. Раньше режим не сбрасывался,
         # и если перед этим нажимали «Проверка ИИ», ответ по постановлению
@@ -7948,8 +7623,8 @@ class MainWindow(QMainWindow):
         self._document_doc = document
         self._document_pngs = list(pngs or [])
         self.document_path = Path(chat_txt) if chat_txt else None
-        # v50: рядом с заявкой — «Обращение.txt» (текст обращения). Оба файла
-        # уходят в чат, чтобы в поле запроса осталось короткое сообщение.
+        # v50: рядом с заявкой — «Обращение.txt» (текст обращения). В v96
+        # оба файла связаны в `.txt`-манифесте; composer остаётся пустым.
         # v65: «Обращение.txt» берём из записи заявки — иначе второе
         # вложение терялось, а сообщение всё равно на него ссылалось.
         appeal_path = str(record.get("appeal_path") or "") if pending_here else ""
@@ -7964,17 +7639,33 @@ class MainWindow(QMainWindow):
         self.instruction_paths = instr.paths_for_record(
             record if pending_here
             else (getattr(self, "_pending_send_record_data", {}) or {}))
-        # v30.3: запоминаем ровно тот текст, который уходит в чат. Заявка
-        # начинается словом «ПОСТАНОВЛЕНИЕ» и кончается «===КОНЕЦ ОТВЕТА===»,
-        # поэтому её легко принять за ответ ИИ и собрать PNG из конструктора.
+        # Заявка и короткое сообщение складываются в один связанный .txt:
+        # в поле Google AI текст больше не вставляется.
         try:
-            self._doc_request_text = Path(chat_txt).read_text(encoding="utf-8")
+            request_path = Path(chat_txt)
+            body = request_path.read_text(encoding="utf-8")
+            if aman.TASK_BODY_MARKER in body:
+                self._doc_request_text = body
+            else:
+                prompt_record = (record if pending_here else
+                                 (getattr(self, "_pending_send_record_data", {}) or {}) or
+                                 (getattr(self, "_pending_formed_record", {}) or {}))
+                message_text = str(prompt_record.get("message_text") or "")
+                if not message_text:
+                    message_text = ai_request.document_message(
+                        request_path.name,
+                        Path(self.appeal_path).name if self.appeal_path else "Обращение.txt")
+                self._doc_request_text = self._prepare_linked_request_file(
+                    request_path, message_text=message_text, request_body=body) or body
+                if prompt_record.get("message_text"):
+                    prompt_record["message_text"] = ""
         except Exception:
+            diag.exception("main.document_file_only_prepare")
             self._doc_request_text = ""
         diag.event("documents.formed", number=document.get("doc_number"),
                    pngs=len(self._document_pngs),
                    txt=Path(chat_txt).name if chat_txt else "")
-        self._set_status("Постановление сформировано — прикрепляю заявку в чат…",
+        self._set_status("Постановление сформировано — прикрепляю заявку .txt-файлом…",
                          THEME["accent"])
         # v56 (замечание п.3): «убедись, что по нажатию „Сформировать“ браузер
         # внутри сперва обновляется, а уже потом экспортируется материал в чат».
@@ -7985,7 +7676,7 @@ class MainWindow(QMainWindow):
         # терялся вместе с перезагрузкой. Теперь, если заявка пойдёт через
         # чистый чат (`pending_send`), выгрузку НЕ начинаем: её сделает
         # `_resume_pending_send`, когда новая страница будет готова и файлы
-        # будут прикреплены. Порядок «чат → файлы → сообщение» соблюдается.
+        # будут прикреплены. Порядок: новый чат → файлы → отправка вложений.
         pending_mode = pending_here or bool(
             getattr(self, "_pending_send_expected", False))
         if pending_mode:
@@ -7999,9 +7690,6 @@ class MainWindow(QMainWindow):
             self.upload_thread.fails = 0
             self.upload_thread.last_upload = 0
             self.upload_thread._dedup_done = False
-            self.upload_thread.reset_upload_attempts(
-                [self.document_path, self.appeal_path,
-                 *self.upload_thread.instruction_paths])
         else:
             self._load_prompt(force=True)
         if pending_mode:
@@ -8024,8 +7712,8 @@ class MainWindow(QMainWindow):
                 "Заявка сохранена",
                 "Чат с ИИ сейчас обновится (новый диалог), и уже затем файлы "
                 f"уйдут в него: {files_note}. "
-                "Сообщение отправится автоматически, когда все файлы будут на "
-                "месте.\n\n"
+                "После проверки автоматически отправятся только файлы; поле "
+                "чата останется пустым.\n\n"
                 "PNG появится ПОСЛЕ ответа ИИ: бланк печатается из ответа ИИ "
                 "(ИИ-документ.txt), а не из формы.",
             )
@@ -8034,8 +7722,8 @@ class MainWindow(QMainWindow):
                 self,
                 "Заявка отправлена",
                 "Заявка сохранена и прикрепляется к чату вместе с промтом и "
-                "Шаблон.txt — сообщение уйдёт автоматически, как только все три файла "
-                "будут на месте.\n\n"
+                "Шаблон.txt — после проверки автоматически отправятся только "
+                "файлы; поле чата останется пустым.\n\n"
                 "PNG появится ПОСЛЕ ответа ИИ: бланк печатается из ответа ИИ "
                 "(ИИ-документ.txt), а не из формы.\n\n"
                 "Если ответ ИИ не пришёл — просто нажмите «Отправить» в чате: "
@@ -8046,97 +7734,42 @@ class MainWindow(QMainWindow):
     @pyqtSlot()
     @stage
     def _auto_send_document_request(self):
-        """Отправка заявки в чат, как только все вложения на месте (v28).
-
-        Текст короткий и намеренно «служебный»: всю содержательную часть ИИ
-        берёт из приложенного файла заявки, как требует промт.
-
-        v28: отправляем РОВНО ОДИН раз на документ. В v27 поток вложений
-        вызывал этот метод повторно (после дедупликации файлов), из-за чего в
-        чате появлялось дублирующее сообщение — ровно то, что в замечаниях.
-        """
-        if self._closing or not self.document_path:
-            return
-        # v56: заявка пойдёт через чистый чат — отправляет её
-        # `_try_send_pending` после обновления страницы и прикрепления файлов.
-        # Здесь отправлять нельзя: сообщение уйдёт в старую страницу раньше,
-        # чем браузер обновится.
-        if getattr(self, "_pending_send_expected", False):
+        """Отправить только вложения после проверки их полного комплекта."""
+        if (self._closing or not self.document_path or
+                getattr(self, "_pending_send_expected", False)):
             return
         page = getattr(self.worker, "page", None) if self.worker else None
         if page is None:
             return
-        if getattr(self, "_doc_sent_path", None) == str(self.document_path):
+        path = Path(self.document_path)
+        if not self._ensure_file_only_request():
+            self._set_status(
+                "Заявка не сохранена как связанный .txt-файл; отправка остановлена. "
+                "Текст в чат не вводился.", "#f59e0b")
             return
-        # v44: заявку уже отправил другой путь (отложенная отправка) —
-        # второе сообщение в чат не нужно.
+        body = str(getattr(self, "_doc_request_text", "") or "")
         key = self._request_key()
         if key and key == getattr(self, "_request_sent_key", ""):
-            diag.event("documents.skip_duplicate_send", name=Path(self.document_path).name)
+            diag.event("documents.skip_duplicate_send", name=path.name)
+            return
+        try:
+            result = page.eval(JS_STOP_AND_SEND, timeout=4).get("value") or {}
+        except Exception:
+            diag.exception("documents.send_attachments_only")
+            result = {}
+        sent = bool(isinstance(result, dict) and result.get("ok"))
+        diag.event("documents.attachment_only_send", name=path.name,
+                   text_inserted=False, sent=sent,
+                   result=str(result)[:120])
+        if not sent:
+            self._set_status("Файлы проверены, но отправка не сработала. "
+                             "Текст не вводился; можно нажать «Отправить» вручную.",
+                             "#f59e0b")
             return
         self._request_sent_key = key
-        self._doc_sent_path = str(self.document_path)
-        name = Path(self.document_path).name
-        # v50: короткое сообщение из записи (см. `_try_send_pending`): вся
-        # информация — во вложениях, в поле запроса минимум текста.
-        message_text = str((getattr(self, "_pending_send_record_data", {}) or {})
-                           .get("message_text") or "")
-        appeal_name = Path(getattr(self, "appeal_path", "")
-                           or "").name if getattr(self, "appeal_path", None) else ""
-        # v30.1/v32: сообщение запрещает описывать вложения и НЕ содержит
-        # литеральных маркеров ответа («===ПОСТАНОВЛЕНИЕ===»): иначе клиент
-        # читал собственное сообщение как готовый ответ и обрывал ожидание.
-        # v65 (выгрузка «Обращение №1.7z»): сообщение в чате — КОРОТКОЕ, вся
-        # информация — во вложениях (требование пользователя: «всю информацию
-        # в .txt файле, прямой текст в чате по минимуму»).
-        #
-        # Раньше запасным путём (когда записи отложенной отправки нет) уходила
-        # простыня на 6684 знака со СТАРЫМИ требованиями промта — «этап указан
-        # в заявке строкой «Этап:»», «ОБСТОЯТЕЛЬСТВА ПРОКУРОРА», «пять
-        # состояний». В промте 1.35/1.36 и в заявках клиента этих заголовков
-        # нет: ИИ получал два противоречащих набора правил в одном сообщении.
-        # Требования к документу живут в файле заявки и в промте.
-        text = str(message_text or "").strip()
-        if not text:
-            text = ai_request.document_message(name, appeal_name or "Обращение.txt")
-        elif appeal_name:
-            text += (f" Второе вложение — «{appeal_name}»: текст обращения "
-                     "гражданина.")
-        diag.event("documents.auto_send.short", chars=len(text),
-                   appeal=appeal_name)
-        self._set_status("Отправка заявки на постановление…", THEME["accent"])
-        diag.event("documents.auto_send", name=name, chars=len(text))
-
-        def do_send():
-            # Поле ввода должно быть готово: иначе текст уйдёт «в никуда».
-            try:
-                page.eval(JS_FOCUS_INPUT, timeout=2)
-            except Exception:
-                diag.exception("documents.focus_input")
-            time.sleep(0.15)
-            try:
-                page.send("Input.insertText", {"text": text}, timeout=5)
-            except Exception:
-                diag.exception("documents.insert_text")
-            time.sleep(0.4)
-            # v58: ждём активную кнопку «Отправить» (если файл ещё не принят
-            # ИИ — кнопка неактивна, отправлять рано).
-            if not wait_send_button(page).get("enabled"):
-                diag.event("documents.send_blocked", reason="send-button-disabled")
-                return
-            try:
-                sent = page.eval(JS_STOP_AND_SEND, timeout=3).get("value")
-                diag.event("documents.auto_sent", result=str(sent)[:120])
-            except Exception:
-                diag.exception("documents.send")
-
-        threading.Thread(target=do_send, name="DocAutoSend", daemon=True).start()
-        # v48: заявка ушла в чат — убираем её из вложений, иначе после
-        # перезагрузки окна ИИ в чате снова три файла вместо двух.
-        self._drop_document_attachment("auto_send")
-        # v45: включили отправку — включаем и ожидание ответа. Не полагаемся на
-        # `_on_document_formed`: авто-отправка может сработать позже (после
-        # догрузки вложений), когда окно уже закрыто.
+        self._doc_sent_path = str(path)
+        self._set_status("Вложения отправлены без текстового сообщения.", THEME["ok"])
+        self._drop_document_attachment("attachment_only_sent")
         self._watch_document_answer()
 
     def _watch_document_answer(self):
@@ -8370,59 +8003,40 @@ class MainWindow(QMainWindow):
 
     @pyqtSlot(str, str)
     def _on_gov_intake_requested(self, text, case_number):
-        """«Проверка ИИ»: отправляем обращение в чат и ждём служебный блок.
-
-        Здесь повторяется путь заявки: тот же текстовый ввод и та же кнопка
-        отправки, что у постановления, поэтому новый транспорт не нужен.
-        """
-        page = getattr(self.worker, "page", None) if self.worker else None
+        """Сохранить заявку проверки в .txt и прикрепить её без ввода текста."""
+        body = str(text or "").strip()
+        if not body:
+            return
         self._gov_intake_case = str(case_number or "")
-        self._gov_intake_text = str(text or "")
+        self._gov_intake_text = body
         self._gov_intake_handled = None
-        # v46: новая проверка — новое обновление окна после ответа.
         self._gov_intake_reloaded = None
-        # v44: теперь ответ ждём на ПРОВЕРКУ ОБРАЩЕНИЯ, а не постановление.
         self._doc_request_mode = "intake"
-        # v43.4: после «Проверки ИИ» эту функцию больше не вызывают (заявка
-        # идёт через чистый чат). Оставлена совместимостью, но отправку
-        # дублировать нельзя — иначе в чат уйдут два запроса.
         if getattr(self, "_pending_send_record_data", None):
             diag.event("gov.intake.skip_direct_send", case=self._gov_intake_case)
             return
-        if page is None:
+        if not self.worker or not getattr(self.worker, "page", None):
             diag.event("gov.intake.no_page")
             self._set_status("Чат ещё не готов — проверьте обращение позже",
                              "#f59e0b")
             return
-        diag.event("gov.intake.requested", case=self._gov_intake_case,
-                   chars=len(self._gov_intake_text))
-        self._set_status("Проверка обращения ИИ…", THEME["accent"])
-
-        def do_send():
-            try:
-                page.eval(JS_FOCUS_INPUT, timeout=2)
-            except Exception:
-                diag.exception("gov.intake.focus_input")
-            time.sleep(0.15)
-            try:
-                page.send("Input.insertText",
-                          {"text": self._gov_intake_text}, timeout=5)
-            except Exception:
-                diag.exception("gov.intake.insert_text")
-            time.sleep(0.4)
-            # v58: та же проверка, что и везде: отправляем только по активной
-            # кнопке (файлы к этому моменту должны быть приняты ИИ).
-            if not wait_send_button(page).get("enabled"):
-                diag.event("gov.intake.send_blocked", reason="send-button-disabled")
-                return
-            try:
-                sent = page.eval(JS_STOP_AND_SEND, timeout=3).get("value")
-                diag.event("gov.intake.sent", result=str(sent)[:120])
-            except Exception:
-                diag.exception("gov.intake.send")
-
-        threading.Thread(target=do_send, name="GovIntakeSend", daemon=True).start()
-        self._watch_document_answer()
+        folder = Path(self._documents_root()) / "Заявки ИИ"
+        folder.mkdir(parents=True, exist_ok=True)
+        case_label = re.sub(r"[^\w.-]+", "_", self._gov_intake_case) or "new"
+        request_path = folder / f"Проверка обращения {case_label}.txt"
+        self.document_path = request_path
+        self.appeal_path = None
+        self.instruction_paths = []
+        self._document_kind = "gov"
+        self._doc_sent_path = None
+        self._request_sent_key = ""
+        self._doc_request_text = self._prepare_linked_request_file(
+            request_path, request_body=body)
+        diag.event("gov.intake.file_only_prepared", case=self._gov_intake_case,
+                   name=request_path.name, chars=len(body), text_inserted=False)
+        self._set_status("Заявка сохранена в .txt — прикрепляю файлы…",
+                         THEME["accent"])
+        self._start_upload_thread()
 
     def _answer_settled(self, text, need: int = 3) -> bool:
         """Ответ ИИ дописан? (v44: страховка от «ответ не пришёл»).
@@ -12621,6 +12235,20 @@ class MainWindow(QMainWindow):
         if success and isinstance(payload, dict):
             self.pdf_path = Path(payload.get("pdf", ""))
             self.template_path = Path(payload.get("template", "") or str(TEMPLATE_FILE))
+            if self.document_path and Path(self.document_path).exists():
+                record = getattr(self, "_pending_send_record_data", {}) or {}
+                try:
+                    body = Path(self.document_path).read_text(encoding="utf-8")
+                    self._doc_request_text = self._prepare_linked_request_file(
+                        self.document_path,
+                        message_text=str(record.get("message_text") or ""),
+                        request_body=body) or body
+                    if record.get("message_text"):
+                        record["message_text"] = ""
+                        self._pending_send_record_data = record
+                        psend.save(self._documents_root(), record)
+                except Exception:
+                    diag.exception("main.prompt_file_only_prepare")
             self.overlay.set_message(
                 f"Экспорт «{self.pdf_path.name}» + «{TEMPLATE_EXPORT_NAME}» в чат…"
             )
@@ -12633,6 +12261,12 @@ class MainWindow(QMainWindow):
 
     def _start_upload_thread(self):
         if not self.worker or not getattr(self.worker, "page", None):
+            return
+
+        if self.document_path and not self._ensure_file_only_request():
+            self._set_status(
+                "Заявка не записана как связанный .txt-файл; отправка остановлена. "
+                "Текст в чат не вводился.", THEME["danger"])
             return
 
         if not self.pdf_path or not Path(self.pdf_path).exists():
@@ -12658,12 +12292,14 @@ class MainWindow(QMainWindow):
             self.upload_thread.template_path = self.template_path
             self.upload_thread.document_path = getattr(self, "document_path", None)
             self.upload_thread.appeal_path = getattr(self, "appeal_path", None)
+            self.upload_thread.instruction_paths = list(
+                getattr(self, "instruction_paths", None) or [])
+            self.upload_thread.attachment_ledger = self._attachment_attempt_ledger
             self.upload_thread.fails = 0
             self.upload_thread.last_upload = 0
             self.upload_thread.end_check_counter = 0
             self.upload_thread.files_loaded = False
             self.upload_thread._dedup_done = False
-            self.upload_thread.reset_upload_attempts()
             return
 
         if self.upload_thread:
@@ -12680,6 +12316,7 @@ class MainWindow(QMainWindow):
             document_path=getattr(self, "document_path", None),
             appeal_path=getattr(self, "appeal_path", None),
             instruction_paths=getattr(self, "instruction_paths", None),
+            attachment_ledger=self._attachment_attempt_ledger,
         )
         self.upload_thread.decrement_signal.connect(self._on_decrement)
         self.upload_thread.attached.connect(self._on_files_attached)
@@ -12751,20 +12388,17 @@ class MainWindow(QMainWindow):
         self.pdf_attached = False
         diag.event("upload.failed", reason=reason)
         self._hide_overlay()
-        if reason == "attachment_unconfirmed":
-            message = (
-                "Google AI не подтвердил, что файлы прикреплены. "
-                "Автоматические повторы остановлены, чтобы не создавать дубликаты. "
-                "Проверьте текущие вложения в чате; при необходимости прикрепите "
-                "файлы вручную и повторите действие. Логи: " + str(diag.LOG_DIR)
-            )
-        else:
-            message = (
-                "Ожидание остановлено. Проверьте вход в Google и доступность чата. "
-                "Закройте сообщение и проверьте страницу (Ctrl+R — обновить). "
-                "Логи: " + str(diag.LOG_DIR)
-            )
-        QMessageBox.warning(self, "Файлы не прикреплены", message)
+        reasons = {
+            "file_limit_exceeded": "Для чата разрешено не более 10 файлов. Сократите список вложений; ничего лишнего не прикреплялось.",
+            "unrecognized_existing_attachments": "В чате уже есть вложения, имена которых программа не смогла проверить. Новые файлы не добавлялись, чтобы не создать дубликаты.",
+            "upload_error": "Google AI сообщил об ошибке в одном из файлов. Автоматического удаления и повторной загрузки не будет.",
+            "injection_failed": "Не удалось один раз передать файл странице. Повторная загрузка остановлена.",
+            "attachment_deadline": "Список файлов не подтвердился до тайм-аута. Повторной загрузки не будет.",
+        }
+        detail = reasons.get(str(reason),
+            "Ожидание остановлено. Проверьте страницу Google AI и список файлов.")
+        QMessageBox.warning(self, "Файлы не прикреплены", detail +
+                            "\n\nЛоги: " + str(diag.LOG_DIR))
 
     def _on_files_attached(self, attached: bool):
         if self._closing or self._upload_failed:
@@ -12788,11 +12422,10 @@ class MainWindow(QMainWindow):
             self._set_dot(THEME["ok"])
             self._set_status("Готов к работе", THEME["ok"])
             self._hide_overlay()
-            # v27: все три файла в чате (промт + Шаблон + заявка на
-            # постановление) — отправляем сообщение автоматически, чтобы
-            # пользователю не нужно было нажимать ничего вручную.
-            # v43.2: заявка после перезапуска отправляется своим путём
-            # (`_try_send_pending`) — иначе в чат ушло бы два сообщения.
+            # v96: после подтверждения комплекта отправляем только вложения
+            # штатной кнопкой; никакого текстового сообщения не формируем.
+            # Отложенная заявка уходит отдельным путём (`_try_send_pending`),
+            # чтобы не отправить один комплект дважды.
             if self.document_path and not getattr(
                     self, "_pending_send_record_data", None):
                 self._auto_send_document_request()

@@ -11,7 +11,7 @@
    ответа ИИ по кнопке «Сформировать»; отдельный предпросмотр и сохранение
    без отправки только путали.
 4. **Работа идёт по делу «Обращение №X»:**
-   * обращение вставляется в поле и проверяется кнопкой **«Проверка ИИ»**;
+   * в v96 заявка и обращение сохраняются как `.txt`-вложения; composer остаётся пустым, в том числе при **«Проверка ИИ»**;
    * по ответу ИИ дело получает состояние **«В процессе»** или **«Отказано»**;
    * при отказе прокурор может проверить снова или принять обращение вопреки
      ответу ИИ («Принять всё равно»);
@@ -552,7 +552,7 @@ class GovCasesDialog(QDialog):
 class PostanovlenieProkuroraDialog(QDialog):
     """Форма постановления Прокурора: дело по обращению → этапы → PNG."""
 
-    #: Документ сформирован: (PostanovlenieProkurora, путь к .txt для чата, [png]).
+    #: Документ сформирован: (PostanovlenieProkurora, путь к .txt-вложению, [png]).
     formed = pyqtSignal(object, str, object)
     #: Нужна проверка обращения ИИ: (текст запроса, номер дела).
     intake_requested = pyqtSignal(str, str)
@@ -563,8 +563,8 @@ class PostanovlenieProkuroraDialog(QDialog):
     #: очищается перед каждым шагом (решение пользователя по выгрузке
     #: «Обращение №1.7z»), а память дела ИИ получает из файла заявки.
     restart_requested = pyqtSignal(object, str)
-    #: v65 (решение пользователя `keep_draft`): нажата «Повторить отправку» —
-    #: сохранённая заявка уходит в чат ещё раз (страница снова очищается).
+    #: v65 (`keep_draft`): «Повторить отправку» повторно прикрепляет сохранённые
+    #: файлы после чистого диалога; текст в composer не вводится.
     resend_requested = pyqtSignal()
     #: v63: нажата «Закрыть обращение» на этапе 3: (номер дела).
     case_closed = pyqtSignal(str)
@@ -1176,9 +1176,9 @@ class PostanovlenieProkuroraDialog(QDialog):
         файле, прямой текст по минимуму».
 
         Поэтому кнопка больше не печатает PNG из сохранённого ответа: она
-        готовит заявку (`gov_case.node_document_request`), кладёт её файлом
-        рядом с делом и отдаёт в чат короткой репликой. PNG печатает ответ ИИ
-        (`main._apply_gov_answer`), он же заменяет поле 2 «Ответ ИИ».
+        готовит заявку (`gov_case.node_document_request`) как `.txt`-вложение;
+        legacy-короткая реплика переносится внутрь файла, composer пуст. PNG
+        печатает ответ ИИ (`main._apply_gov_answer`), он же заменяет поле 2 «Ответ ИИ».
 
         v65 (решение пользователя по выгрузке «Обращение №1.7z»): страница ИИ
         очищается ПЕРЕД отправкой, как и на «Этап N». Память дела ИИ получает
@@ -2165,15 +2165,14 @@ class PostanovlenieProkuroraDialog(QDialog):
     def _set_save_state(self, button, indicator, state: dict, caption: str) -> None:
         if button is None:
             return
-        # v64: «Сформировать» — это ЗАЯВКА НА ДОКУМЕНТ в чат, поэтому кнопка
-        # доступна, когда узел в принципе можно выносить (`can_run`: порядок
-        # подэтапов, наличие плана). Ответ ИИ по узлу больше не обязателен:
-        # в заявку войдёт то, что уже есть, а документ придёт в ответе.
+        # v96: «Сформировать» создаёт .txt-заявку для file-only отправки;
+        # кнопка доступна, когда узел в принципе можно выносить (`can_run`:
+        # порядок подэтапов, наличие плана). Ответ ИИ по узлу не обязателен.
         button.setEnabled(bool(state.get("can_run") or state.get("can_save")))
         button.setToolTip(
             f"{caption}: " + (state.get("hint", "") or
-                              "заявка на документ уходит в чат ИИ, "
-                              ".png печатается по ответу"))
+                              "заявка сохранится в .txt и уйдёт вложением; "
+                              ".png печатается по ответу ИИ"))
         if indicator is not None:
             if state.get("png"):
                 indicator.setText("PNG сформирован")
@@ -4772,9 +4771,8 @@ class PostanovlenieProkuroraDialog(QDialog):
                             else "Проверка обращения (заявка).txt")
             request_path = folder / request_name
             request_path.write_text(text, encoding="utf-8")
-            # v50 (замечание пользователя): текст обращения экспортируется в
-            # отдельный файл «Обращение.txt» и прикладывается к чату; в поле
-            # запроса остаётся только короткая служебная фраза.
+            # v96: текст обращения и legacy-служебная фраза сохраняются
+            # внутри связанных .txt-файлов; поле запроса/composer остаётся пустым.
             appeal_path = ai_request.write_appeal_file(
                 folder, str(self.case.appeal_raw or ""), mode=self.mode)
             record = pending_send.build_record(
@@ -4815,10 +4813,10 @@ class PostanovlenieProkuroraDialog(QDialog):
             self._note_deferred(record, mode, "ui.gov.intake.deferred")
             return
         self.intake_hint.setText(
-            "Заявка сохранена. Чат перезапустится с чистым диалогом, приложит "
-            "«Обращение.txt» и файл заявки и сам отправит короткое сообщение — "
-            "ответ придёт служебным блоком «ПРОВЕРКА ОБРАЩЕНИЯ», а это окно "
-            "обновится по нему.")
+            "Заявка сохранена в .txt. Чат перезапустится с чистым диалогом, "
+            "прикрепит только файлы и отправит их штатной кнопкой; поле чата "
+            "останется пустым. Ответ придёт служебным блоком "
+            "«ПРОВЕРКА ОБРАЩЕНИЯ», а это окно обновится по нему.")
         self.intake_hint.setStyleSheet("color: #7c83ff; font-size: 11px;")
         self.restart_requested.emit(record, str(request_path))
         # v49 (замечание пользователя): «кнопки „Проверка ИИ“, „Сформировать“
@@ -4834,8 +4832,8 @@ class PostanovlenieProkuroraDialog(QDialog):
 
         Раунд 1 проверки полноты закрыт ответами прокурора (или стоп-краном),
         поэтому следующим запросом уходит заявка цепочки постановлений
-        (`gap_request(round2=True)`): тот же путь отправки, что у проверки
-        обращения, — файл заявки, чистый чат и короткое сообщение.
+        (`gap_request(round2=True)`): тот же file-only путь, что у проверки
+        обращения, — заявка в `.txt`, чистый чат и только вложения.
         """
         raw = (self.texts["appeal_raw"].toPlainText().strip()
                or str(self.case.appeal_raw or ""))
@@ -4862,10 +4860,9 @@ class PostanovlenieProkuroraDialog(QDialog):
                 folder, raw, mode=self.mode)
             record = pending_send.build_record(
                 kind="intake", request_text=text,
-                # v90 (`two_messages`): раунд 2 узла «Описание ситуации» —
-                # своё сообщение чата: только варианты цепочки, без служебного
-                # блока проверки (общее сообщение v66 просило блок проверки, и
-                # ИИ печатал его вместо цепочки).
+                # v90 (`two_messages`): legacy-инструкция раунда 2 описывает
+                # варианты цепочки без служебного блока проверки. В v96 она
+                # переносится в связанный `.txt`, а не вводится в composer.
                 message_text=ai_request.intake_message(
                     appeal_path.name, mode=self.mode, round2=True),
                 appeal_path=str(appeal_path),
@@ -5016,8 +5013,8 @@ class PostanovlenieProkuroraDialog(QDialog):
         «Проверить ещё раз» там нет вовсе, а ход вперёд прокурору нужен —
         особенно когда ответ ИИ на раунд проверки полноты не разобрался.
         Кнопка отправляет заявку раунда 2 узла «Описание ситуации»
-        (`_send_gap_chains_request`): тот же путь, что и после ответов
-        прокурора, — файл заявки, чистый чат и короткое сообщение.
+        (`_send_gap_chains_request`): тот же file-only путь, что и после ответов
+        прокурора, — `.txt`-заявка, чистый чат и отправка только вложений.
         """
         diag.event("ui.gov.take_in_work", case=str(self.case.number or ""))
         self._send_gap_chains_request()

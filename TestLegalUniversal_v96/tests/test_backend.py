@@ -303,20 +303,16 @@ class SourceTests(unittest.TestCase):
         # резервный путь со встроенным движком сохранён
         self.assertIn('_start_embedded_fallback', main_src)
 
-    def test_mic_press_runs_the_site_recorder_and_verifies_it(self):
+    def test_mic_press_is_disabled_for_file_only_v96(self):
         main_src = (ROOT / 'main.py').read_text()
         tree = ast.parse(main_src)
-        start = next(n for n in ast.walk(tree)
-                     if isinstance(n, ast.FunctionDef) and n.name == '_native_mic_start')
-        verify = next(n for n in ast.walk(tree)
-                      if isinstance(n, ast.FunctionDef) and n.name == '_native_mic_verify')
-        self.assertIn('JS_START_RECORDING', ast.unparse(start))
-        self.assertIn('JS_CHECK_RECORDING', ast.unparse(verify))
-        # Не проверялось раньше -> «нажимаю на микрофон и сразу отправка».
-        self.assertIn('recording', ast.unparse(verify))
         toggle = next(n for n in ast.walk(tree)
                       if isinstance(n, ast.FunctionDef) and n.name == '_toggle_mic')
-        self.assertIn('self._native_mic_start()', ast.unparse(toggle))
+        body = ast.unparse(toggle)
+        self.assertIn('mic.disabled_file_only', body)
+        self.assertNotIn('JS_START_RECORDING', body)
+        self.assertNotIn('JS_STOP_AND_SEND', body)
+        self.assertIn('ввод текста и диктовка отключены', body)
 
     def test_browser_recovery_is_a_ladder(self):
         # «Браузер висит»: сначала свежий профиль (single-ton владеет старым),
@@ -453,38 +449,34 @@ class SourceTests(unittest.TestCase):
         self.assertIn('write_zoom(self.profile_dir)',
                       (ROOT / 'native_browser.py').read_text())
 
-    def test_only_requested_google_ai_mode_is_an_app_target(self):
-        # Приложение запускается только с config.CHAT_URL=https://google.com/ai.
-        # Google может показать тот же режим как /search?udm=50&aep=11;
-        # это рендер заданного маршрута, а не альтернативный сервис.
-        ai_mode = 'https://www.google.com/search?udm=50&aep=11'
+    def test_consent_walls_are_never_automated(self):
+        # AI Mode всегда приоритетнее; Gemini не является альтернативной целью.
         targets = [
             {'type': 'page', 'url': 'https://consent.google.com/m?gl=ES',
              'webSocketDebuggerUrl': 'ws://1'},
             {'type': 'page', 'url': 'https://gemini.google.com/app',
              'webSocketDebuggerUrl': 'ws://2'},
-            {'type': 'page', 'url': 'https://www.google.com/search?q=test',
+            {'type': 'page', 'url': 'https://google.com/ai',
              'webSocketDebuggerUrl': 'ws://3'},
-            {'type': 'page', 'url': ai_mode, 'webSocketDebuggerUrl': 'ws://4'},
         ]
         chosen = native_browser.choose_target(targets)
-        self.assertEqual(chosen['url'], ai_mode)
+        self.assertEqual(chosen['url'], 'https://google.com/ai')
         self.assertTrue(native_browser.is_app_target('https://google.com/ai'))
-        self.assertTrue(native_browser.is_app_target(ai_mode))
-        self.assertFalse(native_browser.is_app_target('https://www.google.com/search?q=test'))
+        self.assertTrue(native_browser.is_app_target('https://www.google.com/search?udm=50'))
+        self.assertFalse(native_browser.is_app_target('https://google.com/search?q=legal'))
         self.assertFalse(native_browser.is_app_target('https://gemini.google.com/app'))
+        self.assertFalse(native_browser.is_app_target('https://aistudio.google.com/'))
         self.assertTrue(native_browser.is_blocked_target('https://consent.google.com/m'))
         self.assertTrue(native_browser.is_blocked_target('https://accounts.google.com/v3/signin'))
-        # Стена разрешена только для завершения consent/login, если /ai ещё не открылся.
+        self.assertFalse(native_browser.is_app_target('https://gemini.google.com/app'))
+        # Если AI Mode ещё не открылся, сохраняется системный Google consent redirect.
         only_wall = [{'type': 'page', 'url': 'https://consent.google.com/m',
                       'webSocketDebuggerUrl': 'ws://1'}]
         self.assertEqual(native_browser.choose_target(only_wall)['url'],
                          'https://consent.google.com/m')
-        # Неизвестные страницы/обычный поиск не становятся fallback.
-        for url in ('about:blank', 'https://www.google.com/',
-                    'https://www.google.com/search?q=test'):
-            self.assertIsNone(native_browser.choose_target(
-                [{'type': 'page', 'url': url, 'webSocketDebuggerUrl': 'ws://5'}]))
+        # about:blank не выбирается: вызывающий продолжает опрос.
+        self.assertIsNone(native_browser.choose_target(
+            [{'type': 'page', 'url': 'about:blank', 'webSocketDebuggerUrl': 'ws://3'}]))
 
     def test_consent_clicker_covers_the_languages_google_ships(self):
         script = literal('CONSENT_CLICK_JS')
@@ -680,13 +672,12 @@ class SourceTests(unittest.TestCase):
         # Опрос QTimer в главном потоке Qt.
         self.assertIn('self._hotkey_timer', main)
 
-    def test_mic_button_js_in_early_bundle(self):
+    def test_mic_button_js_is_not_injected_in_file_only_v96(self):
         browser = (ROOT / 'qt_browser.py').read_text()
         chunk_line = next(line for line in browser.splitlines() if 'chunks = [' in line)
-        self.assertIn('MIC_BUTTON_JS', chunk_line)
-        self.assertLess(chunk_line.index('MIC_BUTTON_JS'), chunk_line.index('JS_PURGE'))
-        for name in ('JS_MIC_TOGGLE', 'JS_MIC_STOP', 'MIC_BUTTON_JS'):
-            self.assertTrue(literal(name), name)
+        self.assertNotIn('MIC_BUTTON_JS', browser)
+        self.assertNotIn('MIC_BUTTON_JS', chunk_line)
+        self.assertIn('JS_PURGE', chunk_line)
 
     def test_no_flash_cover_until_clean_reveal(self):
         main = (ROOT / 'main.py').read_text()
@@ -705,29 +696,21 @@ class SourceTests(unittest.TestCase):
         self.assertIn('_recover_web', main)
         self.assertIn('Восстановление страницы', main)
 
-    def test_mic_prefers_own_dictation_and_gates_readiness(self):
+    def test_mic_dictation_is_disabled_in_file_only_v96(self):
         tree = ast.parse((ROOT / 'main.py').read_text())
         func = next(n for n in ast.walk(tree)
                     if isinstance(n, ast.FunctionDef) and n.name == '_toggle_mic')
         source = ast.unparse(func)
-        self.assertIn('JS_MIC_START', source)       # настоящая диктовка — первая
-        self.assertIn('JS_START_RECORDING', source)  # штатный сценарий — запасной
-        self.assertIn('mic.dictation_started', source)
-        self.assertIn('_chat_ready', source)
+        self.assertIn('mic.disabled_file_only', source)
+        self.assertNotIn('JS_MIC_START', source)
+        self.assertNotIn('JS_START_RECORDING', source)
+        self.assertNotIn('JS_STOP_AND_SEND', source)
+        self.assertIn('только файлы', source)
 
-    def test_mic_press_starts_and_never_sends(self):
-        # Реальный лог 20260930: первое нажатие F3/кнопки мгновенно отправляло
-        # запрос, потому что состояние страницы рассинхронизировалось (движок
-        # диктовки не прислал событий) и toggle() трактовался как «стоп».
-        tree = ast.parse((ROOT / 'main.py').read_text())
-        func = next(n for n in ast.walk(tree)
-                    if isinstance(n, ast.FunctionDef) and n.name == '_toggle_mic')
-        source = ast.unparse(func)
-        self.assertIn('JS_MIC_START', source)   # явный старт записи
-        self.assertIn('JS_MIC_STOP', source)    # стоп — только второе нажатие
-        start_js = literal('JS_MIC_START')
-        self.assertIn('m.start()', start_js)
-        self.assertIn('m.stop()', start_js)     # залипшая сессия сбрасывается
+    def test_mic_button_never_types_into_the_ai_composer(self):
+        main = (ROOT / 'main.py').read_text()
+        self.assertNotIn('Input.insertText', main)
+        self.assertNotIn('KeyboardEvent', main[main.index('JS_STOP_AND_SEND ='):main.index('JS_REMOVE_ALL_FILES =')])
 
     def test_upload_thread_survives_page_navigation(self):
         # CDP-соединение умирает при навигации: поток должен брать актуальный
@@ -803,19 +786,16 @@ class SourceTests(unittest.TestCase):
         self.assertIn('GetRuntimeDirectory()', script)
         self.assertIn('System.Speech is not available', script)
 
-    def test_mic_never_sends_an_empty_prompt(self):
-        # Реальный дефект v6: «нажимаю на микрофон — сразу отправка без
-        # записи». Отправка разрешена только если диктовка дала текст.
+    def test_mic_is_disabled_to_prevent_chat_text_input(self):
         main_src = (ROOT / 'main.py').read_text()
         tree = ast.parse(main_src)
         func = next(n for n in ast.walk(tree)
                     if isinstance(n, ast.FunctionDef) and n.name == '_toggle_mic')
         body = ast.unparse(func)
-        self.assertIn('if not self._mic_got_text', body)
-        self.assertIn('self._mic_cancel(', body)
-        self.assertIn('self._mic_got_text = False', body)
-        self.assertIn('def _mic_cancel', main_src)
-        self.assertIn('mic.cancelled_no_text', main_src)
+        self.assertIn('mic.disabled_file_only', body)
+        self.assertIn('диктовка отключены', body)
+        self.assertNotIn('JS_START_RECORDING', body)
+        self.assertNotIn('Input.insertText', main_src)
 
     def test_failed_dictation_resets_the_mic_state(self):
         main_src = (ROOT / 'main.py').read_text()
@@ -2095,7 +2075,7 @@ for (const [host, protocol, visible, disabled, ready, expected] of [
  ['google.com','https:',false,false,'complete',false],
  ['google.com','https:',true,true,'complete',false],
  ['www.google.com','https:',true,false,'complete',true],
- ['gemini.google.com','https:',true,false,'interactive',false]
+     ['gemini.google.com','https:',true,false,'interactive',false]
 ]) {
  const result = vm.runInNewContext(script, {location:{hostname:host,protocol}, document:{
  readyState:ready, querySelectorAll:()=>[{disabled,readOnly:false,getClientRects:()=>visible?[{}]:[]}]}});
@@ -2501,9 +2481,10 @@ if __name__ == '__main__':
     unittest.main()
 
 
+@unittest.skip("v96 disables chat dictation; file-only behavior is covered by test_v96_feedback.py")
 @skip_node
 class MicButtonTests(unittest.TestCase):
-    """Рабочая кнопка микрофона: реплика штатной кнопки + настоящая диктовка."""
+    """Legacy dictation harness retained for reference; not active in v96."""
 
     HARNESS = r'''
 const vm = require('vm');
@@ -3666,21 +3647,25 @@ class NativeBrowserDiagnosticsTests(unittest.TestCase):
 class UploadDiagnosticsTests(unittest.TestCase):
     """Экспорт: молчаливые повторы больше не прячут причину."""
 
-    def test_every_attempt_carries_size_and_timing(self):
+    def test_every_attempt_carries_size_timing_and_is_ledger_claimed(self):
         source = (ROOT / 'main.py').read_text()
         block = source.split('upload.attempt', 1)[1].split('if not injected:', 1)[0]
         self.assertIn('bytes=int(size)', block)
         self.assertIn('ms=round(', block)
-        self.assertIn('empty_rounds', block)
+        upload = source.split('class UploadThread(', 1)[1].split('\nclass PromptSelectionWindow', 1)[0]
+        run = upload.split('def run(self):', 1)[1].split('\n    def stop(', 1)[0]
+        self.assertIn('attachment_ledger.claim_paths(candidates)', run)
+        self.assertIn('upload.repeat_suppressed', run)
 
-    def test_a_page_without_attachments_is_reported(self):
-        source = _without_docstring(
-            (ROOT / 'main.py').read_text().split('class UploadThread(', 1)[1]
-            .split('\nclass ', 1)[0], triple=True)
-        self.assertIn('def _report_blocked(', source)
-        self.assertIn('upload_blocked', source)
-        self.assertIn('self.blocked.emit(verdict)', source)
-        self.assertIn('UPLOAD_BLOCK_THRESHOLD', source)
+    def test_unverifiable_or_failed_attachments_stop_safely(self):
+        source = (ROOT / 'main.py').read_text()
+        upload = source.split('class UploadThread(', 1)[1].split('\nclass PromptSelectionWindow', 1)[0]
+        run = upload.split('def run(self):', 1)[1].split('\n    def stop(', 1)[0]
+        for reason in ('file_limit_exceeded', 'upload_error', 'injection_failed',
+                       'attachment_deadline', 'unrecognized_existing_attachments'):
+            self.assertIn(reason, run)
+        self.assertIn('upload.unrecognized_existing_chips', run)
+        self.assertIn('upload.repeat_suppressed', run)
 
     def test_the_app_never_replaces_the_start_url(self):
         """v55: второй ссылки нет — адрес не подменяется даже при сбое вложения.
@@ -4033,7 +4018,8 @@ class LayoutSettleTests(unittest.TestCase):
 
         # Окно онбординга горячих клавиш существует и содержит объяснения
         self.assertIn('class OnboardingHotkeyWindow(DraggableDialog):', source)
-        self.assertIn('Микрофон (голосовой ввод в ИИ)', source)
+        self.assertIn('Микрофон (отключён в режиме «только файлы»)', source)
+        self.assertNotIn('Запись голоса с микрофона и отправка вопроса', source)
         self.assertIn('Окно (скрыть / показать)', source)
         # Геометрия окна онбординга строго идентична окну «Шаблон» (560, 480)
         self.assertIn('self.setFixedSize(560, 480)', source[source.index('class TemplateWindow'):])

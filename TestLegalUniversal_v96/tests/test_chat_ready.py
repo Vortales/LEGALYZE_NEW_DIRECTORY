@@ -131,8 +131,9 @@ class DuplicateChipsTests(unittest.TestCase):
             encoding="utf-8")
         js = src[src.index("JS_CHECK_FILES = r"):]
         js = js[:js.index('"""', js.index('"""') + 3)]
-        self.assertIn("parent.closest('div.ArblTe')", js)
-        self.assertIn("chips.length ? chips : all", js)
+        self.assertIn("el.parentElement.closest('div.ArblTe')", js)
+        self.assertIn("visible-current-composer", js)
+        self.assertNotIn("chips.length ? chips : all", js)
 
     def test_client_deduplicates_names(self):
         src = (Path(__file__).resolve().parent.parent / "main.py").read_text(
@@ -170,24 +171,17 @@ class UploadGateWiringTests(unittest.TestCase):
             encoding="utf-8")
 
     def test_send_waits_for_gate(self):
-        """v58: «ворота» готовности — чипы вложений и кнопка «Отправить».
-
-        До v58 здесь проверялся `cread.check(...)` из `chat_ready`: он считал
-        файл прикреплённым по крестику `div.zXgSbc`. Дампы пользователя
-        (`Загрузка.txt`, `Ошибка загрузки.txt`) показали, что крестик есть и
-        при ошибке загрузки, поэтому решение о готовности переехало в
-        `upload_gate` (см. `tests/test_v58_upload_gate.py`), а `cread`
-        остался только для имён файлов.
-        """
+        """v96: подтверждение чипов, лимита и полного набора предшествует отправке файлов."""
         block = self.src[self.src.index("def _try_send_pending"):]
         block = block[:block.index("def _on_pending_send_done")]
-        self.assertIn("ugate.should_send(", block)
-        self.assertIn("cread.required_names(", block)
-        self.assertIn("ugate.status_text(", block)
-        # старая проверка «только pdf_attached» больше не управляет отправкой
-        self.assertNotIn('if not getattr(self, "pdf_attached", False) and', block)
-        # отправка не идёт в главном потоке (внутри были sleep и CDP)
-        self.assertIn('name="PendingSend"', block)
+        self.assertIn("cread.check(", block)
+        self.assertIn("aman.validate_file_count", block)
+        self.assertIn("unrecognized_existing_attachments", block)
+        self.assertIn("attachment_only=True", block)
+        self.assertIn("text_inserted=False", block)
+        self.assertNotIn("Input.insertText", block)
+        self.assertNotIn("message_text", block)
+        self.assertIn('name="PendingAttachmentSend"', block)
 
     def test_confirmation_time_is_recorded(self):
         block = self.src[self.src.index("def _on_files_attached"):]
@@ -195,14 +189,15 @@ class UploadGateWiringTests(unittest.TestCase):
         self.assertIn("_upload_confirmed_at = time.monotonic()", block)
 
     def test_stream_does_not_confirm_by_counter_only(self):
-        # именно поток вложений: первым `def run` в файле идёт другая загрузка
-        # метод run() стоит последним в классе — берём до следующего класса
         start = self.src.index("class UploadThread(QThread):")
         block = self.src[start:]
         block = block[:block.index("\nclass ", 1)]
-        self.assertIn("def run(self):", block)
-        self.assertIn("missing = list(self._all_files())", block)
-        self.assertIn("complete = False", block)
+        run = block[block.index("def run(self):"):block.index("def stop(self):")]
+        self.assertIn("self._missing_files(names)", run)
+        self.assertIn("all(\n                    _chat_has_file(names, Path(path).name) for path in files)", run)
+        self.assertIn("attachment_ledger.claim_paths(candidates)", run)
+        self.assertIn('self.failed.emit("attachment_deadline")', run)
+        self.assertNotIn("complete = False", run)
 
 
 class FreshChatTests(unittest.TestCase):

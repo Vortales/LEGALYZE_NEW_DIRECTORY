@@ -95,16 +95,17 @@ def build_record(*, kind: str, request_text: str, source_path: str = "",
     разных текста:
 
     * `request_text` — полная заявка, она уходит ВЛОЖЕНИЕМ (`source_path`);
-    * `message_text` — короткое сообщение, которое печатается в поле запроса;
-    * `appeal_path` — файл «Обращение.txt», второе вложение.
+    * `message_text` — legacy-короткое сообщение; v96 переносит его в `source_path`
+      перед отправкой и очищает поле, не вводя текст в чат;
+    * `appeal_path` — файл «Обращение.txt», дополнительное вложение.
     """
     return {
         "kind": str(kind or "document"),
         "document_kind": str(document_kind or "gov"),
         "title": _clean(title),
         "request_text": str(request_text or ""),
-        #: v50: что именно напечатать в поле запроса. Пусто — печатаем заявку
-        #: целиком (поведение до v50, совместимость со старыми записями).
+        #: Legacy compatibility only. v96 migrates this value into the linked
+        #: request .txt and clears it; it is never typed into the AI composer.
         "message_text": str(message_text or ""),
         #: v50: файл «Обращение.txt» — второе вложение рядом с заявкой.
         "appeal_path": str(appeal_path or ""),

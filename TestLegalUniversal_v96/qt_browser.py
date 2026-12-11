@@ -21,7 +21,7 @@ from PyQt6.QtWebEngineWidgets import QWebEngineView
 import diagnostics as diag
 from speech_backend import DictationEngine
 from web_compat import (UA_BRAND_JS, SPEECH_SHIM_JS, CHANNEL_INIT_JS, CAPABILITY_JS,
-                        JS_PURGE, CONSENT_AUTOCLICK_JS, QWEBCHANNEL_LITE_JS, MIC_BUTTON_JS)
+                        JS_PURGE, CONSENT_AUTOCLICK_JS, QWEBCHANNEL_LITE_JS)
 
 from config import CHAT_URL
 
@@ -189,7 +189,7 @@ class BrowserPane(QWidget):
     def _install_page_scripts(self):
         # Everything runs at document creation: no flash of unhidden chrome,
         # zoom already applied, speech surface present before site scripts.
-        chunks = [UA_BRAND_JS, SPEECH_SHIM_JS, CONSENT_AUTOCLICK_JS, MIC_BUTTON_JS, JS_PURGE]
+        chunks = [UA_BRAND_JS, SPEECH_SHIM_JS, CONSENT_AUTOCLICK_JS, JS_PURGE]
         channel_js = load_qwebchannel_js()
         chunks.append(channel_js)
         chunks.append(CHANNEL_INIT_JS)

@@ -189,18 +189,21 @@ class PendingSendWiringTests(unittest.TestCase):
         self.assertIn("_pending_send_record_data", block)
         self.assertIn("_auto_send_document_request", block)
 
-    def test_send_waits_for_attachments(self):
+    def test_send_waits_for_verified_attachments_and_never_inserts_text(self):
         block = self.main[self.main.index("def _try_send_pending"):]
-        block = block[:block.index("def _pending_send_stop")]
-        self.assertIn("pdf_attached", block)
-        self.assertIn("Input.insertText", block)
+        block = block[:block.index("def _request_key")]
+        self.assertIn("cread.check", block)
+        self.assertIn("attachment_only=True", block)
+        self.assertIn("text_inserted=False", block)
         self.assertIn("JS_STOP_AND_SEND", block)
+        self.assertNotIn("Input.insertText", block)
+        self.assertNotIn("message_text", block)
 
-    def test_intake_watch_starts_after_resumed_send(self):
-        block = self.main[self.main.index("def _try_send_pending"):]
-        block = block[:block.index("def _pending_send_stop")]
+    def test_intake_watch_starts_after_verified_attachment_send(self):
+        block = self.main[self.main.index("def _on_pending_send_done"):]
+        block = block[:block.index("def _request_key")]
         self.assertIn("_watch_document_answer", block)
-        self.assertIn('kind == "intake"', block)
+        self.assertIn("if ok", block)
 
 
 if __name__ == "__main__":
