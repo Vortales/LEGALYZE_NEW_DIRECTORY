@@ -639,6 +639,16 @@ class SourceTests(unittest.TestCase):
                       and n.name == 'upload_file_advanced')
         self.assertNotIn('|| document.body;', ast.unparse(upload))
 
+    def test_synthetic_drag_drop_cannot_claim_upload_success(self):
+        source = (ROOT / 'main.py').read_text()
+        upload = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)
+                      and n.name == 'upload_file_advanced')
+        body = ast.unparse(upload)
+        self.assertNotIn('new DragEvent', body)
+        self.assertIn('querySelectorAll', body)
+        self.assertIn('input[type="file"]', body)
+        self.assertIn('f.name === fileName', body)
+
     def test_purge_protects_input_and_microphone(self):
         purge = literal('JS_PURGE', 'web_compat.py')
         self.assertIn('isProtected', purge)

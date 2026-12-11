@@ -2124,32 +2124,19 @@ def upload_file_advanced(page: CDP, path: Path, mime: str | None = None) -> bool
 
                 let matched = false;
 
-                // 1. Устанавливаем в скрытый input
+                // Synthetic drag/drop events are untrusted. Google Search's AI
+                // textarea can receive them without accepting the file, so that
+                // path must never be reported as a successful injection.
                 const inputs = Array.from(document.querySelectorAll('input[type="file"]'));
                 for (const input of inputs) {{
                     try {{
                         input.files = dt.files;
                         input.dispatchEvent(new Event('change', {{ bubbles: true }}));
                         input.dispatchEvent(new Event('input', {{ bubbles: true }}));
-                        matched = true;
+                        if (input.files && Array.from(input.files).some((f) => f.name === fileName)) {{
+                            matched = true;
+                        }}
                     }} catch (e) {{}}
-                }}
-
-                // 2. Эмулируем Drag & Drop на текстовое поле (основной триггер для Google AI)
-                const dropZone = document.querySelector('.esoFne') 
-                              || document.querySelector('textarea') 
-                              || document.querySelector('[role="textbox"]')
-;
-
-                if (dropZone) {{
-                    dropZone.dispatchEvent(new DragEvent('dragenter', {{ bubbles: true, cancelable: true, dataTransfer: dt }}));
-                    dropZone.dispatchEvent(new DragEvent('dragover', {{ bubbles: true, cancelable: true, dataTransfer: dt }}));
-                    dropZone.dispatchEvent(new DragEvent('drop', {{
-                        bubbles: true,
-                        cancelable: true,
-                        dataTransfer: dt
-                    }}));
-                    matched = true;
                 }}
 
                 return matched;
@@ -4110,6 +4097,13 @@ class UploadThread(QThread):
                                uploading=state.get("uploading"),
                                probe_ok=state.get("probe_ok"),
                                required=len(files),
+                               names=[str(n)[:100] for n in (state.get("names") or [])[:10]],
+                               chips=[{"name": str(c.get("name") or "")[:100],
+                                       "uploading": bool(c.get("uploading")),
+                                       "error": bool(c.get("error"))}
+                                      for c in chips[:10]],
+                               errors=state.get("errors", 0),
+                               send=state.get("send"),
                                attempted=self.attachment_ledger.has_attempted())
                     log_page_probe(self.page)
 
@@ -4211,6 +4205,21 @@ class UploadThread(QThread):
                         except Exception:
                             diag.exception("main.audit_inject")
                         if not injected:
+                            try:
+                                surface = self.page.eval(
+                                    """(() => ({
+                                      file_inputs: document.querySelectorAll('input[type="file"]').length,
+                                      visible_composers: Array.from(document.querySelectorAll(
+                                        'textarea,[contenteditable="true"],[role="textbox"]'))
+                                        .filter((el) => { const r = el.getBoundingClientRect();
+                                          return r.width > 0 && r.height > 0; }).length
+                                    }))()""", timeout=2).get("value") or {}
+                            except Exception:
+                                surface = {}
+                            diag.warn("upload.inject_not_accepted", kind=kind,
+                                      file_inputs=surface.get("file_inputs"),
+                                      visible_composers=surface.get("visible_composers"),
+                                      reason="no-file-input-or-rejected-by-page")
                             self.failed.emit("injection_failed")
                             return
                         time.sleep(0.25)

@@ -1526,35 +1526,19 @@ def audit_export(page, stage, paths=None, extra=None):
                 names.append(chip.strip()[:80])
         record["chip_names"] = names
         disk_ok = bool(files) and all(f.get("exists") for f in files)
-        # Порядок проверок — от ДОКАЗАННОГО к предполагаемому:
-        # * чипы с именами в чате доказывают вложение даже тогда, когда поля
-        #   `input[type=file]` на странице уже нет (Gemini убирает его после
-        #   загрузки). Раньше проверка `inputs == 0` шла первой и вердикт
-        #   объявлял «на этой поверхности вложение невозможно» 171 раз подряд
-        #   при реально прикреплённых файлах — проверено логом
-        #   20261004-162559-12408-c5e41c (chips=4, names заполнены);
-        # * «файла нет на диске» — только если в чате ничего не прикрепилось.
-        if chips > 0 and names:
+        # Только текущие вложения-компоненты страницы доказывают прикрепление.
+        # Текст страницы (история/результаты поиска/ответ модели) не является
+        # доказательством. Если переданы ожидаемые пути, распознанные чипы должны
+        # включать каждое ожидаемое имя, иначе подтверждения нет.
+        expected = {Path(path).name.casefold() for path in (paths or []) if path}
+        chip_names = {name.casefold() for name in names}
+        expected_match = not expected or expected.issubset(chip_names)
+        if chips > 0 and names and expected_match:
             verdict = "confirmed_attached"
+        elif chips > 0 and names:
+            verdict = "attachment_mismatch"
         elif chips > 0:
-            # v43.1: имя могло не попасть в первые чипы — проверяем ещё раз по
-            # всему тексту страницы, прежде чем объявлять «имена не прочитались».
-            try:
-                found = page.eval(
-                    """(() => {
-                      const m = (document.body.innerText || '').match(
-                        /[^\\s/\\\\]+\\.(pdf|txt|docx?|rtf|odt|xlsx?|csv|pptx?|png|jpe?g|gif|webp|zip|rar|7z|md|json)\\b/i);
-                      return m ? m[0].slice(0, 80) : '';
-                    })()""", timeout=2).get("value")
-            except Exception:
-                found = ""
-            found = _file_name_or_empty(found)
-            if found:
-                names = [found]
-                record["chip_names"] = names
-                verdict = "confirmed_attached"
-            else:
-                verdict = "attached_unnamed"
+            verdict = "attached_unnamed"
         elif not disk_ok and files:
             verdict = "file_missing_on_disk"
         elif with_files > 0:
@@ -1603,6 +1587,7 @@ def audit_export(page, stage, paths=None, extra=None):
 EXPORT_VERDICTS = {
     "confirmed_attached": "Файлы действительно прикрепились к чату (имена видны).",
     "attached_unnamed": "Чипы файлов есть, но имена не прочитались: смотреть chip_names.",
+    "attachment_mismatch": "Распознанные чипы не совпадают с ожидаемым набором файлов.",
     "injected_not_attached": "Файл впрыснут в input, но в чате не появился: страница не приняла.",
     "not_attached": "Файл не прикрепился: чипов нет, в input файлов нет.",
     "surface_without_file_input": "На этой поверхности нет input[type=file] — вложение невозможно.",
@@ -1783,6 +1768,7 @@ def _diagnose(summary, directory):
     for verdict, description in (
             ("confirmed_attached", "Файлы действительно прикрепились к чату."),
             ("attached_unnamed", "Чипы файлов есть, но имена не прочитались: смотреть chip_names."),
+            ("attachment_mismatch", "Распознанные чипы не совпадают с ожидаемым набором файлов."),
             ("injected_not_attached", "Файл впрыснут в input, но в чате не появился: страница не приняла."),
             ("not_attached", "Файл не прикрепился: в чате нет чипов и в input нет файлов."),
             ("surface_without_file_input", "На этой поверхности нет input[type=file] — вложение невозможно."),
@@ -1878,17 +1864,17 @@ def render_understanding(summary):
     lines.append("| Вердикт | Сколько раз | Что значит |")
     lines.append("|---|---|---|")
     counters = summary.get("counters") or {}
-    for verdict in ("confirmed_attached", "attached_unnamed", "injected_not_attached",
-                    "not_attached", "surface_without_file_input", "file_missing_on_disk",
-                    "page_unavailable"):
+    for verdict in ("confirmed_attached", "attached_unnamed", "attachment_mismatch",
+                    "injected_not_attached", "not_attached", "surface_without_file_input",
+                    "file_missing_on_disk", "page_unavailable"):
         count = counters.get("export.verdict.%s" % verdict)
         if count:
             lines.append("| %s | %s | %s |" % (verdict, count,
                                                EXPORT_VERDICTS.get(verdict, "")))
     if not any(counters.get("export.verdict.%s" % v) for v in
-               ("confirmed_attached", "attached_unnamed", "injected_not_attached",
-                "not_attached", "surface_without_file_input", "file_missing_on_disk",
-                "page_unavailable")):
+               ("confirmed_attached", "attached_unnamed", "attachment_mismatch",
+                "injected_not_attached", "not_attached", "surface_without_file_input",
+                "file_missing_on_disk", "page_unavailable")):
         lines.append("| — | — | проверок экспорта не было |")
     lines.append("")
     lines.append("## 3. Что это значит")

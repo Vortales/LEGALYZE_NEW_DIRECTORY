@@ -238,10 +238,10 @@ class ExportAuditTests(TraceSessionMixin):
         payload.write_bytes(b"%PDF-1.4 test payload")
         page = FakePage(chips=2, chip_names=["Тест.pdf", "Шаблон.txt"], file_inputs=1,
                         inputs_with_files=0)
-        # Файл прикреплён (чипы есть) — вердикт положительный, даже если одного
-        # из файлов нет на диске: доказательство вложения важнее.
+        # Имена чипов доказывают только совпавший комплект; отсутствующее
+        # ожидаемое имя не должно получать общий положительный вердикт.
         record = btrace.audit_export(page, "complete", [payload, self.dir / "missing.txt"])
-        self.assertEqual(record["verdict"], "confirmed_attached")
+        self.assertEqual(record["verdict"], "attachment_mismatch")
         # А вот когда в чате НИЧЕГО не прикрепилось и файла нет на диске —
         # это отдельный вердикт «экспортировать было нечего».
         record = btrace.audit_export(
@@ -258,7 +258,8 @@ class ExportAuditTests(TraceSessionMixin):
         btrace.finish()
         summary = json.loads((self.dir / "browser-trace-summary.json").read_text())
         counters = summary["counters"]
-        self.assertEqual(counters.get("export.verdict.confirmed_attached"), 2)
+        self.assertEqual(counters.get("export.verdict.confirmed_attached"), 1)
+        self.assertEqual(counters.get("export.verdict.attachment_mismatch"), 1)
         self.assertEqual(counters.get("export.verdict.file_missing_on_disk"), 1)
 
 
@@ -456,14 +457,14 @@ class V431AttachmentNamesTests(unittest.TestCase):
             bt.audit_export(Page(), "complete")
             self.assertEqual(bt._counters.get("export.verdict.attached_unnamed"), 1)
 
-    def test_name_in_page_text_confirms_attachment(self):
+    def test_name_in_general_page_text_does_not_confirm_attachment(self):
         import tempfile
         import browser_trace as bt
 
         class Page:
             def eval(self, js, timeout=2):
-                if "body.innerText" in js and "NAME_RE" not in js:
-                    return {"value": "Memphis.pdf"}
+                if "body.innerText" in js:
+                    return {"value": "Memphis.pdf appears in unrelated page text"}
                 return {"value": {"file_inputs": 0, "inputs_with_files": 0,
                                   "chips": 4, "chip_names": ["", "", "", ""],
                                   "progress": 1, "alerts": [], "ready": "complete",
@@ -472,9 +473,27 @@ class V431AttachmentNamesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             bt.install(tmp, enabled=True)
             bt._counters.clear()
-            record = bt.audit_export(Page(), "complete")
-            self.assertEqual(record.get("verdict"), "confirmed_attached")
-            self.assertEqual(record.get("chip_names"), ["Memphis.pdf"])
+            record = bt.audit_export(Page(), "complete", paths=["Memphis.pdf"])
+            self.assertEqual(record.get("verdict"), "attached_unnamed")
+            self.assertEqual(record.get("chip_names"), [])
+
+    def test_named_unrelated_chip_does_not_confirm_expected_file(self):
+        import tempfile
+        import browser_trace as bt
+
+        class Page:
+            def eval(self, js, timeout=2):
+                return {"value": {"file_inputs": 0, "inputs_with_files": 0,
+                                  "chips": 1, "chip_names": ["Other.pdf"],
+                                  "progress": 1, "alerts": [], "ready": "complete",
+                                  "focused": True, "active": "textarea"}}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            bt.install(tmp, enabled=True)
+            bt._counters.clear()
+            record = bt.audit_export(Page(), "complete", paths=["Memphis.pdf"])
+            self.assertEqual(record.get("verdict"), "attachment_mismatch")
+            self.assertEqual(record.get("chip_names"), ["Other.pdf"])
 
 
 class V431CaseWindowTests(unittest.TestCase):

@@ -104,3 +104,9 @@
 - `TestLegalUniversal_v96/main.py` → `_on_files_attached`: положительная проверка комплекта должна обновлять `_upload_confirmed_at` даже при повторном `attached=True`; иначе `chat_ready.py` классифицирует комплект как `REASON_STALE`, и `_try_send_pending` продолжает ждать.
 - `TestLegalUniversal_v96/chat_ready.py` → `check`: `confirmed_at=None` даёт статус «Ждём подтверждение вложений…»; подтверждение само по себе не ослабляет обязательные имена/выдержку.
 - `TestLegalUniversal_v96/tests/test_v96_feedback.py` — regression проверяет timestamp до duplicate-state early return.
+
+
+ТЕКУЩАЯ ИНФОРМАЦИЯ v96 — ДОКАЗАТЕЛЬСТВО ВЛОЖЕНИЙ
+- `TestLegalUniversal_v96/main.py`: инъекция больше не принимает наличие общего textarea или synthetic drag/drop за успех; требует точный файл в input[type=file], а проверки UploadThread остаются обязательными. При отказе логируются только число input/composer; upload.state может содержать ограниченные имена файлов/состояния chips (не тело заявки).
+- `TestLegalUniversal_v96/browser_trace.py`: `confirmed_attached` выдаётся только на именованные чипы текущего attachment DOM и совпадение всего ожидаемого набора; общий текст страницы больше не используется.
+- Проверки: `tests/test_browser_trace.py`, backend upload tests, `tests/test_chat_ready.py`, `tests/test_v96_feedback.py`. Полный прогон дополнительно зависит от отсутствующих в checkout исторических prompt/release артефактов.
