@@ -1,0 +1,78 @@
+{"time": "2026-12-11T00:06:52.208603+00:00", "event": "session.start", "platform": "Windows-10-10.0.19045-SP0", "python": "3.12.6 (tags/v3.12.6:a4a2d2b, Sep  6 2024, 20:11:23) [MSC v.1940 64 bit (AMD64)]", "bitness": 64, "executable": "D:\\Users\\79528\\PycharmProjects\\PythonProject1\\.venv\\Scripts\\python.exe", "cwd": "D:\\Users\\79528\\PycharmProjects\\PythonProject1\\Legalyze\\test2\\TestLegalUniversal_v90", "frozen": false, "nuitka_compiled": false, "release_revision": "universal-embedded-v90", "packages": {"PyQt6": "6.12.0", "PyQt6-Qt6": "6.12.0", "requests": "2.34.2", "websocket-client": "1.9.2", "cryptography": "50.0.2", "fpdf2": "2.9.0"}, "windows_build": "sys.getwindowsversion(major=10, minor=0, build=19045, platform=2, service_pack='')", "modes": {"LEGALYZE_DISABLE_GPU": null, "LEGALYZE_EXTERNAL_BROWSER": null, "LEGALYZE_FRESH_PROFILE": null, "LEGALYZE_LOG_OFF": null}}
+{"time": "2026-12-11T00:06:53.073734+00:00", "event": "startup.ready", "template_filled": true, "prompt_selected": true}
+{"time": "2026-12-11T00:06:55.089002+00:00", "event": "exception", "where": "CDP.send:Browser.setPermission", "occurrence": 1, "type": "RuntimeError", "errno": null, "winerror": null, "frames": [{"file": "main.py", "line": 868, "function": "send"}]}
+{"time": "2026-12-11T00:06:56.892944+00:00", "event": "prompt.prepared", "success": true}
+{"time": "2026-12-11T00:07:01.543850+00:00", "event": "documents.prokurora_mode", "mode": "decree"}
+{"time": "2026-12-11T00:07:02.571012+00:00", "event": "gov.chain_mode", "mode": "decree", "stages": "measure"}
+{"time": "2026-12-11T00:07:02.593945+00:00", "event": "gov.case_not_saved_empty", "number": "1"}
+{"time": "2026-12-11T00:07:06.039979+00:00", "event": "ui.gov.take_in_work", "case": "1"}
+{"time": "2026-12-11T00:07:11.786947+00:00", "event": "gov.case_created_on_text", "number": "1", "doc_base": "0001"}
+{"time": "2026-12-11T00:07:13.824190+00:00", "event": "instructions.attached", "section": "government", "files": "Инструкции — общие правила.txt, Инструкции — Government.txt"}
+{"time": "2026-12-11T00:07:13.833165+00:00", "event": "pending_send.node_from_record", "kind": "intake", "node": "1", "case": "1", "stage": "intake"}
+{"time": "2026-12-11T00:07:13.834164+00:00", "event": "pending_send.mode", "kind": "intake", "mode": "intake", "stage": "intake"}
+{"time": "2026-12-11T00:07:18.675743+00:00", "event": "documents.attachment_dropped", "name": "Проверка ситуации (заявка).txt", "appeal": "Описание ситуации.txt", "instructions": "Инструкции — общие правила.txt, Инструкции — Government.txt", "reason": "sent"}
+{"time": "2026-12-11T00:07:21.204492+00:00", "event": "gov.gap.incomplete", "chars": 568, "reason": "текст ответа ещё меняется — ждём, пока ИИ допечатает блоки"}
+{"time": "2026-12-11T00:07:23.697539+00:00", "event": "gov.gap.incomplete", "chars": 2328, "reason": "текст ответа ещё меняется — ждём, пока ИИ допечатает блоки"}
+{"time": "2026-12-11T00:07:26.210055+00:00", "event": "gov.gap.questions", "count": 5, "case": "1"}
+{"time": "2026-12-11T00:08:08.655055+00:00", "event": "instructions.attached", "section": "government", "files": "Инструкции — общие правила.txt, Инструкции — Government.txt"}
+{"time": "2026-12-11T00:08:08.702926+00:00", "event": "pending_send.node_from_record", "kind": "intake", "node": "1", "case": "1", "stage": "intake"}
+{"time": "2026-12-11T00:08:08.703924+00:00", "event": "pending_send.mode", "kind": "intake", "mode": "intake", "stage": "intake"}
+{"time": "2026-12-11T00:08:13.548755+00:00", "event": "documents.attachment_dropped", "name": "Проверка ситуации (цепочки, заявка).txt", "appeal": "Описание ситуации.txt", "instructions": "Инструкции — общие правила.txt, Инструкции — Government.txt", "reason": "sent"}
+{"time": "2026-12-11T00:08:16.089139+00:00", "event": "gov.gap.incomplete", "chars": 525, "reason": "текст ответа ещё меняется — ждём, пока ИИ допечатает блоки"}
+{"time": "2026-12-11T00:08:21.112490+00:00", "event": "gov.gap.chains", "count": 3, "case": "1"}
+{"time": "2026-12-11T00:08:21.140442+00:00", "event": "gov.gap.first_step_ready", "case": "1", "node": "2.1", "shown": "Шаг 2", "steps": 2, "note": "автозаявки первого постановления нет: прокурор нажимает шаг сам"}
+{"time": "2026-12-11T00:08:33.213781+00:00", "event": "instructions.attached", "section": "government", "files": "Инструкции — общие правила.txt, Инструкции — Government.txt"}
+{"time": "2026-12-11T00:08:33.266639+00:00", "event": "pending_send.node_from_record", "kind": "clarify", "node": "2.1", "case": "1", "stage": "measure"}
+{"time": "2026-12-11T00:08:33.270628+00:00", "event": "pending_send.mode", "kind": "clarify", "mode": "clarify", "stage": "measure"}
+{"time": "2026-12-11T00:08:38.116201+00:00", "event": "documents.attachment_dropped", "name": "Уточнение 2-2.txt", "appeal": "Описание ситуации.txt", "instructions": "Инструкции — общие правила.txt, Инструкции — Government.txt", "reason": "sent"}
+{"time": "2026-12-11T00:08:45.641892+00:00", "event": "gov.clarify.applied", "node": "2.1", "round": 1, "label": "2.1-2", "questions": 5, "plan": 0, "chars": 3314, "raw_used": false}
+{"time": "2026-12-11T00:09:53.747316+00:00", "event": "gov.clarify.applied", "node": "2.1", "round": 2, "label": "2.1-3", "questions": 4, "plan": 0, "chars": 3379, "raw_used": false}
+{"time": "2026-12-11T00:09:53.747316+00:00", "event": "gov.clarify.reopened", "node": "2.1", "round": 2, "label": "2.1-3", "closed_note": "ответы отправлены — достаточно сведений (v85)"}
+{"time": "2026-12-11T00:10:47.886715+00:00", "event": "gov.plan.adapted", "added": 1, "steps": 1, "letter": "Z"}
+{"time": "2026-12-11T00:10:47.917606+00:00", "event": "gov.clarify.applied", "node": "2.1", "round": 3, "label": "2.1-4", "questions": 3, "plan": 1, "chars": 3390, "raw_used": false}
+{"time": "2026-12-11T00:10:47.917606+00:00", "event": "gov.clarify.reopened", "node": "2.1", "round": 3, "label": "2.1-4", "closed_note": "ответы отправлены — достаточно сведений (v85)"}
+{"time": "2026-12-11T00:12:22.333630+00:00", "event": "gov.clarify.reopened", "node": "2.1", "round": 2, "label": "2.1-3", "closed_note": "ответы отправлены — достаточно сведений (v85)"}
+{"time": "2026-12-11T00:15:55.633619+00:00", "event": "gov.clarify.enough", "node": "2.1", "chars": 2636, "rounds": 5, "plan": 0}
+{"time": "2026-12-11T00:15:55.638606+00:00", "event": "gov.auto_document.queued", "node": "2.1", "mode": "saved", "chars": 10642, "queue": 0}
+{"time": "2026-12-11T00:16:11.728815+00:00", "event": "gov.subject_name_dropped", "value": "сотрудника Los Santos Police Department Donald Mythic", "position": false}
+{"time": "2026-12-11T00:16:11.749732+00:00", "event": "gov.subject_name_dropped", "value": "сотрудника Los Santos Police Department Donald Mythic", "position": false}
+{"time": "2026-12-11T00:16:13.769086+00:00", "event": "gov.dossier.need", "need": "yes", "node": "2.1"}
+{"time": "2026-12-11T00:16:13.769086+00:00", "event": "gov.auto_document.done", "node": "2.1", "role": "auto_document"}
+{"time": "2026-12-11T00:16:13.769086+00:00", "event": "gov.state.synced", "node": "2.1", "work_adapt_pending": false}
+{"time": "2026-12-11T00:16:13.772109+00:00", "event": "gov.rendered", "pngs": 2, "issues": 1, "stage": "measure", "stage_index": 1}
+{"time": "2026-12-11T00:16:16.035650+00:00", "event": "gov.answer.facts_written", "keys": ["facts_video", "own_decision"]}
+{"time": "2026-12-11T00:16:16.051608+00:00", "event": "gov.answer.kept_in_chat", "chars": 6119}
+{"time": "2026-12-11T00:16:21.439131+00:00", "event": "prompt.prepared", "success": true}
+{"time": "2026-12-11T00:26:02.216998+00:00", "event": "gov.clarify.enough", "node": "3", "chars": 2202, "rounds": 4, "plan": 0}
+{"time": "2026-12-11T00:26:02.224976+00:00", "event": "gov.auto_document.queued", "node": "3", "mode": "saved", "chars": 16462, "queue": 0}
+{"time": "2026-12-11T00:26:17.747048+00:00", "event": "gov.subject_name_dropped", "value": "сотрудника Los Santos Police Department Donald Mythic", "position": false}
+{"time": "2026-12-11T00:26:19.740852+00:00", "event": "gov.dossier.need", "need": "yes", "node": "3"}
+{"time": "2026-12-11T00:26:19.740852+00:00", "event": "gov.auto_document.done", "node": "3", "role": "auto_document"}
+{"time": "2026-12-11T00:26:19.740852+00:00", "event": "gov.state.synced", "node": "3", "work_adapt_pending": false}
+{"time": "2026-12-11T00:26:19.750825+00:00", "event": "gov.rendered", "pngs": 2, "issues": 1, "stage": "close", "stage_index": 3}
+{"time": "2026-12-11T00:26:21.216052+00:00", "event": "gov.answer.facts_written", "keys": ["facts_video", "own_decision"]}
+{"time": "2026-12-11T00:26:21.231013+00:00", "event": "gov.answer.kept_in_chat", "chars": 6872}
+{"time": "2026-12-11T00:26:26.682497+00:00", "event": "prompt.prepared", "success": true}
+{"time": "2026-12-11T00:26:35.337254+00:00", "event": "gov.dossier_links.asked", "case": "1", "mode": "decree"}
+{"time": "2026-12-11T00:27:12.815954+00:00", "event": "gov.dossier_links.answered", "case": "1", "mode": "decree"}
+{"time": "2026-12-11T00:27:12.815954+00:00", "event": "exception", "where": "gov.dossier_links.find_case", "occurrence": 1, "type": "TypeError", "errno": null, "winerror": null, "frames": [{"file": "main.py", "line": 9976, "function": "_on_gov_dossier_links_answered"}]}
+{"time": "2026-12-11T00:27:15.165011+00:00", "event": "gov.dossier.queued", "mode": "saved", "chars": 21507, "case": "1", "number": "DJA-11122026MN-01", "prosecutor": "Marcus Nomad", "part": 1, "parts": 2, "window_mode": "decree", "queue": 0}
+{"time": "2026-12-11T00:28:02.031806+00:00", "event": "gov.dossier.queued", "mode": "saved", "chars": 21729, "case": "1", "number": "DJA-11122026MN-01", "prosecutor": "Marcus Nomad", "part": 2, "parts": 2, "window_mode": "decree", "queue": 0}
+{"time": "2026-12-11T00:28:48.127212+00:00", "event": "gov.dossier.per_page", "count": 5}
+{"time": "2026-12-11T00:28:48.128210+00:00", "event": "gov.dossier.links_restored", "count": 1, "links": 2}
+{"time": "2026-12-11T00:28:48.367689+00:00", "event": "gov.dossier.applied", "number": "DJA-11122026MN-01", "pages": 0, "links": 2, "notes": 1, "html": "C:\\Users\\G5KC\\Desktop\\Постановление\\Постановление прокурора\\0001\\Дело — итог по постановлению\\DJA-11122026MN-01.html", "case": "1"}
+{"time": "2026-12-11T00:28:48.422900+00:00", "event": "gov.dossier.opened", "path": "C:\\Users\\G5KC\\Desktop\\Постановление\\Постановление прокурора\\0001\\Дело — итог по постановлению\\DJA-11122026MN-01.html"}
+{"time": "2026-12-11T00:28:48.445840+00:00", "event": "gov.dossier.clarify_queued", "mode": "saved", "number": "DJA-11122026MN-01", "chars": 1394, "case": "1"}
+{"time": "2026-12-11T00:28:48.697750+00:00", "event": "gov.dossier.fresh_chat_skipped", "reason": "next_request"}
+{"time": "2026-12-11T00:29:33.989909+00:00", "event": "gov.dossier.directed_corrected", "got": "Окружной суд штата Сан-Андреас", "want": "Офис Генерального прокурора штата Сан-Андреас"}
+{"time": "2026-12-11T00:29:33.990906+00:00", "event": "gov.dossier.per_page", "count": 5}
+{"time": "2026-12-11T00:29:33.990906+00:00", "event": "gov.dossier.links_restored", "count": 1, "links": 2}
+{"time": "2026-12-11T00:29:33.995894+00:00", "event": "gov.dossier.applied", "number": "DJA-11122026MN-01", "pages": 0, "links": 2, "notes": 1, "html": "C:\\Users\\G5KC\\Desktop\\Постановление\\Постановление прокурора\\0001\\Дело — итог по постановлению\\DJA-11122026MN-01.html", "case": "1"}
+{"time": "2026-12-11T00:29:34.026323+00:00", "event": "gov.dossier.opened", "path": "C:\\Users\\G5KC\\Desktop\\Постановление\\Постановление прокурора\\0001\\Дело — итог по постановлению\\DJA-11122026MN-01.html"}
+{"time": "2026-12-11T00:29:34.041286+00:00", "event": "gov.dossier.clarify_exhausted", "case": "1", "notes": 1}
+{"time": "2026-12-11T00:30:00.095011+00:00", "event": "gov.dossier.queued", "mode": "saved", "chars": 21507, "case": "1", "number": "DJA-11122026MN-02", "prosecutor": "Marcus Nomad", "part": 1, "parts": 2, "window_mode": "decree", "queue": 0}
+{"time": "2026-12-11T00:31:31.148961+00:00", "event": "gov.dossier.per_page", "count": 5}
+{"time": "2026-12-11T00:31:31.149958+00:00", "event": "gov.dossier.links_restored", "count": 1, "links": 2}
+{"time": "2026-12-11T00:31:31.155942+00:00", "event": "gov.dossier.applied", "number": "DJA-11122026MN-02", "pages": 0, "links": 2, "notes": 1, "html": "C:\\Users\\G5KC\\Desktop\\Постановление\\Постановление прокурора\\0001\\Дело — итог по постановлению\\DJA-11122026MN-02.html", "case": "1"}
+{"time": "2026-12-11T00:31:31.186860+00:00", "event": "gov.dossier.opened", "path": "C:\\Users\\G5KC\\Desktop\\Постановление\\Постановление прокурора\\0001\\Дело — итог по постановлению\\DJA-11122026MN-02.html"}
+{"time": "2026-12-11T00:31:31.202817+00:00", "event": "gov.dossier.clarify_exhausted", "case": "1", "notes": 1}
