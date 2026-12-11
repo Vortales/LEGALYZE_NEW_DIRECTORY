@@ -1,0 +1,10 @@
+<h2>VI. МАТЕРИАЛЫ ДЕЛА</h2>
+<ul class="materials">
+<li><a href="https://docossum.com/document/GE7EU6RVpolg0ijyJ5CpMW6VlCICZKWY" target="_blank" rel="noopener">О возбуждении уголовного дела</a><sup class="note">[1]</sup></li>
+<li class="sub">О возбуждении уголовного дела – 1 страница</li>
+<li class="sub">О возбуждении уголовного дела – 2 страница</li>
+<li class="sub">О возбуждении уголовного дела – 3 страница</li>
+<li class="sub">О возбуждении уголовного дела – 4 страница</li>
+<li>Фотофиксация удостоверения и опознавательного знака сотрудника: imgur.com</li>
+<li><a href="https://www.youtube.com/watch?v=uj1bwBE5zNw" target="_blank" rel="noopener">Видеозапись нагрудной камеры (бодикамеры) с фиксацией нарушения</a><sup class="note">[2]</sup></li>
+</ul>
