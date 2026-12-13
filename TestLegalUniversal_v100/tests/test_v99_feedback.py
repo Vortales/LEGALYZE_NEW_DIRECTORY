@@ -211,10 +211,10 @@ def test_v100_government_instructions_are_split_by_mode():
     decree = (folder / "Инструкции — Government Постановление по ситуации.txt").read_text(
         encoding="utf-8").casefold()
     assert "единственный источник актуального права" in common
-    assert "обращение сотрудника" in review
-    assert "ситуации прокурором" in decree
-    assert "ситуации прокурором" not in review
-    assert "обращение сотрудника" not in decree
+    assert "обращение заявителя" in review
+    assert "описание ситуации самим прокурором" in decree
+    assert "самостоятельно описанной прокурором" not in review
+    assert "обращения, поступившего от заявителя" not in decree
     assert "законодательство" not in common.split("инструкции не толкуют закон", 1)[-1]
 
 
