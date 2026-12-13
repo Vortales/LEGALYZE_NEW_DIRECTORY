@@ -7498,6 +7498,26 @@ class MainWindow(QMainWindow):
         except Exception:
             diag.exception("upload.reload_for_retry")
 
+    def _stop_upload_monitor_before_send(self) -> bool:
+        """Stop attachment polling before Send consumes the current chips.
+
+        The chat clears its attachment cards as soon as a request is sent. A
+        still-running uploader would mistake that expected transition for a
+        user deletion, try to reattach the base set, then time out while the
+        clarification window is open.
+        """
+        thread = getattr(self, "upload_thread", None)
+        if not thread or not thread.isRunning():
+            return True
+        try:
+            thread.stop()
+            stopped = bool(thread.wait(1200))
+        except Exception:
+            diag.exception("pending_send.stop_upload_monitor")
+            stopped = False
+        diag.event("pending_send.upload_monitor_stopped", stopped=stopped)
+        return stopped
+
     def _try_send_pending(self):
         """Подтвердить полный комплект и отправить только сами вложения."""
         record = getattr(self, "_pending_send_record_data", {}) or {}
@@ -7577,6 +7597,10 @@ class MainWindow(QMainWindow):
                                           reason="attachment_unconfirmed")
             return
 
+        if not self._stop_upload_monitor_before_send():
+            self._set_status("Файлы готовы — завершаю проверку перед отправкой…",
+                             THEME["accent"])
+            return
         self._pending_send_wait_reason = ""
         diag.event("pending_send.attachments_ready", present=present,
                    required=len(required), text_inserted=False,
@@ -7618,6 +7642,11 @@ class MainWindow(QMainWindow):
         self._pending_send_expected = False
         record = getattr(self, "_pending_send_record_data", {}) or {}
         if ok:
+            # The current chat has consumed its attachment set. Release its
+            # one-shot claims so the next request can attach a fresh set.
+            released = self._attachment_attempt_ledger.reset()
+            diag.event("upload.ledger_rearmed", released=released,
+                       reason="request-sent-new-attachment-cycle")
             self._pending_send_finish(psend.STATE_SENT, record)
             # v45: «intake» — ответ ждём на проверку обращения,
             # «document» — на постановление. Режим уже выставлен записью

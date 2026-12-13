@@ -105,6 +105,19 @@ def test_previously_seen_missing_attachment_has_a_per_path_retry_latch():
     assert "self._rearm_confirmed_missing(state, names, chips)" in upload
 
 
+def test_successful_pending_send_stops_upload_monitor_and_rearms_next_cycle():
+    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    stop = _method_body(main, "_stop_upload_monitor_before_send")
+    assert "thread.stop()" in stop
+    assert "thread.wait(1200)" in stop
+    pending = _method_body(main, "_try_send_pending")
+    assert "self._stop_upload_monitor_before_send()" in pending
+    assert pending.index("self._stop_upload_monitor_before_send()") < pending.index("JS_STOP_AND_SEND")
+    done = _method_body(main, "_on_pending_send_done")
+    assert 'reason="request-sent-new-attachment-cycle"' in done
+    assert "self._attachment_attempt_ledger.reset()" in done
+
+
 def test_explicit_cleanup_still_releases_only_its_intended_upload_claims():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     refresh = _method_body(main, "_reload_prompt")
