@@ -4886,6 +4886,10 @@ class MainWindow(QMainWindow):
         self._pending_send_busy = False
         self._pending_send_record_data = {}
         self._doc_pre_send_answer_hash = ""
+        # A clicked-but-unconfirmed Document request is watched for a new AI
+        # reply; it is neither retried automatically nor offered for resend
+        # while that reply wait is active.
+        self._document_send_waiting_for_reply = False
         self._doc_sent_path = None
         self._document_doc = None
         self._document_pngs = []
@@ -7228,12 +7232,13 @@ class MainWindow(QMainWindow):
 
     @pyqtSlot()
     def _on_resend_pending_request(self) -> None:
-        """«Повторить отправку»: та же заявка уходит ещё раз (v65).
-
-        Решение пользователя: если после перезагрузки страницы ИИ не ответил,
-        заявка остаётся в записи отложенной отправки, а прокурор повторяет её
-        одной кнопкой — заново собирать документ и заполнять поля не нужно.
-        """
+        """«Повторить отправку»: та же заявка уходит ещё раз (v65)."""
+        if getattr(self, "_document_send_waiting_for_reply", False):
+            self._set_status("Проверяю ответ после уже вызванной кнопки Send. "
+                             "Повторная отправка пока заблокирована, чтобы не "
+                             "создать дубль.", "#f59e0b")
+            diag.event("pending_send.resend_blocked_reply_wait")
+            return
         record = self._pending_send_record(allow_stale=True)
         if not psend.can_resend(record):
             self._set_status("Сохранённой заявки нет — нажмите кнопку этапа "
@@ -7253,6 +7258,7 @@ class MainWindow(QMainWindow):
         До этого момента запись живёт на диске: по ней форма показывает
         «Повторить отправку», если ответ так и не пришёл.
         """
+        self._document_send_waiting_for_reply = False
         # v92 (п.2 «Обратная связь.docx» выгрузки «Постановление_92.7z»:
         # «Дважды не распознал вопросы из «Уточнение» и заставил дважды нажать
         # «Повторить….»»): причина отказа, записанная ПОКА ответ ещё
@@ -7301,6 +7307,7 @@ class MainWindow(QMainWindow):
         self._pending_send_record_data = {}
         diag.event("pending_send.answered", kind=record.get("kind"),
                    node=saved_node)
+        self._refresh_gov_resend_button()
 
     def _refresh_gov_resend_button(self) -> None:
         """«Повторить отправку» в открытой форме: видна, пока заявка жива (v65).
@@ -7313,8 +7320,11 @@ class MainWindow(QMainWindow):
             return
         try:
             record = psend.load(self._documents_root()) or {}
-            dialog.set_resend_available(psend.can_resend(record),
-                                        psend.describe(record))
+            can_resend = (psend.can_resend(record)
+                          and not getattr(self,
+                                          "_document_send_waiting_for_reply",
+                                          False))
+            dialog.set_resend_available(can_resend, psend.describe(record))
             # v85 (п.2): причина отказа — в ту же форму, к кнопке повтора.
             reason = str(getattr(self, "_gov_answer_reason", "") or "")
             setter = getattr(dialog, "set_answer_reason", None)
@@ -8253,17 +8263,21 @@ class MainWindow(QMainWindow):
         except Exception:
             outcome = {}
         if outcome.get("clicked"):
-            # Click was issued but the page did not confirm a send transition.
-            # Do not automatically click again: that could duplicate a request
-            # whose response is merely delayed. Keep the record retryable, but
-            # never label it sent or ask for a manual chat click.
+            # The click was issued, but baseline/user-turn confirmation was
+            # unavailable. Do not retry or re-attach. Keep the draft failed
+            # (not sent) while watching for a new reply from this attempt.
+            self._document_send_waiting_for_reply = True
+            self._doc_pre_send_answer_hash = str(
+                outcome.get("baseline_answer_hash") or "")
             diag.event("pending_send.send_transition_unconfirmed", kind=str(kind or ""),
-                       result=str(outcome)[:180])
+                       result=str(outcome)[:180], waiting_for_reply=True)
             self._pending_send_finish(psend.STATE_FAILED, record,
                                       reason="send_unconfirmed")
-            self._set_status("Кнопка была вызвана, но чат не подтвердил "
-                             "отправку. Заявка сохранена и не помечена "
-                             "отправленной.", "#f59e0b")
+            self._set_status("Кнопка была вызвана, но отправка пока не "
+                             "подтверждена. Проверяю, появится ли ответ; "
+                             "повторно не отправляйте, пока идёт проверка.",
+                             "#f59e0b")
+            self._watch_document_answer()
             return
         # The active button disappeared between readiness check and click.
         # Reopen the chat automatically and retry the same queued request.
@@ -8714,15 +8728,20 @@ class MainWindow(QMainWindow):
             except Exception:
                 outcome = {}
             if outcome.get("clicked"):
-                # Latch this request key against a later attachment-confirmed
-                # signal: an ambiguous click is not an automatic retry.
+                # Latch this request against later upload signals. Do not retry
+                # the kit; wait for a new AI response as post-click evidence.
                 self._request_sent_key = key
+                self._document_send_waiting_for_reply = True
+                self._doc_pre_send_answer_hash = str(
+                    outcome.get("baseline_answer_hash") or "")
                 diag.event("documents.send_transition_unconfirmed",
-                           name=Path(path).name, result=str(outcome)[:180])
+                           name=Path(path).name, result=str(outcome)[:180],
+                           waiting_for_reply=True)
                 self._set_status(
-                    "Кнопка была вызвана, но чат не подтвердил отправку. "
-                    "Заявка и вложения сохранены; запрос не помечен отправленным.",
-                    "#f59e0b")
+                    "Кнопка была вызвана, но отправка пока не подтверждена. "
+                    "Проверяю, появится ли ответ; повторная отправка "
+                    "заблокирована до результата проверки.", "#f59e0b")
+                self._watch_document_answer()
                 return
             attempts = int(getattr(self, "_direct_send_attempts", 0) or 0) + 1
             self._direct_send_attempts = attempts
@@ -8821,8 +8840,6 @@ class MainWindow(QMainWindow):
         срабатывает до разбора). Длину чата запоминаем только для журнала.
         """
         page = getattr(self.worker, "page", None) if self.worker else None
-        if page is None:
-            return
         now = time.monotonic()
         hard = getattr(self, "_doc_watch_hard", None)
         if hard is None:
@@ -8831,6 +8848,15 @@ class MainWindow(QMainWindow):
             self._doc_watch_timer.stop()
             mode = str(getattr(self, "_doc_request_mode", "") or "")
             diag.event("documents.watch_timeout", mode=mode)
+            if getattr(self, "_document_send_waiting_for_reply", False):
+                self._document_send_waiting_for_reply = False
+                diag.event("documents.send.reply_wait_unconfirmed", mode=mode)
+                self._set_status(
+                    "После вызова Send новый ответ ИИ не появился. Отправка "
+                    "остаётся неподтверждённой; заявка не помечена отправленной "
+                    "и автоматически повторно не отправлялась.", "#f59e0b")
+                self._refresh_gov_resend_button()
+                return
             # v71 (решение пользователя `wait_like_intake`): служебная заявка
             # без ответа — это «Ответ не пришёл», а не «достаточно сведений».
             # Статус говорит правду и зовёт повторить заявку; окно «Уточнение»
@@ -8855,6 +8881,10 @@ class MainWindow(QMainWindow):
             # уходит — иначе части дела и дубли в очереди плодились бы сами.
             self._report_answer_not_recognized(mode)
             self._refresh_gov_resend_button()
+            return
+        # Even if the browser/page disappears, the ambiguous-send wait must
+        # expire so it cannot leave the manual retry locked indefinitely.
+        if page is None:
             return
         if now > getattr(self, "_doc_watch_deadline", 0) and \
                 not getattr(self, "_doc_watch_hinted", False):
@@ -8918,6 +8948,48 @@ class MainWindow(QMainWindow):
             diag.exception("documents.root")
             return Path(__file__).resolve().parent / "postanovleniya"
 
+    def _confirm_ambiguous_send_from_reply(self, text: str) -> bool:
+        """A distinct post-click AI response confirms an ambiguous Send once."""
+        if not getattr(self, "_document_send_waiting_for_reply", False):
+            return False
+        text = str(text or "")
+        if not text.strip():
+            return False
+        baseline_hash = str(getattr(self, "_doc_pre_send_answer_hash", "") or "")
+        current_hash = hashlib.sha256(
+            text.encode("utf-8", errors="replace")).hexdigest()
+        if baseline_hash and current_hash == baseline_hash:
+            return False
+
+        self._document_send_waiting_for_reply = False
+        record = {}
+        try:
+            record = psend.load(self._documents_root()) or {}
+        except Exception:
+            diag.exception("documents.send.reply_confirmation_load")
+        source_path = str(record.get("source_path") or "")
+        document_path = str(getattr(self, "document_path", "") or "")
+        same_request = bool(source_path and document_path and
+                            source_path.casefold() == document_path.casefold())
+        if (same_request and
+                record.get("state") == psend.STATE_FAILED):
+            psend.mark_sent(self._documents_root(), record)
+            diag.event("pending_send.confirmed_by_reply",
+                       kind=str(record.get("kind") or ""),
+                       case=str(record.get("case_number") or ""))
+
+        self._doc_sent_path = document_path or self._doc_sent_path
+        released = self._attachment_attempt_ledger.reset()
+        diag.event("upload.ledger_rearmed", released=released,
+                   reason="ambiguous-send-confirmed-by-reply")
+        self._drop_document_attachment("reply_confirmed_after_ambiguous_click")
+        self._set_status("Появился новый ответ ИИ — отправка подтверждена, "
+                         "передаю ответ на разбор…", THEME["accent"])
+        self._refresh_gov_resend_button()
+        diag.event("documents.send.reply_confirmed",
+                   baseline_hash_available=bool(baseline_hash), chars=len(text))
+        return True
+
     @pyqtSlot(str)
     def _apply_document_answer(self, text):
         """Ответ ИИ получен. Для Прокурора — свой разбор и своя проверка (v36)."""
@@ -8938,6 +9010,9 @@ class MainWindow(QMainWindow):
         if request_any and pdoc.is_own_request(text, request_any):
             diag.event("documents.skip_own_request", chars=len(text))
             return
+        # The answer differs from the pre-click answer snapshot, so it is
+        # evidence that the ambiguous click produced a real chat response.
+        self._confirm_ambiguous_send_from_reply(text)
         # v44: режим ожидания решает, что разбирать. После «Сформировать»
         # ответ на проверку обращения не принимается за постановление (и
         # наоборот): раньше проверка обращения перехватывала ответ и

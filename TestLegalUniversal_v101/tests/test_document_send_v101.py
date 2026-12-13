@@ -104,8 +104,42 @@ def test_missing_turn_probe_does_not_block_send_click_or_trigger_reupload():
             "return", 1)[0]
         assert "_reload_for_upload_retry" not in clicked_branch
         assert "_schedule_direct_send_retry" not in clicked_branch
+        assert "_document_send_waiting_for_reply = True" in clicked_branch
+        assert "_doc_pre_send_answer_hash" in clicked_branch
+        assert "_watch_document_answer()" in clicked_branch
+        assert "STATE_SENT" not in clicked_branch
     assert 'self._request_sent_key = key' in direct.split(
         'if outcome.get("clicked"):', 1)[1].split("return", 1)[0]
+
+
+def test_ambiguous_send_reply_wait_confirms_only_a_distinct_answer():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    confirm = source.split("def _confirm_ambiguous_send_from_reply", 1)[1].split(
+        "def _apply_document_answer", 1)[0]
+    assert "_document_send_waiting_for_reply" in confirm
+    assert "current_hash == baseline_hash" in confirm
+    assert "psend.mark_sent" in confirm
+    assert '"documents.send.reply_confirmed"' in confirm
+    assert "_drop_document_attachment(\"reply_confirmed_after_ambiguous_click\")" in confirm
+
+    apply = source.split("def _apply_document_answer", 1)[1].split(
+        "def _documents_root", 1)[0]
+    assert apply.index("pdoc.is_own_request") < apply.index(
+        "_confirm_ambiguous_send_from_reply(text)")
+    assert "_confirm_ambiguous_send_from_reply(text)" in apply
+
+    timeout = source.split("def _poll_document_answer", 1)[1].split(
+        "def _documents_root", 1)[0]
+    assert '"documents.send.reply_wait_unconfirmed"' in timeout
+    assert "_document_send_waiting_for_reply = False" in timeout
+    assert "_reload_for_upload_retry" not in timeout
+    assert timeout.index('if now > hard:') < timeout.index('if page is None:')
+    assert "_refresh_gov_resend_button()" in timeout
+
+    resend = source.split("def _on_resend_pending_request", 1)[1].split(
+        "def _pending_answer_received", 1)[0]
+    assert "_document_send_waiting_for_reply" in resend
+    assert "pending_send.resend_blocked_reply_wait" in resend
 
 
 def test_all_shared_document_send_paths_use_conversation_confirmation():
