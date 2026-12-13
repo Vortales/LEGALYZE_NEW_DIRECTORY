@@ -45,7 +45,8 @@ from pathlib import Path
 from PyQt6.QtCore import QEvent, Qt, QTimer, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor, QPixmap, QTextOption
 from PyQt6.QtWidgets import (
-    QAbstractScrollArea, QApplication, QButtonGroup, QCheckBox, QComboBox,
+    QAbstractItemView, QAbstractScrollArea, QApplication, QButtonGroup,
+    QCheckBox, QComboBox,
     QDialog, QFileDialog,
     QFormLayout, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
     QListWidget, QListWidgetItem, QMessageBox,
@@ -600,6 +601,9 @@ class PostanovlenieProkuroraDialog(QDialog):
         self.appeal_txt_path = ""
         self.png_paths: list = []
         self._drag_pos = None
+        # Current user-selected chain row is separate from the workflow's
+        # next-unfinished node; rebuilding a completed step must not move it.
+        self._selected_plan_kind = ""
         #: v67 (п.2): обновление формы откладывается, пока открыт выпадающий
         #: список или пользователь печатает; таймер применяет его позже.
         self._sync_pending = False
@@ -1143,18 +1147,18 @@ class PostanovlenieProkuroraDialog(QDialog):
         shown = steps.caption_by_case(self.case, kind) or steps.SITUATION_WORD
         self._send_node_document(kind, request_name=f"Заявка ({shown}).txt")
 
-    # ------------------------------------------- v62: «Сформировать» для узла
+    # ------------------------------------------- v62: пересборка выбранного узла
 
     def _save_node_document(self, kind) -> None:
-        """«Сформировать»: ручной повтор заявки на документ узла (v64, v67).
+        """«Пересобрать»: повторная заявка на документ выбранного узла.
 
         v67 (п.3, решение `one_call`): это ТОТ ЖЕ единственный запрос, что и
         кнопка «Этап N» (`_send_node_document`), — отличаются только имя файла
         заявки и подпись в форме. Кнопка нужна, чтобы повторить сбор, не
         проходя этап заново (критерий 4 приёмки: явный ручной повтор).
         """
-        self._send_node_document(kind, request_name="Заявка (Сформировать).txt",
-                                 title_prefix="Сформировать")
+        self._send_node_document(kind, request_name="Заявка (Пересобрать).txt",
+                                 title_prefix="Пересобрать")
 
     def _send_node_document(self, kind, request_name: str,
                             title_prefix: str = "") -> None:
@@ -1185,7 +1189,7 @@ class PostanovlenieProkuroraDialog(QDialog):
             return
         state = ogp_stages.node_state(self.case, kind)
         if not state.get("can_run"):
-            QMessageBox.information(self, "Сформировать", state.get("hint", "")
+            QMessageBox.information(self, "Пересобрать", state.get("hint", "")
                                     or "Этот этап ещё нельзя выносить.")
             return
         if kind.startswith("2."):
@@ -1318,12 +1322,13 @@ class PostanovlenieProkuroraDialog(QDialog):
         self.case_closed.emit(str(self.case.number))
 
     def _save_current_step(self) -> None:
-        # Resolve from the actual selected plan row, not only the persisted
-        # `work_step` integer. The visible flat-chain row carries its canonical
-        # node (`2.N`) in UserRole; its UI step number and plan index differ.
+        # Rebuild exactly the selected row. Do not follow `next_work_step()`:
+        # it advances automatically after a successful answer, while the user
+        # may still be correcting the previously selected document.
         item = self.plan_list.currentItem() if hasattr(self, "plan_list") else None
-        selected_kind = str(item.data(Qt.ItemDataRole.UserRole) or "") \
-            if item is not None else ""
+        selected_kind = self._selected_plan_kind or (
+            str(item.data(Qt.ItemDataRole.UserRole) or "")
+            if item is not None else "")
         fallback = int(self.case.work_step or self.case.next_work_step() or 0)
         kind = ogp_stages.selected_document_node(selected_kind, fallback)
         if kind:
@@ -1546,6 +1551,10 @@ class PostanovlenieProkuroraDialog(QDialog):
         layout.addWidget(self.chain_why)
 
         self.plan_list = QListWidget()
+        self.plan_list.setSelectionMode(
+            QAbstractItemView.SelectionMode.SingleSelection)
+        self.plan_list.setSelectionBehavior(
+            QAbstractItemView.SelectionBehavior.SelectRows)
         self.plan_list.setMinimumHeight(150)
         # v80, пункт 5 обратной связи: строка подэтапа длинная («2.1 Об
         # истребовании информации · PNG сформирован · уточнение: 1 раунд — …»),
@@ -1643,11 +1652,11 @@ class PostanovlenieProkuroraDialog(QDialog):
                                              "Caption")
         self.step_save_caption.setWordWrap(True)
         step_save.addWidget(self.step_save_caption)
-        self.step_save = QPushButton("Сформировать")
+        self.step_save = QPushButton("Пересобрать")
         self.step_save.setToolTip(
-            "Отправить ИИ заявку на документ выбранного шага общей цепочки: "
-            "в чат уходит .txt с полем «Что стало известно» и контекстом "
-            "пройденных шагов; по ответу печатается .png.")
+            "Повторно отправить ИИ заявку на документ выбранного шага. "
+            "Новая версия заменит действующие файлы этого шага, а прежний "
+            "комплект останется в архиве версий.")
         self.step_save.clicked.connect(
             lambda _c=False: self._save_current_step())
         step_save.addWidget(self.step_save)
@@ -1977,20 +1986,33 @@ class PostanovlenieProkuroraDialog(QDialog):
         self.plan_list.blockSignals(False)
         if hasattr(self, "step_hint"):
             self.step_hint.setText(self._step_hint_text())
-        self._select_active_plan_row()
+        available = [str(item.data(Qt.ItemDataRole.UserRole) or "")
+                     for row in range(self.plan_list.count())
+                     if (item := self.plan_list.item(row)) is not None]
+        preferred = ogp_stages.preferred_plan_selection(
+            self._selected_plan_kind, available, self._active_node_kind())
+        if not self._select_plan_kind(preferred):
+            self._select_active_plan_row()
 
-    def _select_active_plan_row(self) -> None:
-        """Выделяет строку активного шага (по служебному узлу)."""
-        if not hasattr(self, "plan_list"):
-            return
-        kind = self._active_node_kind()
+    def _select_plan_kind(self, kind: str) -> bool:
+        """Выделить строку плана по каноническому узлу (`2.N`)."""
+        if not hasattr(self, "plan_list") or not kind:
+            return False
         for row in range(self.plan_list.count()):
             item = self.plan_list.item(row)
             if str(item.data(Qt.ItemDataRole.UserRole) or "") == str(kind):
                 self.plan_list.blockSignals(True)
                 self.plan_list.setCurrentItem(item)
                 self.plan_list.blockSignals(False)
-                return
+                self._selected_plan_kind = str(kind)
+                return True
+        return False
+
+    def _select_active_plan_row(self) -> None:
+        """Выделяет строку активного шага, пока пользователь не выбрал другую."""
+        if not hasattr(self, "plan_list"):
+            return
+        self._select_plan_kind(self._active_node_kind())
 
     # --------------------------------------------------- v82: подписи режима
     def _case_ref(self, number=None) -> str:
@@ -2139,20 +2161,22 @@ class PostanovlenieProkuroraDialog(QDialog):
             ogp_stages.node_state(case, "1"),
             ogp_stages.save_caption_for(case, "1"))
         number = int(case.work_step or case.next_work_step() or 0)
-        node = case.work_node(f"2.{number}") if number else {}
+        selected_kind = str(getattr(self, "_selected_plan_kind", "") or "")
+        if not selected_kind.startswith("2."):
+            selected_kind = f"2.{number}" if number else ""
+        node = case.work_node(selected_kind) if selected_kind else {}
         self._set_save_state(
             getattr(self, "step_save", None),
             getattr(self, "step_png", None),
-            ogp_stages.node_state(case, f"2.{number}" if number else ""),
-            ogp_stages.save_caption_for(case,
-                                        f"2.{number}" if number else "2.1"))
+            ogp_stages.node_state(case, selected_kind),
+            ogp_stages.save_caption_for(case, selected_kind or "2.1"))
         self._set_save_state(
             getattr(self, "stage3_save", None),
             getattr(self, "stage3_png", None),
             ogp_stages.node_state(case, "3"),
             ogp_stages.save_caption_for(case, "3"))
-        if hasattr(self, "step_save_caption") and number:
-            self.step_save_caption.setText(self._node_caption(f"2.{number}"))
+        if hasattr(self, "step_save_caption") and selected_kind:
+            self.step_save_caption.setText(self._node_caption(selected_kind))
         if hasattr(self, "order_btn"):
             self.order_btn.setEnabled(bool(case.work_chains or case.work_plan))
         # v83 (пункт 5 «Дополнение.txt», решение пользователя
@@ -2201,13 +2225,18 @@ class PostanovlenieProkuroraDialog(QDialog):
                 self.plan_list.blockSignals(True)
                 self.plan_list.setCurrentItem(item)
                 self.plan_list.blockSignals(False)
+                self._selected_plan_kind = str(
+                    item.data(Qt.ItemDataRole.UserRole) or "")
                 return
 
     def _on_plan_selected(self) -> None:
-        """Выбран шаг цепочки: он становится активным шагом окна (v88)."""
+        """Клик по строке фиксирует свободный выбор прокурора."""
         item = self.plan_list.currentItem()
         if item is None:
             return
+        selected_kind = str(item.data(Qt.ItemDataRole.UserRole) or "")
+        if selected_kind.startswith("2."):
+            self._selected_plan_kind = selected_kind
         # v88 (`flat_chain`): служебные строки (узел «1», завершение обращения,
         # «Дело») шага цепочки не имеют — активный шаг по ним не меняется.
         number = int(item.data(Qt.ItemDataRole.UserRole + 2) or 0)
@@ -2226,6 +2255,7 @@ class PostanovlenieProkuroraDialog(QDialog):
         if not letter:
             return
         if self.case.use_chain(str(letter)):
+            self._selected_plan_kind = ""
             self.cases.save(self.case)
             self._refresh_case_view()
             self._sync_right_window()
@@ -5341,6 +5371,9 @@ class PostanovlenieProkuroraDialog(QDialog):
             latest = self.cases.load(str(self.case.number or ""))
         if latest is None:
             return
+        if str(getattr(latest, "number", "") or "") != \
+                str(getattr(self.case, "number", "") or ""):
+            self._selected_plan_kind = ""
         self.case = self._use_case(latest)
         # v69: дело перечитано после ответа ИИ (`main._apply_gov_clarify` зовёт
         # этот метод и затем `show_clarify`) — ожидание ответа уточнения снято.

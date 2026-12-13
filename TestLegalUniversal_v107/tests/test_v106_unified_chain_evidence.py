@@ -215,3 +215,52 @@ def test_v107_shared_government_instruction_has_penalty_based_conviction_rule():
     for mode in ("review", "decree"):
         attached_names = {path.name for path in instructions.paths_for_mode(mode)}
         assert "gov_common.txt" in attached_names
+
+
+def test_v107_plan_selection_survives_active_step_advance():
+    available = ["1", "2.1", "2.2", "2.3", "dossier"]
+    assert ogp_stages.preferred_plan_selection("2.3", available, "2.2") == "2.3"
+    assert ogp_stages.preferred_plan_selection("2.3", ["1", "2.1"], "2.1") == "2.1"
+
+
+def test_v107_rebuild_button_targets_selected_node_and_archives_its_request():
+    from pathlib import Path
+
+    ui = Path("postanovlenie_prokuror_ui.py").read_text(encoding="utf-8")
+    layout = Path("doc_layout.py").read_text(encoding="utf-8")
+    assert 'self.step_save = QPushButton("Пересобрать")' in ui
+    assert 'request_name="Заявка (Пересобрать).txt"' in ui
+    assert 'title_prefix="Пересобрать"' in ui
+    assert '"Заявка (Пересобрать).txt"' in layout
+    assert "preferred_plan_selection(" in ui
+    assert "self._selected_plan_kind" in ui
+
+
+def test_v107_rebuild_snapshots_old_output_then_replaces_live_files(tmp_path):
+    import doc_layout
+
+    stage = tmp_path / "Шаг 4 — запрос ордера"
+    stage.mkdir()
+    old_files = {
+        "0001-3 — стр. 1.png": b"old png",
+        "ИИ-документ.txt": b"old ruling",
+        "ИИ-ответ.txt": b"old answer",
+        "ИИ-поля.json": b"old fields",
+        "Заявка (Пересобрать).txt": b"rebuild request",
+        "Заявка-поля.json": b"old request fields",
+        "Проверка.txt": b"old notes",
+    }
+    for name, content in old_files.items():
+        (stage / name).write_bytes(content)
+
+    archived = doc_layout.snapshot_current(stage)
+    assert archived is not None
+    assert {path.name for path in archived.iterdir()} == set(old_files)
+    assert {path.name for path in stage.iterdir()} == {"Архив"}
+
+    for name in old_files:
+        (stage / name).write_bytes(b"new generated content")
+    assert all((archived / name).read_bytes() == content
+               for name, content in old_files.items())
+    assert all((stage / name).read_bytes() == b"new generated content"
+               for name in old_files)

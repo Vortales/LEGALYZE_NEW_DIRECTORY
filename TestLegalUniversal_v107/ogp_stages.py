@@ -815,6 +815,21 @@ def save_ready(stage) -> bool:
 #  Узел цепочки: индексы вида «1», «2.1», «3»
 # --------------------------------------------------------------------------- #
 
+def preferred_plan_selection(selected_kind, available_kinds, active_kind) -> str:
+    """Keep a valid user-selected plan row across a view refresh.
+
+    The active workflow node may advance after a document is rebuilt. That
+    must not steal the visible selection from the row the prosecutor chose.
+    If a chain change removed the row, select the new active node instead.
+    """
+    selected = str(selected_kind or "").strip()
+    available = {str(kind or "").strip() for kind in (available_kinds or [])}
+    if selected and selected in available:
+        return selected
+    active = str(active_kind or "").strip()
+    return active if active in available else ""
+
+
 def selected_document_node(selected_kind, fallback_step=0) -> str:
     """Return the selected plan row's node, falling back to the active step.
 
