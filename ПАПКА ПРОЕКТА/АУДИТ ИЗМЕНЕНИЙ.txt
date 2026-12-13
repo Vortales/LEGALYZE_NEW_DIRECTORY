@@ -273,3 +273,21 @@ V99 — АРХИВ `20261213-132723-2000-eb7b56.7z`, АУДИТ ФОРМЫ И И
 - Новые проверки `tests/test_v103_iad_restore.py`: 5 passed; фактический рендер проверяет ресурсы LSCSD, LSPD, FIB и сохранение Government assets, а также чистку артефактов. Дополнительно: `test_postanovlenie.py -k 'not V42PromptTests'` — 323 passed, 4 deselected; `test_v87_feedback.py -k 'not ReleaseMarksTests and not PromptReleaseTests and not RoundGateTests and not NavigationTests'` — 48 passed, 5 skipped, 18 deselected, 2 subtests passed.
 - Полный совмещённый запуск `test_postanovlenie.py` и `test_v87_feedback.py` дал 377 passed, 9 skipped, 12 failed: 4 ошибки связаны с отсутствующим `Для новой версии/Текущий промт/promt 1.30.txt`; остальные — исторические Release/Prompt/navigation assertions и несовпадения старых оконных проверок с текущим исходником. Эти тесты не изменялись для обхода.
 - Рендеры из тестового архива сформированы для LSCSD-IAD-1, LSPD-IAD-1 и FIB-ID-1: выбраны соответственно `gerb_lscsd.png`/`stamp_lscsd.png`, `gerb_lspd.png`/`stamp_lspd.png`, `gerb_id.png`/`stamp_id.png`; проверен порядок «ПОСТАНОВИЛ» → «Обстоятельства» и отсутствие UI-шумов/пунктов-подписей. Визуально сравнен PNG LSCSD с образцом v57. Windows/Chrome runtime-проверка не выполнялась.
+
+РЕКВИЗИТЫ LSCSD IAD ИСТОЧНИК ИЗ ШАБЛОНА — v104
+
+ПРИЧИНА И ПРИМЕР
+- В `PostanovlenieDialog._fill_defaults()` реквизиты «Ведомство» и «Подразделение» присваивались из `document_defaults()` активного `Шаблон.txt`, если фракция считалась совпадающей. Для LSCSD распознавание любой не-LSPD фракции могло считать шаблон совпавшим; из `Fraction=FIB` и `Department=IB` получалась шапка `FIB / IB` даже у постановления `LSCSD-IAD-1`.
+- Второй источник перезаписи был в разборе: ответ ИИ менял поля шапки, а `restore_user_rekvizites()` согласно прежнему `fib_guard` восстанавливал только пользовательский non-default, но оставлял AI-значения поверх стандартных полей профиля.
+- Было: № `LSCSD-IAD-1`, поля из шаблона/ответа `FIB / IB`. Должно быть: `LOS SANTOS COUNTY SHERIFF'S DEPARTMENT / INTERNAL AFFAIRS DIVISION`; если пользователь вписывает свой текст — сохранить именно его; если поле пустое — вернуть значение профиля.
+
+ИЗМЕНЕНИЯ v104
+- Создана отдельная `TestLegalUniversal_v104/` на основе v103; v103 не переписывалась. `_fill_defaults()` теперь берёт заголовок из профиля; шаблон по-прежнему определяет профиль окна и данные подписанта.
+- В `postanovlenie_data.py` добавлен `department_header_value()`: пустое значение разрешается в default выбранного профиля, непустой текст сохраняется буквально. `_collect()` и `set_document()` возвращают пустое поле к default; `parse_ai_answer(..., base=...)` сохраняет реквизиты заявки вместо того, чтобы принять шапку из ответа ИИ. `restore_user_rekvizites()` теперь восстанавливает и standard, и custom request values. Это намеренно пересматривает прежнее исключение v83 `fib_guard` по явному уточнению пользователя.
+- Проверка старого ответа по номеру/ведомству не менялась и по-прежнему выполняется до фактического разбора/рендера. Заказанные IAD/ID assets, v57-порядок, фильтрация шума и Government сохраняются из v103.
+- Связанные `data/instructions/iad_common.txt`, `iad_sheriff.txt`, `iad_lspd.txt`, `id_fib.txt` уже содержат правило «заполненные реквизиты — дословно; пустые — профильные». Поэтому промпты, инструкции и маршруты вложений не менялись.
+
+ПРОВЕРКИ И ГРАНИЦЫ
+- `tests/test_v104_department_headers.py` — 7 passed; `tests/test_v103_iad_restore.py` — 5 passed; `tests/test_v83_feedback.py -k RekvizityHybridTests` — 8 passed; `tests/test_postanovlenie.py -k 'not V42PromptTests'` — 323 passed, 4 deselected; выбранный v87 набор — 48 passed, 5 skipped, 18 deselected, 2 subtests passed. Отправка — 10 passed; микрофон — 14 passed, 5 skipped; compileall — успешен.
+- Широкий пробный запуск v83 дал 104 passed, 2 skipped и 13 ошибок из-за отсутствующих release artefacts (АНАЛИЗ_IB.md, ЛОГИКА_НАДЗОРНОГО_РЕЖИМА.md, promt 1.48.txt и каталог Запрос); целевые проверки реквизитов прошли отдельно. Linux GUI/Windows runtime не проверялись; импорт Qt ограничен отсутствующей `libxkbcommon.so.0`.
+- Из реального архивного ответа LSCSD-IAD-1 построен `/tmp/v104_LSCSD-IAD-1.png`: шапка `LSCSD / INTERNAL AFFAIRS DIVISION`, активы LSCSD, резолюция перед обстоятельствами. В source ZIP входной пользовательский 7z не включён.
