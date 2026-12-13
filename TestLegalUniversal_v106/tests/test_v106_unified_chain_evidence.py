@@ -1,5 +1,8 @@
 """Regression tests for v106 Government unified chains and dossier evidence."""
 
+import ast
+from pathlib import Path
+
 import dossier
 import gov_case
 import gov_modes
@@ -49,6 +52,22 @@ def test_situation_plan_keeps_description_first_and_dossier_last():
     case.set_work_node("2.3", answer="готово", done=True)
     assert case.dossier_due() is True
     assert ogp_stages.chain_rows(case)[-1]["enabled"] is True
+
+
+def test_refresh_chain_view_uses_declared_stage_widget_mapping():
+    ui_path = Path(__file__).resolve().parents[1] / "postanovlenie_prokuror_ui.py"
+    tree = ast.parse(ui_path.read_text(encoding="utf-8"))
+    refresh = next(
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef)
+        and node.name == "_refresh_chain_view"
+    )
+    names = {
+        node.id for node in ast.walk(refresh)
+        if isinstance(node, ast.Name)
+    }
+    assert "STAGE_MODE_WIDGETS" in names
+    assert "STAGE_WIDGETS" not in names
 
 
 def test_no_separate_stage3_panel_for_new_chain_but_keep_legacy_fallback():

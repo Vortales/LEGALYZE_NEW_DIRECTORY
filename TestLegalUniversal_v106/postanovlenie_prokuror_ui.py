@@ -1828,7 +1828,7 @@ class PostanovlenieProkuroraDialog(QDialog):
         # v106: для новой цепочки завершение входит в план как обычный шаг;
         # отдельная панель узла 3 остаётся только для совместимости старых дел.
         show_legacy_close = ogp_stages.close_panel_visible(case)
-        for name in STAGE_WIDGETS.get("close", ()):
+        for name in STAGE_MODE_WIDGETS.get("close", ()):
             widget = getattr(self, name, None)
             if widget is not None:
                 widget.setVisible(show_legacy_close)
