@@ -41,15 +41,18 @@ def test_send_gate_checks_count_and_current_active_composer_before_one_click():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     sender = source.split("def _send_document_attachments", 1)[1].split(
         "def _try_send_pending", 1)[0]
-    assert sender.count("attachment_count_gate") == 2  # before and immediately before click
-    assert sender.count("_send_button_ready(") == 2
+    assert sender.count("attachment_count_gate") == 3  # initial, pre-click, and post-click
+    assert sender.count("_send_button_ready(") == 3
     assert "page.eval(JS_DOCUMENT_SEND_COORDS" in sender
     assert '"Input.dispatchMouseEvent"' in sender
     assert '"type": "mousePressed"' in sender
     assert '"type": "mouseReleased"' in sender
     assert "JS_STOP_AND_SEND" not in sender
     assert "el.click()" not in sender
-    assert '"confirmed_by": "expected_attachment_count_and_active_send"' in sender
+    assert '"confirmed_by": ("trusted_send_event" if observed_send > baseline_user_send_ts' in sender
+    assert 'after_click.get("generation_active")' in sender
+    assert '"reason": "send_click_not_observed"' in sender
+    assert "time.sleep(0.25)" in sender
     assert "_confirm_automatic_send" not in sender
     assert "_document_conversation_snapshot" not in source
     assert "JS_DOCUMENT_CONVERSATION_SNAPSHOT" not in source
@@ -94,7 +97,7 @@ if (run({covered:true}).ok) throw Error('covered Send was accepted');
     assert result.returncode == 0, result.stderr
 
 
-def test_document_send_uses_a_single_trusted_cdp_mouse_click():
+def test_document_send_uses_bounded_trusted_cdp_mouse_clicks():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     sender = source.split("def _send_document_attachments", 1)[1].split(
         "def _try_send_pending", 1)[0]
@@ -122,6 +125,20 @@ def test_pending_and_direct_document_paths_wait_after_click_without_retrying():
         assert "_reload_for_upload_retry" not in clicked
         assert "_schedule_direct_send_retry" not in clicked
     assert '"baseline_answer_hash"' in source
+
+
+def test_unobserved_send_retries_same_composer_without_reloading_or_reattaching():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    pending = source.split("def _on_pending_send_done", 1)[1].split(
+        "def _request_key", 1)[0]
+    retry = pending.split('if outcome.get("reason") == "send_click_not_observed":', 1)[1].split(
+        'if outcome.get("clicked"):', 1)[0]
+    assert "_pending_send_click_retries" in retry
+    assert "_pending_send_start()" in retry
+    assert "self._try_send_pending" in retry
+    assert "_reload_for_upload_retry" not in retry
+    assert "_drop_document_attachment" not in retry
+    assert "Файлы оставлены в чате" in retry
 
 
 def test_upload_thread_accepts_document_count_and_active_send_without_name_matching():

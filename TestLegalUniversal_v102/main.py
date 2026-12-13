@@ -4929,6 +4929,7 @@ class MainWindow(QMainWindow):
         self._pending_send_expected = False
         self._pending_send_busy = False
         self._pending_send_record_data = {}
+        self._pending_send_click_retries = 0
         self._doc_pre_send_answer_hash = ""
         # A clicked-but-unconfirmed Document request is watched for a new AI
         # reply; it is neither retried automatically nor offered for resend
@@ -7218,6 +7219,7 @@ class MainWindow(QMainWindow):
         # уточнения 2.1-2 (19:30:22, attempt=2) перезагрузки уже не досталось:
         # сразу `upload.send_blocked` и «заявка не ушла в чат».
         self._upload_reloads = 0
+        self._pending_send_click_retries = 0
         self._pending_send_last_reason = ""
         self._pending_send_last_chips = []
         # v56: признак «заявка пойдёт через чистый чат» — по нему
@@ -8073,53 +8075,99 @@ class MainWindow(QMainWindow):
             return {"ok": False, "clicked": False,
                     "reason": "send_button_not_ready"}
 
-        # Resolve the current Send button and use a trusted CDP mouse gesture.
-        # A synthetic DOM .click() can return success without sending in Google AI.
-        try:
-            evaluated = page.eval(JS_DOCUMENT_SEND_COORDS, timeout=4)
-            raw = evaluated.get("value") if isinstance(evaluated, dict) else None
-        except Exception:
-            diag.exception("documents.send.button_probe_failed")
-            raw = None
-        if not isinstance(raw, dict) or raw.get("ok") is not True:
-            reason = raw.get("reason") if isinstance(raw, dict) else None
-            return {"ok": False, "clicked": False,
-                    "reason": str(reason or "send_button_not_found"),
-                    "baseline_answer_hash": baseline_hash,
-                    "attachment_count": final_gate}
-        try:
-            x, y = float(raw.get("x")), float(raw.get("y"))
-            if not (math.isfinite(x) and math.isfinite(y)):
-                raise ValueError("non-finite send-button coordinates")
-        except (TypeError, ValueError):
-            return {"ok": False, "clicked": False,
-                    "reason": "invalid_send_button_coordinates",
-                    "baseline_answer_hash": baseline_hash,
-                    "attachment_count": final_gate}
+        # A completed CDP command is not proof that Google accepted the click.
+        # Verify the browser's trusted-send observer; if the same full kit and
+        # active button remain, make a few delayed clicks in this same composer.
+        baseline_user_send_ts = int(final_state.get("user_send_ts", 0) or 0)
+        last_click_attempted = False
+        for click_attempt in range(1, 4):
+            try:
+                page.send("Page.bringToFront", timeout=3)
+                time.sleep(0.15)
+                evaluated = page.eval(JS_DOCUMENT_SEND_COORDS, timeout=4)
+                raw = evaluated.get("value") if isinstance(evaluated, dict) else None
+            except Exception:
+                diag.exception("documents.send.button_probe_failed")
+                raw = None
+            if not isinstance(raw, dict) or raw.get("ok") is not True:
+                reason = raw.get("reason") if isinstance(raw, dict) else None
+                return {"ok": False, "clicked": last_click_attempted,
+                        "reason": str(reason or "send_button_not_found"),
+                        "baseline_answer_hash": baseline_hash,
+                        "attachment_count": final_gate,
+                        "click_attempts": click_attempt - 1}
+            try:
+                x, y = float(raw.get("x")), float(raw.get("y"))
+                if not (math.isfinite(x) and math.isfinite(y)):
+                    raise ValueError("non-finite send-button coordinates")
+            except (TypeError, ValueError):
+                return {"ok": False, "clicked": last_click_attempted,
+                        "reason": "invalid_send_button_coordinates",
+                        "baseline_answer_hash": baseline_hash,
+                        "attachment_count": final_gate}
 
-        press_attempted = False
-        try:
-            page.send("Input.dispatchMouseEvent", {
-                "type": "mouseMoved", "x": x, "y": y}, timeout=3)
-            press_attempted = True
-            page.send("Input.dispatchMouseEvent", {
-                "type": "mousePressed", "button": "left", "x": x, "y": y,
-                "clickCount": 1}, timeout=3)
-            page.send("Input.dispatchMouseEvent", {
-                "type": "mouseReleased", "button": "left", "x": x, "y": y,
-                "clickCount": 1}, timeout=3)
-        except Exception:
-            diag.exception("documents.send.cdp_click_failed")
-            return {"ok": False, "clicked": press_attempted,
-                    "reason": "cdp_send_click_unconfirmed",
-                    "baseline_answer_hash": baseline_hash,
-                    "attachment_count": final_gate}
+            press_attempted = False
+            try:
+                page.send("Input.dispatchMouseEvent", {
+                    "type": "mouseMoved", "x": x, "y": y}, timeout=3)
+                press_attempted = True
+                last_click_attempted = True
+                page.send("Input.dispatchMouseEvent", {
+                    "type": "mousePressed", "button": "left", "x": x, "y": y,
+                    "clickCount": 1}, timeout=3)
+                page.send("Input.dispatchMouseEvent", {
+                    "type": "mouseReleased", "button": "left", "x": x, "y": y,
+                    "clickCount": 1}, timeout=3)
+            except Exception:
+                diag.exception("documents.send.cdp_click_failed")
+                return {"ok": False, "clicked": press_attempted,
+                        "reason": "cdp_send_click_unconfirmed",
+                        "baseline_answer_hash": baseline_hash,
+                        "attachment_count": final_gate,
+                        "click_attempts": click_attempt}
 
-        result = {"ok": True, "clicked": True, "action": "trusted-cdp-send-click",
-                  "baseline_answer_hash": baseline_hash,
-                  "attachment_count": final_gate,
-                  "confirmed_by": "expected_attachment_count_and_active_send"}
-        return result
+            # Small UI settling interval: let Google consume the trusted click.
+            time.sleep(0.25)
+            try:
+                after_click = check_state(page)
+            except Exception:
+                diag.exception("documents.send.post_click_state")
+                after_click = {}
+            observed_send = int(after_click.get("user_send_ts", 0) or 0)
+            if (observed_send > baseline_user_send_ts
+                    or after_click.get("generation_active")):
+                return {"ok": True, "clicked": True,
+                        "action": "trusted-cdp-send-click",
+                        "baseline_answer_hash": baseline_hash,
+                        "attachment_count": final_gate,
+                        "click_attempts": click_attempt,
+                        "confirmed_by": ("trusted_send_event" if observed_send > baseline_user_send_ts
+                                         else "generation_started")}
+
+            after_gate = docsend.attachment_count_gate(
+                after_click.get("present"), expected_count,
+                probe_ok=after_click.get("probe_ok", False))
+            if not after_gate.get("ready") or not self._send_button_ready(after_click):
+                # State changed after the click, but the trusted-send event was
+                # not visible. Do not click again or claim success; watch reply.
+                return {"ok": False, "clicked": True,
+                        "reason": "send_transition_unconfirmed",
+                        "baseline_answer_hash": baseline_hash,
+                        "attachment_count": after_gate,
+                        "click_attempts": click_attempt}
+            diag.event("documents.send.click_not_observed", attempt=click_attempt,
+                       present=after_click.get("present"), expected=expected_count,
+                       send_enabled=True)
+            if click_attempt < 3:
+                time.sleep(0.25)
+
+        # Same exact kit and active button after all attempts proves the prior
+        # commands did not submit. Allow the caller to retry on this same page.
+        return {"ok": False, "clicked": False,
+                "reason": "send_click_not_observed",
+                "baseline_answer_hash": baseline_hash,
+                "attachment_count": final_gate,
+                "click_attempts": 3}
 
     def _try_send_pending(self):
         """Подтвердить полный комплект и отправить только сами вложения."""
@@ -8287,6 +8335,29 @@ class MainWindow(QMainWindow):
             outcome = json.loads(str(send_result or "{}"))
         except Exception:
             outcome = {}
+        if outcome.get("reason") == "send_click_not_observed":
+            retries = int(getattr(self, "_pending_send_click_retries", 0) or 0) + 1
+            self._pending_send_click_retries = retries
+            if retries <= 4:
+                # The full kit and active button are still present. Keep this
+                # page/composer and retry the actual button; do not reload or
+                # reattach the request file between attempts.
+                self._pending_send_expected = True
+                self._set_status(
+                    f"Кнопка Send не приняла нажатие — повторяю на том же "
+                    f"комплекте ({retries}/4)…", THEME["accent"])
+                self._pending_send_start()
+                QTimer.singleShot(250, self._try_send_pending)
+                diag.event("pending_send.retry_same_composer",
+                           attempt=retries, reason="send_click_not_observed")
+                return
+            self._pending_send_finish(psend.STATE_FAILED, record,
+                                      reason="send_click_not_observed")
+            self._set_status(
+                "Кнопка Send не зарегистрировала нажатие после повторных "
+                "попыток. Файлы оставлены в чате, заявка не отмечена "
+                "отправленной.", "#f59e0b")
+            return
         if outcome.get("clicked"):
             # The click was issued, but baseline/user-turn confirmation was
             # unavailable. Do not retry or re-attach. Keep the draft failed

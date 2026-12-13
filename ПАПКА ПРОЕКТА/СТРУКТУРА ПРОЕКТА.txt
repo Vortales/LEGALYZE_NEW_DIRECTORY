@@ -159,6 +159,6 @@
 - `TestLegalUniversal_v101_source.zip`: архив обновляется синхронно с исходниками v101. Целевые проверки микрофона — 4 passed; «Документ»/маршрутизация — 17 passed; `py_compile` успешен. Нужна ручная проверка Windows/Chrome.
 
 8. АКТУАЛИЗАЦИЯ v102 — COUNT + ACTIVE SEND ДЛЯ «ДОКУМЕНТ»
-- `TestLegalUniversal_v102/main.py`: для Document gate — ожидаемый count файлов конкретного метода плюс активная кнопка текущего composer; кнопка нажимается одним доверенным CDP mouse click (не синтетическим DOM `.click()`), затем работает штатный watcher/парсер.
+- `TestLegalUniversal_v102/main.py`: для Document gate — ожидаемый count файлов метода + активный Send; нажатие — trusted CDP. Успех фиксируется только по trusted Send event/старту генерации; при неизменном комплекте повторяет клик в том же composer с короткой паузой.
 - `TestLegalUniversal_v102/document_send.py`: чистый helper количества; `tests/test_document_send_v102.py`: тесты количества, клика и ожидания конца ответа.
 - `TestLegalUniversal_v102_source.zip`: исходный пакет без cache/venv. v102 ожидает live-проверки Windows/Chrome; успех сценария прокурора v101 подтверждён пользователем отдельно.
