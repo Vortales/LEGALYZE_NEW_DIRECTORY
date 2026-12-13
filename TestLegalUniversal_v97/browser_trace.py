@@ -1304,7 +1304,7 @@ JS_EXPORT_AUDIT = r"""(() => {
     };
     const composer = Array.from(document.querySelectorAll(
         'textarea,[contenteditable="true"],[role="textbox"]')).find(visible);
-    const chipSelector = 'div.ArblTe, [class*="attachment"], [class*="Attachment"], '
+    const chipSelector = 'div.gcB4oc, div.ArblTe, [class*="attachment"], [class*="Attachment"], '
         + '[class*="file-chip"], [class*="fileChip"], [data-test-id*="attachment"], [role="listitem"]';
     let scope = composer;
     let candidates = [];
@@ -1314,7 +1314,13 @@ JS_EXPORT_AUDIT = r"""(() => {
     for (let depth = 0; scope && depth <= 12; depth++, scope = scope.parentElement) {
       try {
         const found = Array.from(scope.querySelectorAll(chipSelector)).slice(0, 100);
-        if (found.length) { candidates = found; scopeDepth = depth; break; }
+        // The filename label and progress/icon subtree are siblings inside the
+        // Google AI .gcB4oc attachment card; inspect that shared card root.
+        const cardRoots = Array.from(new Set(found.map((el) => {
+          try { return el.closest('div.gcB4oc') || el; }
+          catch (e) { return el; }
+        })));
+        if (cardRoots.length) { candidates = cardRoots; scopeDepth = depth; break; }
       } catch (e) {}
     }
     const visibleCandidates = candidates.filter(visible);

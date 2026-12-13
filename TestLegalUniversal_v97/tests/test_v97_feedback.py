@@ -1,4 +1,4 @@
-"""Regression coverage for attachment re-detection and safe re-arming in v97."""
+"""Regression coverage for attachment-card detection and one-shot uploads in v97."""
 from pathlib import Path
 import json
 import shutil
@@ -43,86 +43,97 @@ def test_browser_audit_uses_same_scope_and_exposes_text_free_scan_counts():
     assert "scopeDepth" in js
     assert "depth <= 12" in js
     assert "chip_scan" in js
+    assert "el.closest('div.gcB4oc') || el" in js
     assert "nearComposer" not in js
     assert "vg <= 180" not in js
 
 
-def test_upload_rearm_requires_prior_success_and_stable_missing_probe():
+def test_missing_chips_do_not_release_upload_claims_or_trigger_background_reattach():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     start = main.index("class UploadThread(QThread):")
     end = main.index("\nclass PromptSelectionWindow", start)
     upload = main[start:end]
-    rearm = _method_body(upload, "_rearm_confirmed_missing")
-    assert "self.rearm_cleared" in rearm
-    assert "self.attachment_ledger.has_attempted()" in rearm
-    assert "again = check_state(self.page)" in rearm
-    assert '"upload.ledger_rearmed"' in rearm
-    assert rearm.index("self.rearm_cleared = False") < rearm.index(
-        "self.attachment_ledger.release_paths(missing)")
-    assert "self._rearm_confirmed_missing(state, names, chips)" in upload
+    assert "_rearm_confirmed_missing" not in upload
+    assert "release_paths" not in upload
+    assert "claim_paths(candidates)" in upload
+    confirmed = _method_body(main, "_on_files_attached")
+    assert "_upload_rearm_allowed" not in confirmed
 
 
-def test_explicit_cleanup_releases_dedup_claims_but_other_cleanup_is_targeted():
+def test_only_explicit_prompt_refresh_releases_upload_claims():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     refresh = _method_body(main, "_reload_prompt")
     assert "_stop_upload_before_prompt_refresh" in refresh
     assert "release_paths(" in refresh
     assert "self._attachment_attempt_ledger.reset()" in refresh
     assert 'reason="explicit-full-cleanup"' in refresh
-    assert "self._upload_rearm_allowed = False" in refresh
-    fresh = main[main.index("def _restart_browser_for_fresh_chat"):]
-    assert "self._upload_rearm_allowed = False" in fresh
-    confirmed = _method_body(main, "_on_files_attached")
-    assert "self._upload_rearm_allowed = True" in confirmed
+    fresh = _method_body(main, "_restart_browser_for_fresh_chat")
+    assert "self._attachment_attempt_ledger.reset()" in fresh
     template = refresh[refresh.index("if template_only:"):refresh.index("self.pdf_attached", refresh.index("if template_only:"))]
     assert "release_paths" in template
     assert "reset()" not in template
 
 
-def test_runtime_scan_finds_a_visible_chip_far_above_a_deep_composer_scope():
+def test_runtime_scan_reads_google_attachment_card_and_waits_for_progress():
     node = shutil.which("node")
     if not node:
         import pytest
         pytest.skip("Node.js is not installed")
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     js = main.split('JS_CHECK_FILES = r"""', 1)[1].split('"""', 1)[0]
+    # Mirrors the archived Google AI DOM: filename .zrI2ad and progress/icon
+    # .ArblTe are siblings inside .gcB4oc, not descendants of each other.
     harness = r'''const vm = require('vm');
 class El {
   constructor(tag, cls='', text='', rect={left:0,top:0,width:20,height:20}, attrs={}) {
-    this.tagName = tag.toUpperCase(); this.className = cls; this.innerText = text;
-    this.textContent = text; this.rect = rect; this.attrs = attrs; this.children = [];
-    this.parentElement = null;
+    this.tagName=tag.toUpperCase(); this.className=cls; this.innerText=text;
+    this.textContent=text; this.rect=rect; this.attrs=attrs; this.children=[];
+    this.parentElement=null;
   }
   add(child) { child.parentElement=this; this.children.push(child); return child; }
   getBoundingClientRect() { return this.rect; }
   getAttribute(k) { return this.attrs[k] || null; }
-  matches(sel) { return sel === 'div.zrI2ad' && this.className.includes('zrI2ad'); }
+  matches(sel) { return sel==='div.zrI2ad' && this.className.includes('zrI2ad'); }
   closest(sel) {
-    for (let n=this; n; n=n.parentElement) {
-      if (sel === 'div.ArblTe' && n.tagName === 'DIV' && n.className.includes('ArblTe')) return n;
-      if (sel === '[role="button"]' && n.getAttribute('role') === 'button') return n;
+    for(let n=this;n;n=n.parentElement) {
+      if(sel==='div.gcB4oc' && n.tagName==='DIV' && n.className.includes('gcB4oc')) return n;
+      if(sel==='[role="button"]' && n.getAttribute('role')==='button') return n;
     }
     return null;
   }
   querySelectorAll(sel) {
     const all=[]; const walk=n=>n.children.forEach(c=>{all.push(c);walk(c)}); walk(this);
-    if (sel === '*') return all;
-    return all.filter(n => (sel.includes('div.ArblTe') && n.tagName==='DIV' && n.className.includes('ArblTe'))
+    if(sel==='*') return all;
+    return all.filter(n => (sel.includes('div.gcB4oc') && n.tagName==='DIV' && n.className.includes('gcB4oc'))
+      || (sel.includes('div.ArblTe') && n.tagName==='DIV' && n.className.includes('ArblTe'))
       || (sel.includes('attachment') && n.className.toLowerCase().includes('attachment'))
       || (sel.includes('file-chip') && n.className.toLowerCase().includes('file-chip'))
       || (sel.includes('fileChip') && n.className.includes('fileChip'))
       || (sel.includes('data-test-id') && n.getAttribute('data-test-id')?.includes('attachment')));
   }
-  querySelector() { return null; }
+  querySelector(sel) {
+    return this.querySelectorAll('*').find(n =>
+      (sel.includes('[role="progressbar"]') && n.getAttribute('role')==='progressbar')
+      || (sel.includes('[aria-label*="Загрузка файла"]') && (n.getAttribute('aria-label')||'').includes('Загрузка файла'))
+      || (sel.includes('[aria-label*="Uploading"]') && (n.getAttribute('aria-label')||'').includes('Uploading'))) || null;
+  }
 }
-const composer = new El('textarea','ITIRGe','',{left:100,top:500,width:440,height:24});
+const composer=new El('textarea','ITIRGe','',{left:100,top:500,width:440,height:24});
 let root=composer;
 for(let i=0;i<9;i++){ const p=new El('div','scope'+i); p.add(root); root=p; }
-const chip=root.add(new El('div','ArblTe','Memphis.pdf',{left:100,top:80,width:220,height:90}));
-chip.add(new El('div','zrI2ad','Memphis.pdf',{left:110,top:90,width:180,height:30}));
+function card(name, uploading) {
+  const card=root.add(new El('div','gcB4oc M67RHf OweJMc','',{left:100,top:80,width:220,height:90}));
+  const icon=card.add(new El('div','ArblTe','',{left:100,top:80,width:20,height:20}));
+  if(uploading) icon.add(new El('div','Hz4U2 vZZmY','',{left:100,top:80,width:20,height:20},{role:'progressbar','aria-label':'Загрузка файла'}));
+  card.add(new El('div','zrI2ad',name,{left:110,top:90,width:180,height:30}));
+  card.add(new El('div','f9BDY','',{left:200,top:90,width:20,height:20},{role:'button','aria-label':'Удалить '+name}));
+}
+card('Memphis.pdf',false); card('Шаблон.txt',true);
 const document={querySelectorAll:(sel)=>sel.includes('textarea')?[composer]:[]};
 const result=vm.runInNewContext(SCRIPT,{document});
 if(result.present!==1 || result.names[0]!=='Memphis.pdf') throw Error(JSON.stringify(result));
+if(result.chips.length!==2 || result.chips[0].name!=='Memphis.pdf' || result.chips[1].name!=='Шаблон.txt') throw Error(JSON.stringify(result));
+if(!result.chips[1].uploading) throw Error('progressbar must keep the attachment pending');
 if(result.chip_scan.scope_depth!==9) throw Error('expected the deep nearest scope');
 '''.replace('SCRIPT', json.dumps(js))
     result = subprocess.run([node, "-e", harness], capture_output=True, text=True)

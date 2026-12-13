@@ -131,7 +131,8 @@ class DuplicateChipsTests(unittest.TestCase):
             encoding="utf-8")
         js = src[src.index("JS_CHECK_FILES = r"):]
         js = js[:js.index('"""', js.index('"""') + 3)]
-        self.assertIn("el.parentElement.closest('div.ArblTe')", js)
+        self.assertIn("el.closest('div.gcB4oc') || el", js)
+        self.assertIn("div.gcB4oc, div.ArblTe", js)
         self.assertIn("visible-current-composer", js)
         self.assertNotIn("chips.length ? chips : all", js)
 

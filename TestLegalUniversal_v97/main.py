@@ -1015,7 +1015,7 @@ const composer = Array.from(document.querySelectorAll(
     });
 if (!composer) return {present: 0, uploading: false, errors: 0, names: [], chips: [],
                         names_source: 'no-visible-composer'};
-const selector = 'div.ArblTe, [class*="attachment"], [class*="Attachment"], '
+const selector = 'div.gcB4oc, div.ArblTe, [class*="attachment"], [class*="Attachment"], '
     + '[class*="file-chip"], [class*="fileChip"], [data-test-id*="attachment"]';
 let scope = composer;
 let candidates = [];
@@ -1026,19 +1026,21 @@ let scopeDepth = -1;
 for (let depth = 0; scope && depth <= 12; depth++, scope = scope.parentElement) {
     try {
         const found = Array.from(scope.querySelectorAll(selector)).slice(0, 100);
-        if (found.length) { candidates = found; scopeDepth = depth; break; }
+        // Google AI's saved/live attachment DOM places the filename sibling to
+        // the .ArblTe progress/icon subtree, inside the .gcB4oc card. Normalize
+        // both selectors to that card so names and upload state are read together.
+        const cardRoots = Array.from(new Set(found.map((el) => {
+            try { return el.closest('div.gcB4oc') || el; }
+            catch (e) { return el; }
+        })));
+        if (cardRoots.length) { candidates = cardRoots; scopeDepth = depth; break; }
     } catch (e) {}
 }
 const visibleCandidates = candidates.filter((el) => {
     try { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
     catch (e) { return false; }
 });
-const unique = Array.from(new Set(visibleCandidates));
-// Чипы вложены друг в друга: берём только внешние карточки.
-const chips = unique.filter((el) => {
-    try { return !(el.parentElement && el.parentElement.closest('div.ArblTe')); }
-    catch (e) { return true; }
-});
+const chips = Array.from(new Set(visibleCandidates));
 const items = [];
 let uploading = false;
 let errors = 0;
@@ -1079,7 +1081,12 @@ for (const chip of chips) {
     try { classes += ' ' + String(chip.className || ''); } catch (e) {}
     const hasError = !!(chip.querySelector('div.oIIrVc, div.rUmyzd'))
                      || classes.indexOf('bGkj2b') >= 0;
-    const isUploading = !hasError && classes.indexOf('oacyne') >= 0;
+    let hasProgress = false;
+    try {
+        hasProgress = !!chip.querySelector(
+            '[role="progressbar"], [aria-label*="Загрузка файла"], [aria-label*="Uploading"]');
+    } catch (e) {}
+    const isUploading = !hasError && (classes.indexOf('oacyne') >= 0 || hasProgress);
     if (hasError) errors += 1;
     if (isUploading) uploading = true;
     if (!hasError && !isUploading && fname) {
@@ -3874,7 +3881,7 @@ class UploadThread(QThread):
     @stage
     def __init__(self, page, pdf_path, template_path, token, page_provider=None,
                  document_path=None, appeal_path=None, instruction_paths=None,
-                 attachment_ledger=None, rearm_cleared=False):
+                 attachment_ledger=None):
         super().__init__()
         self.page = page
         # CDP-соединение умирает при навигации/перезагрузке страницы: поток
@@ -3894,9 +3901,6 @@ class UploadThread(QThread):
         # идёт с прежними двумя файлами.
         self.instruction_paths = list(instruction_paths or [])
         self.attachment_ledger = attachment_ledger or aman.AttachmentAttemptLedger()
-        # Re-arm only in a later run after this chat previously confirmed the
-        # full set; never auto-retry a first, still-unconfirmed injection.
-        self.rearm_cleared = bool(rearm_cleared)
         self.token = token
 
         self._stop = False
@@ -4095,62 +4099,6 @@ class UploadThread(QThread):
             self.page = fresh
             diag.event("upload.page_refreshed")
 
-    def _rearm_confirmed_missing(self, state, names, chips) -> int:
-        """Release dedup claims only after a previous full confirmation.
-
-        A first failed/uncertain injection stays one-shot. A later upload run
-        may reattach paths that are now demonstrably absent; an empty DOM is
-        sampled twice to avoid treating a transient probe gap as user cleanup.
-        """
-        if (not self.rearm_cleared or not self.attachment_ledger.has_attempted()
-                or state.get("uploading")):
-            return 0
-        if any(not str(chip.get("name") or "").strip() for chip in chips):
-            return 0
-        if int(state.get("present", 0) or 0) > len(names):
-            return 0
-        missing = self._missing_files(names) if names else self._all_files()
-        if not missing:
-            self.rearm_cleared = False
-            return 0
-        # Give the UI a short settle interval, then base re-arming on a second
-        # full probe. This covers both full cleanup and one removed chip.
-        time.sleep(0.2)
-        try:
-            again = check_state(self.page)
-        except Exception:
-            diag.exception("main.reattach_empty_recheck")
-            return 0
-        again_names = [str(n or "").strip()
-                       for n in (again.get("names") or []) if str(n or "").strip()]
-        again_chips = ugate.normalize_chips(again.get("chips") or [])
-        if (not again.get("probe_ok") or again.get("uploading")
-                or ugate.error_chips(again_chips)
-                or any(not str(chip.get("name") or "").strip()
-                       for chip in again_chips)
-                or int(again.get("present", 0) or 0) > len(again_names)):
-            return 0
-        if again_names:
-            missing = self._missing_files(again_names)
-        elif int(again.get("present", 0) or 0) == 0 and not again_chips:
-            missing = self._all_files()
-        else:
-            return 0
-        if not missing:
-            self.rearm_cleared = False
-            return 0
-        # Consume the one re-arm allowance even when those paths were already
-        # released by an explicit template cleanup; a failed new attempt must
-        # not become an automatic retry loop.
-        self.rearm_cleared = False
-        released = self.attachment_ledger.release_paths(missing)
-        if released:
-            diag.event("upload.ledger_rearmed", released=released,
-                       required=self._required_count(),
-                       present=int(state.get("present", 0) or 0),
-                       reason="confirmed-missing-after-prior-success")
-        return released
-
     def run(self):
         """Прикрепить каждый нужный файл максимум один раз и проверить чипы."""
         last_diag = 0.0
@@ -4274,7 +4222,6 @@ class UploadThread(QThread):
                     self.failed.emit("unrecognized_existing_attachments")
                     return
 
-                self._rearm_confirmed_missing(state, names, chips)
                 candidates = missing or files
                 fresh = self.attachment_ledger.claim_paths(candidates)
                 if fresh:
@@ -4567,7 +4514,6 @@ class MainWindow(QMainWindow):
         self.pdf_attached = False
         self.pdf_was_loaded_once = False
         self._last_attached_state = None
-        self._upload_rearm_allowed = False
         self._closing = False
         self._cleaned = False
         self._hotkeys_registered = False
@@ -6864,7 +6810,6 @@ class MainWindow(QMainWindow):
         self.pdf_attached = False
         self._last_attached_state = None
         self._upload_confirmed_at = None
-        self._upload_rearm_allowed = False
         self._pending_send_started_at = time.monotonic()
         self._pending_send_started = False
         try:
@@ -11091,7 +11036,6 @@ class MainWindow(QMainWindow):
         self.pdf_attached = False
         self.pdf_was_loaded_once = False
         self._last_attached_state = None
-        self._upload_rearm_allowed = False
         self._show_overlay("Синхронизация", "Обновление служебных файлов…")
         # Explicit full cleanup is a new attach cycle, unlike a transient empty
         # DOM probe: the old one-shot claims must not block the next upload.
@@ -12442,7 +12386,6 @@ class MainWindow(QMainWindow):
             self.upload_thread.instruction_paths = list(
                 getattr(self, "instruction_paths", None) or [])
             self.upload_thread.attachment_ledger = self._attachment_attempt_ledger
-            self.upload_thread.rearm_cleared = bool(self._upload_rearm_allowed)
             self.upload_thread.fails = 0
             self.upload_thread.last_upload = 0
             self.upload_thread.end_check_counter = 0
@@ -12465,7 +12408,6 @@ class MainWindow(QMainWindow):
             appeal_path=getattr(self, "appeal_path", None),
             instruction_paths=getattr(self, "instruction_paths", None),
             attachment_ledger=self._attachment_attempt_ledger,
-            rearm_cleared=bool(self._upload_rearm_allowed),
         )
         self.upload_thread.decrement_signal.connect(self._on_decrement)
         self.upload_thread.attached.connect(self._on_files_attached)
@@ -12573,7 +12515,6 @@ class MainWindow(QMainWindow):
 
         if attached:
             self.pdf_was_loaded_once = True
-            self._upload_rearm_allowed = True
             self._set_dot(THEME["ok"])
             self._set_status("Готов к работе", THEME["ok"])
             self._hide_overlay()
