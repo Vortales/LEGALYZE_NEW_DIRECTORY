@@ -1,0 +1,188 @@
+ЗАЩИЩЁННЫЙ ЭТАЛОН УСПЕШНОГО СЦЕНАРИЯ «ДОКУМЕНТ» — IAD LSPD/SHERIFF + ID FIB
+
+СТАТУС
+- Пользователь прямо подтвердил перечисленные ниже методы как «супер успешные» и попросил считать их эталоном.
+- Охват подтверждения: «Документ» → Los-Santos Police Department / Sheriff Department → «Постановление IAD»; «Документ» → Federal Investigation Bureau → «Постановление ID».
+- Эталон исходного кода: `TestLegalUniversal_v105/` на коммите `b42b671` (дальнейшие правки этой задачи не меняли код; дата фиксации эталона указана в истории Git).
+- Пользователь подтвердил рабочий сценарий в GUI. Это сильнее, чем только прохождение unit-тестов; повторная GUI-проверка разработчиком в данной среде не заявляется.
+
+НЕИЗМЕНЯЕМЫЕ ГРАНИЦЫ
+- Это защищённый baseline. Не менять код, маршруты, состав файлов, порядок прикрепления, критерии распознавания чипов, автоматическую отправку, наблюдение результата и обработку подтверждения без прямого запроса пользователя.
+- Даже если пользователь попросил правку, которая может затронуть этот эталон, сначала покажи конкретный фрагмент «было → станет» и спроси прямо: «Вы уверены, что хотите изменить подтверждённый эталон IAD/ID?». До явного подтверждения не править эти участки.
+- При любом будущем изменении раздела «Документ» до редактирования сравни защищённые участки исходников с этим файлом и SHA-256 в конце. При отличии сообщи, какой именно защищённый фрагмент уже изменён, кем/каким коммитом это видно (если возможно), и не восстанавливай/не перезаписывай его молча.
+- Если пользователь сообщил о регрессии, сначала сверить реализацию с этим эталоном. Предложить восстановление именно из зафиксированной логики; выполнять восстановление только после подтверждения пользователя.
+- Подтверждение относится только к двум указанным сценариям IAD и ID, не распространяется автоматически на Government, «Обращение в ОГП», IB или иные методы.
+
+КОНТРАКТ СЦЕНАРИЯ
+1. Для текущей заявки формируется собственный комплект метода. IAD/ID включает PDF нормативной базы, экспортированный `Шаблон.txt`, файл заявки `.txt` и ровно два соответствующих файла инструкций (общее правило плюс файл выбранного ведомства). Лишние инструкции других ведомств не добавляются.
+2. Для IAD маршрутизация инструкции:
+   - LSPD: `iad_common.txt` + `iad_lspd.txt`;
+   - Sheriff Department / LSCSD: `iad_common.txt` + `iad_sheriff.txt`.
+   Для ID FIB: `iad_common.txt` + `id_fib.txt`.
+3. `UploadThread` инъектирует файлы в веб-страницу методом DataTransfer / `input[type=file]` и drag-and-drop в текущую поверхность. Успех инъекции (`upload_file_advanced() == True`) — только факт передачи события странице, НЕ доказательство принятого вложения.
+4. Поток повторно читает состояние актуального чата. `check_state()` собирает видимые чипы текущего composer: имена, число файлов, состояния uploading/error, готовность страницы, состояние Send. `_missing_files()` сверяет имена ожидаемых файлов; `attached(True)` подаётся только когда комплект полностью распознан. При отсутствии одного файла повторно загружается только отсутствующий путь, без дублирования уже распознанных вложений.
+5. Для «Документ» отправляет приложение автоматически. Перед кликом проверяется ожидаемое количество вложений именно выбранного метода и активность Send в текущем composer; состояние повторно проверяется непосредственно перед кликом. Не считать наличие чипов или статус «готово» подтверждением отправки.
+6. Нажатие Send — один trusted CDP mouse click (`mouseMoved` → `mousePressed` → `mouseReleased`) по координатам активной кнопки текущего composer. Успех признаётся только при наблюдаемом trusted Send event или начале генерации. При неоднозначном переходе не заявлять, что отправка подтверждена; штатный watcher продолжает проверять ответ, повторный дубль не отправляется.
+7. Для IAD/ID используется одинаковая проверенная логика формы; различается только ведомственный профиль/маршрутизация соответствующей инструкции. Не менять состав/генерацию заявки, разбор ответа, рендер или иные части метода ради унификации отправки.
+8. Чат остаётся file-only: сообщение заявки находится в связанном `.txt`, текст не вводится в composer для обхода вложений. Автоматический Send после проверки — часть эталона.
+
+ФРАГМЕНТЫ КОДА, СНЯТЫЕ С v105
+
+A. Выбор файлов инструкции — `TestLegalUniversal_v105/instructions.py`
+```python
+IAD_COMMON_FILE = "iad_common.txt"
+IAD_DEPARTMENT_FILES = {
+    SECTION_LSPD: "iad_lspd.txt",
+    SECTION_SHERIFF: "iad_sheriff.txt",
+    SECTION_FIB: "id_fib.txt",
+}
+
+
+def paths_for(section: str) -> list:
+    section = str(section or "").strip().lower()
+    if section == SECTION_GOVERNMENT:
+        return paths_for_mode("review")
+    department_file = IAD_DEPARTMENT_FILES.get(section)
+    if not department_file:
+        return []
+    return _existing((IAD_COMMON_FILE, department_file))
+```
+
+B. Полный список уникальных путей и проверка отсутствующих чипов — `TestLegalUniversal_v105/main.py`, `UploadThread`
+```python
+def _missing_files(self, names):
+    missing = []
+    try:
+        pdf_name = Path(self.pdf_path).name if self.pdf_path else ""
+    except Exception:
+        diag.exception("main.py:2470")
+        pdf_name = ""
+    if pdf_name and self.pdf_path and not _chat_has_file(names, pdf_name):
+        missing.append(self.pdf_path)
+    if self.template_path and not _chat_has_file(names, TEMPLATE_EXPORT_NAME):
+        missing.append(self.template_path)
+    if self.document_path and not _chat_has_file(names, Path(self.document_path).name):
+        missing.append(self.document_path)
+    if self.appeal_path and not _chat_has_file(names, Path(self.appeal_path).name):
+        missing.append(self.appeal_path)
+    for path in (getattr(self, "instruction_paths", None) or []):
+        if path and not _chat_has_file(names, Path(path).name):
+            missing.append(path)
+    return missing
+
+
+def _all_files(self) -> list:
+    files = [self.pdf_path, self.template_path, self.document_path,
+             self.appeal_path]
+    files.extend(getattr(self, "instruction_paths", None) or [])
+    return aman.unique_paths(files)
+```
+
+C. Внедрение одного файла — `upload_file_advanced()` в `main.py`
+```python
+if not path or not Path(path).exists():
+    return False
+if page.eval(READY_SCRIPT, timeout=2).get("value") is not True:
+    return False
+file_path = Path(path)
+file_name = file_path.name.replace("\\", "").replace('"', "").replace("\n", "")
+file_data = file_path.read_bytes()
+b64_data = base64.b64encode(file_data).decode('ascii')
+```
+На стороне страницы создаются `File` + `DataTransfer`; затем файл передаётся скрытому input и событием `change`/`input`, а также через `dragenter`/`dragover`/`drop` текущей drop-zone. Возврат `matched` не означает, что чип появился: после инъекции выполняется отдельное распознавание чипов.
+
+D. Критерий подтверждённого комплекта — фрагмент `UploadThread.run()` из `main.py`
+```python
+missing = self._missing_files(names) if names_ok else list(files)
+complete = not missing and all(
+    _chat_has_file(names, Path(path).name) for path in files)
+if complete:
+    self.wait_started = None
+    self.rearm_cleared = True
+    if not self.files_loaded:
+        self.files_loaded = True
+        self.attached.emit(True)
+```
+`names` и `present` берутся из `check_state()`; чипы нормализуются, проверяются `uploading` и `error`, лишние/неизвестные состояния не считаются успешным подтверждением.
+
+E. Условие активной кнопки — `MainWindow._send_button_ready()`
+```python
+send = state.get("send") or {}
+return bool(send.get("found") and send.get("enabled")
+            and state.get("composer_ready")
+            and not state.get("generation_active"))
+```
+
+F. Прямой автоматический путь «Документ» — `MainWindow._auto_send_document_request()`
+```python
+required = cread.required_names(
+    getattr(self, "pdf_path", None), getattr(self, "template_path", None),
+    self.document_path, TEMPLATE_EXPORT_NAME,
+    appeal_path=getattr(self, "appeal_path", None),
+    instruction_paths=getattr(self, "instruction_paths", None))
+gate = docsend.attachment_count_gate(
+    state.get("present"), len(required),
+    probe_ok=state.get("probe_ok", False))
+if not gate.get("ready"):
+    self._schedule_direct_send_retry(str(gate.get("reason") or "not_ready"))
+    return
+if not self._send_button_ready(state):
+    self._schedule_direct_send_retry("send_button_not_ready")
+    return
+```
+Если всё готово, вызывается `_send_document_attachments(page, required)`. Очередь использует `_try_send_pending()`, который вызывает тот же `_send_document_attachments()`; отдельного обходного отправщика для IAD/ID нет.
+
+G. Фактическая отправка/проверка результата — `MainWindow._send_document_attachments()`
+```python
+gate = docsend.attachment_count_gate(
+    state.get("present"), expected_count,
+    probe_ok=state.get("probe_ok", False))
+if not gate.get("ready"):
+    return {"ok": False, "clicked": False,
+            "reason": gate.get("reason") or "attachment_count_mismatch",
+            "attachment_count": gate}
+if not self._send_button_ready(state):
+    return {"ok": False, "clicked": False,
+            "reason": "send_button_not_ready",
+            "attachment_count": gate}
+```
+Перед кликом количество и активность Send проверяются повторно. Клик делается по координатам Send текущего composer протоколом CDP:
+```python
+page.send("Input.dispatchMouseEvent", {
+    "type": "mouseMoved", "x": x, "y": y}, timeout=3)
+page.send("Input.dispatchMouseEvent", {
+    "type": "mousePressed", "button": "left", "x": x, "y": y,
+    "clickCount": 1}, timeout=3)
+page.send("Input.dispatchMouseEvent", {
+    "type": "mouseReleased", "button": "left", "x": x, "y": y,
+    "clickCount": 1}, timeout=3)
+```
+Результат считается подтверждённым только при новом `user_send_ts` или `generation_active`; обычный завершённый CDP-вызов сам по себе не считается отправкой. Если переход не подтверждён, результат не объявлять успешным и продолжить штатное наблюдение.
+
+ПОДДЕРЖИВАЮЩИЕ РЕГРЕССИИ
+- `TestLegalUniversal_v105/tests/test_v100_instructions.py` — наборы инструкций LSPD/LSCSD/FIB, Government/OGP/IB и file-only маршрутизация.
+- `TestLegalUniversal_v105/tests/test_document_send_v102.py` — составы комплектов, ожидаемое число файлов, готовность текущего composer, доверенный CDP-клик и подтверждение отправки.
+- `TestLegalUniversal_v105/tests/test_pending_send.py` — очередь и единый автоматический send для отложенных заявок.
+- В тесте IAD стандартный комплект — 5 файлов: Memphis.pdf, Шаблон.txt, файл заявки, общий файл и выбранный файл ведомства. Для Sheriff/LSCSD и ID/FIB вместо ведомственного файла передаётся соответствующая инструкция; никакие чужие инструкции не добавляются.
+
+ЗАЩИЩЁННЫЕ SHA-256 ФРАГМЕНТОВ (UTF-8, LF)
+Хеш вычисляется от точного текста указанного AST-узла (включая декораторы, если есть), без окружающего файла. При будущей проверке можно считать изменившийся файл допустимым только после выяснения, изменился ли конкретный защищённый узел; несовпадение не является разрешением менять или откатывать его.
+```text
+TestLegalUniversal_v105/main.py::upload_file_advanced  b64056781d10cc189fb7b4bcad728ba96fcb32fe68f4505f52d4e54109d8d882
+TestLegalUniversal_v105/main.py::check_state  3b8f6dfa7a6ce3ecba4d1533d6f59b6d8c684821ea2860bbb1052883a1a7d752
+TestLegalUniversal_v105/main.py::UploadThread._missing_files  17e0a1544a7e43c4c9cba1f6d8a64a4e1caeda657e00980460482879cbf3ab38
+TestLegalUniversal_v105/main.py::UploadThread._all_files  30c17a497832dabaa77dbd401ca1742eebeb64b919b6289f5c9a0f2b75f3abd1
+TestLegalUniversal_v105/main.py::UploadThread.run  cadb90e9f1e2b928a05c4c3e7075cc63fd9e6a52cb060de10abe759c419b5314
+TestLegalUniversal_v105/main.py::MainWindow._send_button_ready  084f7d45807127161972d6db808b67a0eb607042458cf87e26acdc195deee20e
+TestLegalUniversal_v105/main.py::MainWindow._send_document_attachments  07b86d52b9e01dc1130866b4141674cefdf50fc49cac37d6146299ec99a67e15
+TestLegalUniversal_v105/main.py::MainWindow._try_send_pending  4b087b55a5b26d8a74c0aceaf28172e970041b0b06a5e5bde5fe12991a9321f3
+TestLegalUniversal_v105/main.py::MainWindow._auto_send_document_request  aedfcbdae6f9117935f62bf2c143bd75565be6847d57e1253cf2755f32385066
+TestLegalUniversal_v105/main.py::MainWindow._on_files_attached  2f491ee6450a73aee85a324c7fdb5a17562c8425ce063beed873b349d3651e73
+TestLegalUniversal_v105/instructions.py::paths_for  22e1ca3c46d6a7f7cc832400e5e3869c5e1c435351093abc1399acdacbdb799e
+TestLegalUniversal_v105/instructions.py::paths_for_record  c8c1af15c7ce2fb102fe1785ca36eaf473457b17a8d938f275d420add7e58790
+TestLegalUniversal_v105/chat_ready.py::required_names  cebaa7f54eb01ae9201aec1c27690fade131c3ba3e925d4e5f099548cb314b5d
+TestLegalUniversal_v105/document_send.py::attachment_count_gate  e6a168b393197bc22a61fee59ad52e425b708b899197e88757fc4c098671267f
+```
+
+ПРАВИЛО ДЕЙСТВИЙ ПРИ БУДУЩЕЙ ПРАВКЕ
+Сначала прочитать этот эталон и сравнить защищённые узлы; затем описать пользователю точное изменение и риск. До отдельного ответа пользователя «да, уверен, меняй этот эталон» код указанных участков не менять. В случае подтверждённой регрессии использовать эти фрагменты и историю Git как источник восстановления, но восстановление тоже согласовать с пользователем.
