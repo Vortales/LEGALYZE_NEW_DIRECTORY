@@ -2245,6 +2245,9 @@ def materials_line_html(line: str, marks: dict) -> str:
         page = MATERIAL_PAGE_CAPTION_RE.match(caption)
         if page:
             title = page.group("title").strip().rstrip("—–-").strip()
+            # Markers in the source caption are formatting delimiters, not
+            # title text. The link title itself is rendered in <strong> below.
+            title = title.replace("**", "").replace("++", "")
             page_number = page.group("page").strip()
             href = html.escape(url, quote=True)
             return (

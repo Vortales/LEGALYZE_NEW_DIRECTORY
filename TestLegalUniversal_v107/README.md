@@ -8,7 +8,7 @@ v107 is a separate source snapshot based on v106. The v105/v106 directories rema
 - **Selected chain row:** rows in the flat “Цепочка этапов” list are explicitly selectable by mouse, and the clicked row remains highlighted through refreshes. The “Пересобрать” button and its caption follow that selected `2.N` node, rather than moving to the next workflow step after a response.
 - **Rebuild and replacement:** “Пересобрать” re-sends a document request for the chosen step. On a successful new response, the previous active document package is archived as `Версия-NNN`; the new PNG, AI answer, document fields, and validation file become the active files. The new rebuild request filename is included in version snapshots.
 - **Repeated facts in a ruling:** request-echo filtering preserves text repeated from the case history while it is inside the current `===ПОСТАНОВЛЕНИЕ===` block; filtering outside the ruling remains unchanged.
-- **Compact HTML links for document pages:** page rows render as two bold links—`Название постановления —` and `стр. N`—both pointing to that page URL. The verbose “N страница · файл: …” tail, visible URL, and `[N]` footnote are omitted.
+- **Compact HTML links for document pages:** page rows render as two bold links—`Название постановления —` and `стр. N`—both pointing to that page URL. The verbose “N страница · файл: …” tail, visible URL, `[N]` footnote, and formatting delimiters (`**`, `++`) are omitted from displayed text.
 
 ## Verification
 

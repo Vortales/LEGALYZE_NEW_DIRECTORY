@@ -216,18 +216,19 @@ def test_v107_material_caption_with_filename_links_without_visible_url():
         assert '<sup class="note">' not in rendered
 
 
-def test_v107_material_page_caption_preserves_emphasis_markers():
-    title = "**О принятии дела** ++к собственному производству++ № 0001-1"
+def test_v107_material_page_caption_removes_formatting_delimiters():
+    source_title = "**О принятии дела** ++к собственному производству++ № 0001-1"
+    clean_title = "О принятии дела к собственному производству № 0001-1"
     url = "https://docossum.com/document/YwwaOKnnfCHT7puoHP3Ioos6fT1SHXui"
-    caption = f"{title} — 1 страница · файл: 0001-1 — Шаг 2 — стр. 1"
+    caption = f"{source_title} — 1 страница · файл: 0001-1 — Шаг 2 — стр. 1"
 
     rendered = dossier.materials_line_html(f"{caption}: {url}", {})
 
-    assert f"<strong>{title} —</strong>" in rendered
+    assert f"<strong>{clean_title} —</strong>" in rendered
     assert "<strong>стр. 1</strong>" in rendered
     assert rendered.count(f'href="{url}"') == 2
-    assert "**" in rendered
-    assert "++" in rendered
+    assert "**" not in rendered
+    assert "++" not in rendered
     assert "файл:" not in rendered
 
 
