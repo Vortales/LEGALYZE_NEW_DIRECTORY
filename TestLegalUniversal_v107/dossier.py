@@ -1955,6 +1955,14 @@ PER_PAGE_SUB_RE = re.compile(
     r"^(?P<title>.+?)\s*[–—-]\s*(?P<page>\d+)\s*страниц\w*"
     r"(?:\s*:\s*(?P<url>https?://\S+))?\s*$", re.IGNORECASE)
 
+#: Длинная подпись страницы из пользовательской формы содержит ещё имя
+#: локального PNG: «Название — 1 страница · файл: 0001-1 — Шаг 2 — стр. 1».
+#: Для HTML-ссылки показываем короткий номер страницы, а не имя файла.
+MATERIAL_PAGE_CAPTION_RE = re.compile(
+    r"^(?P<title>.+?)\s*[—–-]\s*(?P<page>\d+)\s*"
+    r"(?:страниц\w*|стр\.?)"
+    r"(?:\s*[·•]\s*файл\s*:\s*.*)?\s*$", re.IGNORECASE)
+
 
 def is_page_subitem(line: str) -> bool:
     """Строка «… – 1 страница» — подпункт страниц постановления (v87, п.1)."""
@@ -2234,6 +2242,16 @@ def materials_line_html(line: str, marks: dict) -> str:
     if match and not link_pairs(text):
         url = match.group("url").rstrip(".,;:")
         caption = match.group("caption").strip()
+        page = MATERIAL_PAGE_CAPTION_RE.match(caption)
+        if page:
+            title = page.group("title").strip().rstrip("—–-").strip()
+            page_number = page.group("page").strip()
+            href = html.escape(url, quote=True)
+            return (
+                '<a href="' + href + '" target="_blank" rel="noopener">'
+                '<strong>' + html.escape(title + " —") + '</strong></a> '
+                '<a href="' + href + '" target="_blank" rel="noopener">'
+                '<strong>стр. ' + html.escape(page_number) + '</strong></a>')
         number = marks.setdefault(url, len(marks) + 1)
         return ('<a href="' + html.escape(url, quote=True) + '" target="_blank" '
                 'rel="noopener">' + html.escape(caption) + "</a>"

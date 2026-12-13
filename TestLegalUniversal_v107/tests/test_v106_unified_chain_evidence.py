@@ -192,15 +192,43 @@ def test_v107_answer_keeps_request_repeated_facts_inside_ruling():
 
 
 def test_v107_material_caption_with_filename_links_without_visible_url():
-    caption = (
-        "О возбуждении уголовного дела № 0001-1 — 1 страница · файл: "
-        "0001-1 — Шаг 2 — стр. 1"
-    )
+    title = "О принятии дела к собственному производству № 0001-1"
+    rows = [
+        ("1", "https://docossum.com/document/YwwaOKnnfCHT7puoHP3Ioos6fT1SHXui"),
+        ("2", "https://docossum.com/document/1T5LhMdSwO68PJIfg1oUEa4OrXRFS7PS"),
+    ]
+    for page, url in rows:
+        caption = (
+            f"{title} — {page} страница · файл: "
+            f"0001-1 — Шаг 2 — стр. {page}"
+        )
+        rendered = dossier.materials_line_html(f"{caption}: {url}", {})
+        expected = (
+            f'<a href="{url}" target="_blank" rel="noopener">'
+            f"<strong>{title} —</strong></a> "
+            f'<a href="{url}" target="_blank" rel="noopener">'
+            f"<strong>стр. {page}</strong></a>"
+        )
+        assert rendered == expected
+        assert f"{page} страница" not in rendered
+        assert "файл:" not in rendered
+        assert f">{url}</a>" not in rendered
+        assert '<sup class="note">' not in rendered
+
+
+def test_v107_material_page_caption_preserves_emphasis_markers():
+    title = "**О принятии дела** ++к собственному производству++ № 0001-1"
     url = "https://docossum.com/document/YwwaOKnnfCHT7puoHP3Ioos6fT1SHXui"
+    caption = f"{title} — 1 страница · файл: 0001-1 — Шаг 2 — стр. 1"
+
     rendered = dossier.materials_line_html(f"{caption}: {url}", {})
-    assert f'href="{url}"' in rendered
-    assert f">{caption}</a>" in rendered
-    assert f">{url}</a>" not in rendered
+
+    assert f"<strong>{title} —</strong>" in rendered
+    assert "<strong>стр. 1</strong>" in rendered
+    assert rendered.count(f'href="{url}"') == 2
+    assert "**" in rendered
+    assert "++" in rendered
+    assert "файл:" not in rendered
 
 
 def test_v107_shared_government_instruction_has_penalty_based_conviction_rule():
