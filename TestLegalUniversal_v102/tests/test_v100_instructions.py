@@ -202,7 +202,8 @@ def test_menu_request_composer_stays_file_only_including_ogp():
     assert "_send_document_attachments" in pending
     sender = source.split("def _send_document_attachments", 1)[1].split(
         "def _try_send_pending", 1)[0]
-    assert "JS_STOP_AND_SEND" in sender
+    assert "JS_DOCUMENT_SEND_COORDS" in sender
+    assert '"Input.dispatchMouseEvent"' in sender
     assert "attachment_count_gate" in sender
     assert "_confirm_automatic_send" not in sender
     assert "user_action_required=False" in pending

@@ -117,7 +117,8 @@ def test_documents_auto_send_after_verified_attachments_without_manual_step():
     pending = _method_body(main, "_try_send_pending")
     assert "_send_document_attachments" in pending
     sender = _method_body(main, "_send_document_attachments")
-    assert "JS_STOP_AND_SEND" in sender
+    assert "JS_DOCUMENT_SEND_COORDS" in sender
+    assert '"Input.dispatchMouseEvent"' in sender
     assert "attachment_count_gate" in sender
     assert "_confirm_automatic_send" not in sender
     assert "user_action_required=False" in pending

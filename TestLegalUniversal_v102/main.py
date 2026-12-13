@@ -1524,6 +1524,68 @@ JS_STOP_AND_SEND = r"""
 })()
 """
 
+# Document: resolve the one active Send control in the current composer, then
+# let CDP deliver a trusted mouse click. DOMElement.click() is synthetic and
+# does not reliably activate Google's chat send action.
+JS_DOCUMENT_SEND_COORDS = r"""
+(() => {
+    const visible = (el) => {
+        try {
+            const r = el.getBoundingClientRect();
+            if (!(r.width > 0 && r.height > 0) || !el.getClientRects().length) return false;
+            for (let node = el, depth = 0; node && depth < 32; node = node.parentElement, depth++) {
+                const style = getComputedStyle(node);
+                if (style.display === 'none' || style.visibility === 'hidden'
+                        || style.visibility === 'collapse' || Number(style.opacity) === 0) return false;
+            }
+            return true;
+        } catch (e) { return false; }
+    };
+    const selector = 'button[data-xid="input-plate-send-button"], '
+        + 'button[aria-label="Отправить"], button[aria-label="Send"], '
+        + 'button[aria-label*="Send message" i], '
+        + 'button[aria-label*="Отправить сообщение" i], '
+        + 'button[data-testid*="send" i], button[data-test-id*="send" i]';
+    const composers = Array.from(document.querySelectorAll(
+        'textarea,[contenteditable="true"],[role="textbox"]')).filter(visible);
+    const buttons = Array.from(document.querySelectorAll(selector)).filter(visible);
+    const enabled = (button) => !!button && !button.disabled
+        && !button.hasAttribute('disabled')
+        && String(button.getAttribute('aria-disabled') || '').toLowerCase() !== 'true'
+        && !['-1'].includes(String(button.getAttribute('tabindex') || ''))
+        && !/(?:IbS5tc|wdK4Nc)/.test(String(button.className || ''));
+    let chosen = null;
+    let chosenDepth = Infinity;
+    for (const composer of composers) {
+        let scope = composer;
+        for (let depth = 0; scope && scope !== document.body && depth <= 12;
+             depth++, scope = scope.parentElement) {
+            const candidates = buttons.filter((button) => scope === button || scope.contains(button));
+            if (!candidates.length) continue;
+            const candidate = candidates.find(enabled);
+            if (candidate && depth < chosenDepth) {
+                chosen = candidate;
+                chosenDepth = depth;
+            }
+            break;
+        }
+    }
+    if (!chosen) return {ok: false, reason: buttons.length ? 'send_button_disabled' : 'send_button_not_found'};
+    const rect = chosen.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0
+            || x >= window.innerWidth || y >= window.innerHeight) {
+        return {ok: false, reason: 'send_button_outside_viewport'};
+    }
+    const hit = document.elementFromPoint(x, y);
+    if (hit && hit !== chosen && !chosen.contains(hit)) {
+        return {ok: false, reason: 'send_button_obscured'};
+    }
+    return {ok: true, x, y, target: 'current-composer-send'};
+})()
+"""
+
 JS_MIC_VOICE_SEND_COORDS = r"""
 (() => {
     const el = document.querySelector(
@@ -8011,24 +8073,52 @@ class MainWindow(QMainWindow):
             return {"ok": False, "clicked": False,
                     "reason": "send_button_not_ready"}
 
-        # A transport failure after asking the browser to click is ambiguous:
-        # never replay the attachment set or click again; the caller starts the
-        # same answer watcher used by a successful click.
+        # Resolve the current Send button and use a trusted CDP mouse gesture.
+        # A synthetic DOM .click() can return success without sending in Google AI.
         try:
-            evaluated = page.eval(JS_STOP_AND_SEND, timeout=4)
+            evaluated = page.eval(JS_DOCUMENT_SEND_COORDS, timeout=4)
             raw = evaluated.get("value") if isinstance(evaluated, dict) else None
         except Exception:
-            diag.exception("documents.send.click_result_unavailable")
-            return {"ok": False, "clicked": True,
-                    "reason": "send_click_result_unavailable",
+            diag.exception("documents.send.button_probe_failed")
+            raw = None
+        if not isinstance(raw, dict) or raw.get("ok") is not True:
+            reason = raw.get("reason") if isinstance(raw, dict) else None
+            return {"ok": False, "clicked": False,
+                    "reason": str(reason or "send_button_not_found"),
                     "baseline_answer_hash": baseline_hash,
                     "attachment_count": final_gate}
-        result = dict(raw) if isinstance(raw, dict) else {
-            "ok": False, "clicked": True, "reason": "invalid_send_result"}
-        result["baseline_answer_hash"] = baseline_hash
-        result["attachment_count"] = final_gate
-        if result.get("ok"):
-            result["confirmed_by"] = "expected_attachment_count_and_active_send"
+        try:
+            x, y = float(raw.get("x")), float(raw.get("y"))
+            if not (math.isfinite(x) and math.isfinite(y)):
+                raise ValueError("non-finite send-button coordinates")
+        except (TypeError, ValueError):
+            return {"ok": False, "clicked": False,
+                    "reason": "invalid_send_button_coordinates",
+                    "baseline_answer_hash": baseline_hash,
+                    "attachment_count": final_gate}
+
+        press_attempted = False
+        try:
+            page.send("Input.dispatchMouseEvent", {
+                "type": "mouseMoved", "x": x, "y": y}, timeout=3)
+            press_attempted = True
+            page.send("Input.dispatchMouseEvent", {
+                "type": "mousePressed", "button": "left", "x": x, "y": y,
+                "clickCount": 1}, timeout=3)
+            page.send("Input.dispatchMouseEvent", {
+                "type": "mouseReleased", "button": "left", "x": x, "y": y,
+                "clickCount": 1}, timeout=3)
+        except Exception:
+            diag.exception("documents.send.cdp_click_failed")
+            return {"ok": False, "clicked": press_attempted,
+                    "reason": "cdp_send_click_unconfirmed",
+                    "baseline_answer_hash": baseline_hash,
+                    "attachment_count": final_gate}
+
+        result = {"ok": True, "clicked": True, "action": "trusted-cdp-send-click",
+                  "baseline_answer_hash": baseline_hash,
+                  "attachment_count": final_gate,
+                  "confirmed_by": "expected_attachment_count_and_active_send"}
         return result
 
     def _try_send_pending(self):

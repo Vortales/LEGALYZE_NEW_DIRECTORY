@@ -43,12 +43,69 @@ def test_send_gate_checks_count_and_current_active_composer_before_one_click():
         "def _try_send_pending", 1)[0]
     assert sender.count("attachment_count_gate") == 2  # before and immediately before click
     assert sender.count("_send_button_ready(") == 2
-    assert "page.eval(JS_STOP_AND_SEND" in sender
-    assert '"confirmed_by"] = "expected_attachment_count_and_active_send"' in sender
+    assert "page.eval(JS_DOCUMENT_SEND_COORDS" in sender
+    assert '"Input.dispatchMouseEvent"' in sender
+    assert '"type": "mousePressed"' in sender
+    assert '"type": "mouseReleased"' in sender
+    assert "JS_STOP_AND_SEND" not in sender
+    assert "el.click()" not in sender
+    assert '"confirmed_by": "expected_attachment_count_and_active_send"' in sender
     assert "_confirm_automatic_send" not in sender
     assert "_document_conversation_snapshot" not in source
     assert "JS_DOCUMENT_CONVERSATION_SNAPSHOT" not in source
     assert "compare_attachment_sets" not in sender
+
+
+def test_document_button_probe_returns_current_composer_send_coordinates():
+    import json
+    import shutil
+    import subprocess
+
+    node = shutil.which("node")
+    if not node:
+        return
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    script = source.split("JS_DOCUMENT_SEND_COORDS = r\"\"\"", 1)[1].split(
+        "\n\"\"\"", 1)[0]
+    harness = r'''const vm = require('vm');
+function run({disabled=false, covered=false}={}) {
+  const body = {contains: () => true, parentElement: null};
+  const row = {parentElement: body, contains: (el) => el === composer || el === button};
+  const composer = {parentElement: row, disabled:false, readOnly:false,
+    contains:(el)=>el===composer, getClientRects:()=>[{}],
+    getBoundingClientRect:()=>({left:100,top:200,width:300,height:40})};
+  const button = {parentElement:row, disabled, className:'',
+    hasAttribute:(name)=>name==='disabled' && disabled,
+    getAttribute:(name)=> name==='aria-label'?'Отправить':name==='tabindex'?'0':'',
+    getClientRects:()=>[{}], getBoundingClientRect:()=>({left:360,top:210,width:40,height:30}),
+    contains:(el)=>el===button};
+  const document = {body, querySelectorAll:(selector)=>selector.includes('textarea')?[composer]:[button],
+    elementFromPoint:()=>covered?{}:button};
+  const context = {document, window:{innerWidth:1000,innerHeight:800},
+    getComputedStyle:()=>({display:'block',visibility:'visible',opacity:'1'}), Number};
+  return vm.runInNewContext(SCRIPT, context);
+}
+const valid=run();
+if (!valid.ok || valid.x!==380 || valid.y!==225) throw Error('active composer button coordinates missing');
+if (run({disabled:true}).ok) throw Error('disabled Send was accepted');
+if (run({covered:true}).ok) throw Error('covered Send was accepted');
+'''.replace("SCRIPT", json.dumps(script))
+    result = subprocess.run([node, "-e", harness], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+
+
+def test_document_send_uses_a_single_trusted_cdp_mouse_click():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    sender = source.split("def _send_document_attachments", 1)[1].split(
+        "def _try_send_pending", 1)[0]
+    move = sender.index('"type": "mouseMoved"')
+    press = sender.index('"type": "mousePressed"')
+    release = sender.index('"type": "mouseReleased"')
+    assert move < press < release
+    assert sender.count('"type": "mousePressed"') == 1
+    assert sender.count('"type": "mouseReleased"') == 1
+    assert "press_attempted = True" in sender
+    assert '"clicked": press_attempted' in sender
 
 
 def test_pending_and_direct_document_paths_wait_after_click_without_retrying():
