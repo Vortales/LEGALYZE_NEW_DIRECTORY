@@ -1522,11 +1522,10 @@ JS_STOP_AND_SEND = r"""
 })()
 """
 
-# Резервный путь ТОЛЬКО для обычного голосового ввода: на некоторых
-# композерах после распознавания текста штатная кнопка Send отсутствует.
-# Python вызывает CDP Enter лишь после send_button_not_found и подтверждения
-# видимого непустого composer; режим «Документ» отсекается до этого вызова.
-JS_MIC_ENTER_READY = r"""
+# Предварительная проверка текста и точная цель второго нажатия микрофона.
+# Отправка ищет только кнопку голосового composer; никаких Enter или общих
+# Send-кнопок в этой ветке нет. Ожидание кнопки ограничено в Python.
+JS_MIC_TEXT_READY = r"""
 (() => {
     const editors = Array.from(document.querySelectorAll(
         'textarea, [contenteditable="true"], [role="textbox"]'));
@@ -1543,8 +1542,32 @@ JS_MIC_ENTER_READY = r"""
             : String(editor.innerText || editor.textContent || '');
     } catch (e) {}
     if (!value.trim()) return { ready: false, reason: 'composer_empty' };
-    try { editor.focus(); } catch (e) {}
-    return { ready: true, action: 'enter', length: value.length };
+    return { ready: true };
+})()
+"""
+
+JS_MIC_VOICE_SEND_COORDS = r"""
+(() => {
+    const el = document.querySelector(
+        'button[data-xid="input-plate-voice-send-button"]');
+    if (!el) return { ok: false, reason: 'not_found' };
+    let rect;
+    try {
+        rect = el.getBoundingClientRect();
+        const visible = el.getClientRects().length > 0 && rect.width > 0 && rect.height > 0
+            && getComputedStyle(el).visibility !== 'hidden'
+            && getComputedStyle(el).display !== 'none';
+        if (!visible) return { ok: false, reason: 'not_visible' };
+    } catch (e) { return { ok: false, reason: 'not_visible' }; }
+    try {
+        const aria = String(el.getAttribute('aria-disabled') || '').toLowerCase();
+        if (el.disabled || el.hasAttribute('disabled') || aria === 'true'
+                || String(el.getAttribute('tabindex') || '') === '-1') {
+            return { ok: false, reason: 'disabled' };
+        }
+    } catch (e) { return { ok: false, reason: 'state_unknown' }; }
+    return { ok: true, x: rect.left + rect.width / 2,
+             y: rect.top + rect.height / 2 };
 })()
 """
 
@@ -6201,14 +6224,15 @@ class MainWindow(QMainWindow):
     def _cdp_click_coords(self, x, y):
         page = getattr(self.worker, "page", None) if self.worker else None
         if not page or x is None or y is None:
-            return
+            return False
         try:
             page.send("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": float(x), "y": float(y)}, timeout=2)
             page.send("Input.dispatchMouseEvent", {"type": "mousePressed", "button": "left", "x": float(x), "y": float(y), "clickCount": 1}, timeout=2)
             page.send("Input.dispatchMouseEvent", {"type": "mouseReleased", "button": "left", "x": float(x), "y": float(y), "clickCount": 1}, timeout=2)
+            return True
         except Exception:
             diag.exception("main.py:3165")
-            pass
+            return False
 
     def _document_send_active_for_mic(self):
         """Whether the Documents file-only workflow currently owns the composer."""
@@ -6324,70 +6348,13 @@ class MainWindow(QMainWindow):
             self._set_status("Отправка запроса…", THEME["accent"])
 
             if self.native_mode:
-                # Сначала подтверждаем, что распознавание действительно записало текст
-                # в видимый composer. Пустой запрос не отправляем.
-                def on_enter_ready(check):
-                    if not (isinstance(check, dict) and check.get("ready") is True):
-                        reason = check.get("reason") if isinstance(check, dict) else "no_result"
-                        diag.event("mic.send_missing", reason=str(reason))
-                        self._set_status(
-                            "Текст распознан, но поле отправки не готово — проверьте страницу",
-                            THEME["danger"])
-                        return
-                    # Recheck immediately before the fallback: a Documents
-                    # request may have taken ownership while CDP was evaluating.
-                    if self._document_send_active_for_mic():
-                        diag.event("mic.blocked_document_workflow")
-                        self._set_status(
-                            "Голосовая отправка остановлена: выполняется заявка «Документ»",
-                            THEME["muted"])
-                        return
-                    page = getattr(self.worker, "page", None) if self.worker else None
-                    if not page:
-                        diag.event("mic.send_missing", reason="page_unavailable")
-                        self._set_status("Страница недоступна — голосовой запрос не отправлен",
-                                         THEME["danger"])
-                        return
-                    try:
-                        page.send("Input.dispatchKeyEvent", {
-                            "type": "keyDown", "key": "Enter", "code": "Enter",
-                            "windowsVirtualKeyCode": 13, "nativeVirtualKeyCode": 13,
-                        }, timeout=2)
-                        page.send("Input.dispatchKeyEvent", {
-                            "type": "keyUp", "key": "Enter", "code": "Enter",
-                            "windowsVirtualKeyCode": 13, "nativeVirtualKeyCode": 13,
-                        }, timeout=2)
-                        # Log only that the Enter fallback was attempted. CDP
-                        # key delivery is not proof that the site accepted it.
-                        diag.event("mic.send_enter_attempted")
-                        QTimer.singleShot(2500, lambda: self._set_status("Готов к работе", THEME["ok"]))
-                    except Exception:
-                        diag.exception("main.mic_send_enter")
-                        diag.event("mic.send_missing", reason="enter_failed")
-                        self._set_status("Не удалось отправить голосовой запрос",
-                                         THEME["danger"])
-
-                def on_native_send(val):
-                    if isinstance(val, dict) and val.get("ok") is True:
-                        diag.event("mic.native_sent", result=str(val.get("action") or "ok"))
-                        QTimer.singleShot(2500, lambda: self._set_status("Готов к работе", THEME["ok"]))
-                        return
-                    reason = str(val.get("reason") or "") if isinstance(val, dict) else ""
-                    if reason == "send_button_not_found":
-                        self._page_eval_async(JS_MIC_ENTER_READY, timeout=3,
-                                              callback=on_enter_ready)
-                        return
-                    diag.event("mic.send_missing", reason=reason or "unknown")
-                    self._set_status("Кнопка отправки не найдена — проверьте страницу",
-                                     THEME["danger"])
-
+                # Подтверждаем, что распознанный текст появился, затем отдельный
+                # ограниченный цикл ищет только кнопку voice-send и нажимает её.
                 def on_native_text_ready(check):
                     if not (isinstance(check, dict) and check.get("ready") is True):
                         reason = check.get("reason") if isinstance(check, dict) else "no_result"
                         diag.event("mic.no_text_before_send", reason=str(reason))
                         if reason == "composer_empty":
-                            # The recording may still be active; keep the UI
-                            # toggled on so the user can continue speaking.
                             self.mic_active = True
                             self.chip_mic.set_active(True)
                             self._set_status("Текст пока не распознан — продолжайте говорить",
@@ -6403,10 +6370,9 @@ class MainWindow(QMainWindow):
                             "Голосовая отправка остановлена: выполняется заявка «Документ»",
                             THEME["muted"])
                         return
-                    self._page_eval_async(JS_STOP_AND_SEND, timeout=3,
-                                          callback=on_native_send)
+                    self._native_mic_send_button()
 
-                self._page_eval_async(JS_MIC_ENTER_READY, timeout=3,
+                self._page_eval_async(JS_MIC_TEXT_READY, timeout=3,
                                       callback=on_native_text_ready)
             else:
                 def on_send_eval(val):
@@ -6423,6 +6389,53 @@ class MainWindow(QMainWindow):
                 QTimer.singleShot(2500, lambda: self._set_status("Готов к работе", THEME["ok"]))
 
 
+
+    def _native_mic_send_button(self):
+        """Wait briefly for the exact voice-send button, then click it once."""
+        def task():
+            deadline = time.monotonic() + 2.4
+            reason = "not_found"
+            while time.monotonic() < deadline:
+                if self._document_send_active_for_mic():
+                    diag.event("mic.blocked_document_workflow")
+                    self._set_status(
+                        "Голосовая отправка остановлена: выполняется заявка «Документ»",
+                        THEME["muted"])
+                    return
+                page = getattr(self.worker, "page", None) if self.worker else None
+                if page is None:
+                    reason = "page_unavailable"
+                    break
+                try:
+                    value = page.eval(JS_MIC_VOICE_SEND_COORDS, timeout=1).get("value")
+                except Exception:
+                    value = None
+                    reason = "probe_failed"
+                if isinstance(value, dict) and value.get("ok") is True:
+                    if self._document_send_active_for_mic():
+                        diag.event("mic.blocked_document_workflow")
+                        self._set_status(
+                            "Голосовая отправка остановлена: выполняется заявка «Документ»",
+                            THEME["muted"])
+                        return
+                    if self._cdp_click_coords(value.get("x"), value.get("y")):
+                        diag.event("mic.native_send_button_clicked",
+                                   target="input-plate-voice-send-button")
+                        self._set_status("Нажата кнопка отправки голосового текста",
+                                         THEME["ok"])
+                        return
+                    reason = "click_failed"
+                    break
+                if isinstance(value, dict):
+                    reason = str(value.get("reason") or "not_found")
+                time.sleep(0.12)
+
+            diag.event("mic.native_send_button_missing", reason=reason)
+            self._set_status(
+                "Кнопка отправки голосового текста не появилась или неактивна — запрос не отправлен",
+                THEME["danger"])
+
+        threading.Thread(target=task, daemon=True).start()
 
     def _native_mic_start(self):
         """Первое нажатие: запустить ШТАТНУЮ запись голоса страницы."""

@@ -312,9 +312,18 @@ class SourceTests(unittest.TestCase):
         self.assertIn('_document_send_active_for_mic', body)
         self.assertIn('JS_MIC_START', body)
         self.assertIn('JS_STOP_AND_SEND', body)
-        self.assertIn('JS_MIC_ENTER_READY', body)
-        self.assertIn('Input.dispatchKeyEvent', body)
-        self.assertIn('send_button_not_found', body)
+        self.assertNotIn('Input.dispatchKeyEvent', body)
+        self.assertNotIn('JS_MIC_ENTER_READY', main_src)
+        self.assertIn('def _native_mic_send_button', main_src)
+        self.assertIn('JS_MIC_VOICE_SEND_COORDS', main_src)
+        sender = next(n for n in ast.walk(tree)
+                      if isinstance(n, ast.FunctionDef)
+                      and n.name == '_native_mic_send_button')
+        sender_body = ast.unparse(sender)
+        self.assertIn('2.4', sender_body)
+        self.assertIn('time.sleep(0.12)', sender_body)
+        self.assertIn('_cdp_click_coords', sender_body)
+        self.assertNotIn('Input.dispatchKeyEvent', sender_body)
         self.assertNotIn('mic.disabled_file_only', body)
         self.assertIn('def _native_mic_start', main_src)
         self.assertIn('def _native_mic_verify', main_src)
@@ -327,29 +336,41 @@ class SourceTests(unittest.TestCase):
         self.assertIn('_doc_watch_timer', scoped_body)
 
     @skip_node
-    def test_mic_enter_fallback_requires_visible_nonempty_composer(self):
-        # The Enter fallback is scoped to a real, visible text composer and
-        # must never submit an empty recording.
+    def test_mic_send_targets_only_active_voice_send_button(self):
+        # Voice send is an exact button click, never Enter or a generic Send.
         script = r'''
 const vm = require('vm');
 const src = MIC_SOURCE;
-function run(editor) {
-  const document = {querySelectorAll: () => editor ? [editor] : []};
-  return vm.runInNewContext(src, {document});
+const target = 'button[data-xid="input-plate-voice-send-button"]';
+function makeButton(overrides = {}) {
+  return Object.assign({
+    disabled: false, attrs: {},
+    getClientRects: () => [{}],
+    getBoundingClientRect: () => ({left: 10, top: 20, width: 40, height: 40}),
+    getAttribute(name) { return this.attrs[name] || null; },
+    hasAttribute(name) { return name in this.attrs; }
+  }, overrides);
 }
-const visible = {
-  value: 'распознанный текст', disabled: false, readOnly: false,
-  hidden: false, getAttribute: () => null, getClientRects: () => [{}], focus() {}
-};
-const ready = run(visible);
-if (!ready.ready || ready.action !== 'enter') throw Error('valid composer rejected');
-visible.value = '   ';
-if (run(visible).ready) throw Error('empty composer may not submit');
-visible.value = 'распознанный текст';
-visible.getClientRects = () => [];
-if (run(visible).ready) throw Error('hidden composer may not submit');
-console.log('mic enter preflight ok');
-'''.replace('MIC_SOURCE', json.dumps(literal('JS_MIC_ENTER_READY', 'main.py')))
+function run(button) {
+  const seen = [];
+  const document = {querySelector: (selector) => { seen.push(selector); return button; }};
+  const result = vm.runInNewContext(src, {
+    document, getComputedStyle: () => ({visibility: 'visible', display: 'block'})
+  });
+  if (seen.length !== 1 || seen[0] !== target)
+    throw Error('not the exact voice-send button: ' + seen.join(','));
+  return result;
+}
+const active = run(makeButton());
+if (!active.ok || active.x !== 30 || active.y !== 40)
+  throw Error('active button coordinates not returned');
+if (run(null).reason !== 'not_found') throw Error('missing button accepted');
+if (run(makeButton({disabled: true})).reason !== 'disabled')
+  throw Error('disabled button accepted');
+if (run(makeButton({getClientRects: () => []})).reason !== 'not_visible')
+  throw Error('hidden button accepted');
+console.log('exact voice-send selector ok');
+'''.replace('MIC_SOURCE', json.dumps(literal('JS_MIC_VOICE_SEND_COORDS', 'main.py')))
         res = subprocess.run([NODE, '-e', script], capture_output=True,
                              text=True, timeout=20)
         self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
