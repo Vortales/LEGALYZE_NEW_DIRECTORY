@@ -1123,23 +1123,50 @@ return {present: names.length, uploading: uploading, errors: errors,
 # и `tabindex="-1"`; когда всё принято — классы снимаются, `tabindex="0"`.
 JS_SEND_BUTTON = r"""
 (() => {
-const selectors = [
-    'button[data-xid="input-plate-send-button"]',
-    'button[aria-label="Отправить"]',
-    'button[aria-label="Send"]'
-];
-for (const sel of selectors) {
-    const el = document.querySelector(sel);
-    if (!el) continue;
-    return {
-        found: true,
-        classes: String(el.className || ''),
-        tabindex: String(el.getAttribute('tabindex') || ''),
-        disabled: !!el.disabled || el.hasAttribute('disabled'),
-        aria_disabled: String(el.getAttribute('aria-disabled') || '')
-    };
+const buttonSelector = 'button[data-xid="input-plate-send-button"], '
+    + 'button[aria-label="Отправить"], button[aria-label="Send"]';
+const visible = (el) => {
+    try {
+        const r = el.getBoundingClientRect();
+        if (!(r.width > 0 && r.height > 0)) return false;
+        if (typeof getComputedStyle === 'function') {
+            for (let node = el, depth = 0; node && depth < 32; node = node.parentElement, depth++) {
+                const style = getComputedStyle(node);
+                if (style.display === 'none' || style.visibility === 'hidden'
+                        || style.visibility === 'collapse' || Number(style.opacity) === 0) return false;
+            }
+        }
+        return true;
+    } catch (e) { return false; }
+};
+const composers = Array.from(document.querySelectorAll(
+    'textarea,[contenteditable="true"],[role="textbox"]')).filter(visible);
+let chosen = null;
+let chosenScore = -1;
+for (const composer of composers) {
+    let scope = composer;
+    for (let depth = 0; scope && depth <= 12; depth++, scope = scope.parentElement) {
+        try {
+            const buttons = Array.from(scope.querySelectorAll(buttonSelector)).filter(visible);
+            if (!buttons.length) continue;
+            const cards = scope.querySelectorAll('div.gcB4oc, div.ArblTe, div.zrI2ad').length;
+            const score = cards * 100 - depth;
+            if (score > chosenScore) { chosen = buttons[0]; chosenScore = score; }
+            break;
+        } catch (e) {}
+    }
 }
-return { found: false };
+if (!chosen) {
+    chosen = Array.from(document.querySelectorAll(buttonSelector)).find(visible) || null;
+}
+if (!chosen) return {found: false};
+return {
+    found: true,
+    classes: String(chosen.className || ''),
+    tabindex: String(chosen.getAttribute('tabindex') || ''),
+    disabled: !!chosen.disabled || chosen.hasAttribute('disabled'),
+    aria_disabled: String(chosen.getAttribute('aria-disabled') || '')
+};
 })()
 """
 
@@ -2047,11 +2074,24 @@ def check_state(page: CDP):
                 send = ugate.normalize_send(page.eval(JS_SEND_BUTTON, timeout=2).get("value"))
             except Exception:
                 diag.exception("main.check_send_button")
+            names = _unique_names(names)
+            uploading = bool(value.get("uploading", False))
+            # Google AI can leave the decorative card progressbar mounted after
+            # the active composer has enabled its own Send button. In that
+            # state, the scoped button is the authoritative readiness signal;
+            # only named, error-free cards are promoted to ready.
+            if send.get("enabled") and chips and all(
+                    str(chip.get("name") or "").strip() and not chip.get("error")
+                    for chip in chips):
+                names = _unique_names(names + [chip["name"] for chip in chips])
+                chips = [dict(chip, uploading=False) for chip in chips]
+                present = len(names)
+                uploading = False
             return {
                 "probe_ok": bool(value.get("probe_ok", True)),
                 "present": present,
-                "uploading": bool(value.get("uploading", False)),
-                "names": _unique_names(names),
+                "uploading": uploading,
+                "names": names,
                 "chips": chips,
                 "errors": int(value.get("errors", 0) or 0),
                 "chip_scan": {
@@ -3918,8 +3958,11 @@ class UploadThread(QThread):
         # идёт с прежними двумя файлами.
         self.instruction_paths = list(instruction_paths or [])
         self.attachment_ledger = attachment_ledger or aman.AttachmentAttemptLedger()
-        # Once the whole set was confirmed, continue monitoring this chat and
-        # permit one re-arm per stable missing-file observation.
+        # Remember named attachments seen in this chat. A stable disappearance
+        # of one previously observed file can then re-arm only that path.
+        self.observed_attachment_names = set()
+        self._rearmed_paths = set()
+        self._injected_paths = set()
         self.rearm_cleared = False
         self.token = token
 
@@ -4120,15 +4163,28 @@ class UploadThread(QThread):
             diag.event("upload.page_refreshed")
 
     def _rearm_confirmed_missing(self, state, names, chips) -> list:
-        """Release only paths missing in two consecutive probes after success."""
-        if (not self.rearm_cleared or not self.attachment_ledger.has_attempted()
-                or state.get("uploading")):
+        """Release only a previously seen, stably missing attachment path.
+
+        A per-path latch is consumed before retrying, so a failed injection
+        cannot turn into an automatic duplicate loop. The latch is cleared only
+        when that named chip is observed again.
+        """
+        if not self.attachment_ledger.has_attempted() or state.get("uploading"):
             return []
         if any(not str(chip.get("name") or "").strip() for chip in chips):
             return []
         if int(state.get("present", 0) or 0) > len(names):
             return []
-        missing = self._missing_files(names) if names else self._all_files()
+        self.observed_attachment_names.update(
+            str(name).strip().casefold() for name in names if str(name or "").strip())
+        for path in self._all_files():
+            key = str(Path(path).resolve())
+            if _chat_has_file(names, Path(path).name):
+                self._rearmed_paths.discard(key)
+        missing = [path for path in self._missing_files(names)
+                   if (TEMPLATE_EXPORT_NAME if path == self.template_path
+                       else Path(path).name).casefold() in self.observed_attachment_names
+                   and str(Path(path).resolve()) not in self._rearmed_paths]
         if not missing:
             return []
         time.sleep(0.25)
@@ -4144,26 +4200,27 @@ class UploadThread(QThread):
                 or ugate.error_chips(again_chips)
                 or any(not str(chip.get("name") or "").strip()
                        for chip in again_chips)
-                or int(again.get("present", 0) or 0) > len(again_names)):
+                or int(again.get("present", 0) or 0) > len(again_names)
+                or not again_names):
             return []
-        # An entirely empty scan is ambiguous (composer switch, probe failure,
-        # or full manual cleanup). Only re-arm when at least one known sibling
-        # attachment remains in the same composer scope.
-        if not again_names:
-            return []
-        missing = self._missing_files(again_names)
+        missing = [path for path in self._missing_files(again_names)
+                   if (TEMPLATE_EXPORT_NAME if path == self.template_path
+                       else Path(path).name).casefold() in self.observed_attachment_names
+                   and str(Path(path).resolve()) not in self._rearmed_paths]
         if not missing:
             return []
         released = self.attachment_ledger.release_paths(missing)
-        # Consume this re-arm before injection: a failed attempt must not
-        # create a retry loop. It is re-enabled only after full confirmation.
-        self.rearm_cleared = False
         if released:
+            # Latch every candidate before injection; if injection fails or the
+            # chip scan lags, do not issue another copy on the next poll.
+            self._rearmed_paths.update(str(Path(path).resolve()) for path in missing)
+            self.rearm_cleared = False
             diag.event("upload.ledger_rearmed", released=released,
                        required=self._required_count(),
                        present=int(again.get("present", 0) or 0),
-                       reason="stable-missing-after-prior-success")
-        return missing
+                       reason="stable-missing-previously-observed-path")
+            return missing
+        return []
 
     def run(self):
         """Прикрепить каждый нужный файл максимум один раз и проверить чипы."""
@@ -4206,6 +4263,35 @@ class UploadThread(QThread):
                 names = [str(name or "").strip()
                          for name in (state.get("names") or [])
                          if str(name or "").strip()]
+                send_state = state.get("send") or {}
+                # When Google exposes the cards but strips their filename text,
+                # the exact full set injected by this worker plus a ready Send
+                # button and matching card count is a safe set-level fallback.
+                # Never infer names from a partial or foreign attachment set.
+                unnamed = [chip for chip in chips
+                           if not str(chip.get("name") or "").strip()]
+                injected_all = all(str(Path(path).resolve()) in self._injected_paths
+                                   for path in files)
+                if (send_state.get("enabled") and injected_all and files
+                        and present == len(files) and len(chips) == present
+                        and len(unnamed) == len(chips)
+                        and not ugate.error_chips(chips)):
+                    inferred_names = [TEMPLATE_EXPORT_NAME if path == self.template_path
+                                      else Path(path).name for path in files]
+                    names = _unique_names(inferred_names)
+                    chips = [dict(chip, name=inferred_names[index], uploading=False)
+                             for index, chip in enumerate(chips)]
+                    state["uploading"] = False
+                    state["present"] = len(names)
+                    present = len(names)
+                    diag.event("upload.names_inferred_from_complete_set",
+                               required=len(files), send_enabled=True)
+                self.observed_attachment_names.update(name.casefold() for name in names)
+                for path in files:
+                    target_name = (TEMPLATE_EXPORT_NAME if path == self.template_path
+                                   else Path(path).name)
+                    if _chat_has_file(names, target_name):
+                        self._rearmed_paths.discard(str(Path(path).resolve()))
                 signature = (present, tuple(name.casefold() for name in names),
                              tuple((str(c.get("name") or "").casefold(),
                                     bool(c.get("uploading")), bool(c.get("error"))) for c in chips),
@@ -4329,6 +4415,8 @@ class UploadThread(QThread):
                         except OSError:
                             size = 0
                         injected = bool(upload_file_advanced(self.page, path))
+                        if injected:
+                            self._injected_paths.add(str(Path(path).resolve()))
                         diag.event("upload.attempt", kind=kind,
                                    injected=injected, bytes=int(size),
                                    ms=round((time.monotonic() - started) * 1000),

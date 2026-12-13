@@ -75,6 +75,36 @@ def test_confirmed_missing_file_is_rearmed_once_after_a_stable_second_probe():
     assert "return\n" not in complete
 
 
+def test_send_readiness_is_scoped_to_the_active_composer_and_can_clear_stale_progress():
+    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    js = main.split('JS_SEND_BUTTON = r"""', 1)[1].split('"""', 1)[0]
+    assert "const composers = Array.from(document.querySelectorAll(" in js
+    assert "scope.querySelectorAll(buttonSelector)" in js
+    assert "getComputedStyle" in js
+    assert "send.get(\"enabled\") and chips" in main
+    assert "not chip.get(\"error\")" in main
+    assert 'dict(chip, uploading=False)' in main
+    assert "upload.names_inferred_from_complete_set" in main
+    assert "injected_all" in main
+    assert "present == len(files) and len(chips) == present" in main
+
+
+def test_previously_seen_missing_attachment_has_a_per_path_retry_latch():
+    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    start = main.index("class UploadThread(QThread):")
+    end = main.index("\nclass PromptSelectionWindow", start)
+    upload = main[start:end]
+    rearm = _method_body(upload, "_rearm_confirmed_missing")
+    assert "self.observed_attachment_names" in rearm
+    assert "self._rearmed_paths" in rearm
+    assert "again = check_state(self.page)" in rearm
+    assert "self.attachment_ledger.release_paths(missing)" in rearm
+    assert 'reason="stable-missing-previously-observed-path"' in rearm
+    assert "self._rearmed_paths.update" in rearm
+    assert "self._rearmed_paths.discard" in upload
+    assert "self._rearm_confirmed_missing(state, names, chips)" in upload
+
+
 def test_explicit_cleanup_still_releases_only_its_intended_upload_claims():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     refresh = _method_body(main, "_reload_prompt")
