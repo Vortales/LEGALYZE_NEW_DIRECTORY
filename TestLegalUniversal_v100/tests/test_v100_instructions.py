@@ -48,6 +48,45 @@ def test_government_instructions_do_not_mix_modes():
     assert "итогового дела" in review and "итогового дела" in decree
 
 
+def test_government_modes_keep_current_step_routes_and_exact_response_blocks():
+    common = (INS / instructions.GOVERNMENT_COMMON_FILE).read_text(encoding="utf-8")
+    review = (INS / instructions.GOVERNMENT_MODE_FILES["review"]).read_text(encoding="utf-8")
+    situation = (INS / instructions.GOVERNMENT_MODE_FILES["decree"]).read_text(encoding="utf-8")
+
+    # Shared flat numbering and workflow markers stay in the common attachment,
+    # while each mode keeps its own decision route and output contract.
+    for marker in ("===ЦЕПОЧКИ ЭТАПА 2===", "===УТОЧНЕНИЕ ЭТАПА===",
+                   "===КОНЕЦ УТОЧНЕНИЯ===",
+                   "ЗАЯВКА НА АДАПТАЦИЮ ЦЕПОЧКИ ШАГОВ",
+                   "ЗАЯВКА НА КАЛИБРОВКУ ЦЕПОЧКИ ШАГОВ"):
+        assert marker in common
+    assert "===КОНЕЦ ОТВЕТА===" in review
+    assert "===КОНЕЦ ОТВЕТА===" in situation
+    assert "ЗАЯВКА НА ПРОВЕРКУ ОБРАЩЕНИЯ (ШАГ 1)" in review
+    assert "ЗАЯВКА НА ПОСТАНОВЛЕНИЕ ПО ОБРАЩЕНИЮ (ШАГ N) — ДОКУМЕНТ" in review
+    assert "ИТОГОВОЕ ДЕЛО ПО ОБРАЩЕНИЮ №" in review
+    assert "ОДНА ЦЕПОЧКА ШАГОВ" in common
+    assert "шаг N+2 —" in common and "шаг N+3 —" in common
+    assert "строка с названием постановления, тире, видом" in common
+    assert "Шаг 1» —\nописание ситуации прокурором" in situation
+    assert "«Шаг 2»" in situation and "постановления по существу" in situation
+    assert "итоговое «Дело»" in situation
+    assert "приёма обращения НЕТ" in situation
+    assert "Описание ситуации.txt" in situation
+
+
+def test_instruction_files_contain_no_audit_or_diagnostic_postmortems():
+    active = [*instructions.IAD_DEPARTMENT_FILES.values(), instructions.IAD_COMMON_FILE,
+              instructions.GOVERNMENT_COMMON_FILE, *instructions.GOVERNMENT_MODE_FILES.values(),
+              instructions.OGP_APPEAL_FILE]
+    forbidden = ("выгрузка", "аудит", "gov.clarify.", "ui.gov.", ".7z",
+                 "все шести постановлениях", "клиент не разобрал")
+    for name in active:
+        text = (INS / name).read_text(encoding="utf-8").casefold()
+        for trace in forbidden:
+            assert trace not in text, f"{name} contains diagnostic trace: {trace}"
+
+
 def test_ogp_is_standalone_and_ib_is_not_yet_attached():
     assert names(instructions.paths_for_action("appeal_ogp")) == [
         instructions.OGP_APPEAL_FILE,
