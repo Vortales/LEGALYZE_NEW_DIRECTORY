@@ -1,5 +1,6 @@
 from pathlib import Path
 import re
+import zipfile
 
 import instructions
 
@@ -76,6 +77,74 @@ def test_active_instruction_files_use_pdf_as_only_law_source_and_no_citations():
         assert "единственный источник" in text, name
     assert "статья X, часть Y" in (INS / instructions.IAD_COMMON_FILE).read_text(
         encoding="utf-8")
+
+
+def test_v99_instruction_logic_and_examples_are_distributed_without_loss():
+    common = (INS / instructions.GOVERNMENT_COMMON_FILE).read_text(encoding="utf-8")
+    review = (INS / instructions.GOVERNMENT_MODE_FILES["review"]).read_text(encoding="utf-8")
+    decree = (INS / instructions.GOVERNMENT_MODE_FILES["decree"]).read_text(encoding="utf-8")
+    iad = (INS / instructions.IAD_COMMON_FILE).read_text(encoding="utf-8")
+    ogp = (INS / instructions.OGP_APPEAL_FILE).read_text(encoding="utf-8")
+    ib = (INS / instructions.IB_FILE).read_text(encoding="utf-8")
+
+    # Common flow retains flat steps, original request headers, exact markers,
+    # unlimited non-repeating clarification rounds, and chain recalibration.
+    for keyword in (
+        "ОДНА ЦЕПОЧКА ШАГОВ",
+        "ЗАЯВКА НА УТОЧНЕНИЕ ШАГА N",
+        "ЗАЯВКА НА АДАПТАЦИЮ ЦЕПОЧКИ ШАГОВ",
+        "ЗАЯВКА НА КАЛИБРОВКУ ЦЕПОЧКИ ШАГОВ",
+        "===ЦЕПОЧКИ ЭТАПА 2===",
+        "===УТОЧНЕНИЕ ЭТАПА===",
+        "ПОВТОР ВОПРОСОВ ЗАПРЕЩЁН",
+        "ОСТАВИТЬ В ПРОИЗВОДСТВЕ ОФИСА ГЕНЕРАЛЬНОГО ПРОКУРОРА",
+    ):
+        assert keyword in common
+
+    # The two Government modes preserve their own forms and decision sequences.
+    for keyword in (
+        "«От:», «В:»",
+        "ОБСТОЯТЕЛЬСТВА, УСТАНОВЛЕННЫЕ ПРОКУРОРОМ",
+        "ИТОГОВОЕ ДЕЛО ПО ОБРАЩЕНИЮ №",
+        "Правовая оценка действий:",
+        "СТАТЬИ ОБВИНЕНИЯ:",
+        "AR — Access to Raid",
+        "Сведений достаточно: уточнение не требуется",
+    ):
+        assert keyword in review
+    for keyword in (
+        "Описание ситуации.txt",
+        "ЗАЯВКА НА ПРОВЕРКУ ПОЛНОТЫ ОПИСАНИЯ СИТУАЦИИ",
+        "цепочки постановлений между маркерами цепочек",
+        "приёма обращения НЕТ",
+    ):
+        assert keyword in decree
+
+    # The IAD/ID schema and OGP BB-form remain distinct from Government modes.
+    for keyword in (
+        "Ведомство:", "Подразделение:", "Нормативное основание:",
+        "Взыскание:", "Обстоятельства:", "УСТАНОВИЛ:", "ПОСТАНОВИЛ:",
+    ):
+        assert keyword in iad
+    assert "===ОБРАЩЕНИЕ BB===" in ogp
+    assert "===КОНЕЦ ОБРАЩЕНИЯ===" in ogp
+    assert "будущей самостоятельной функции Intelligence Branch" in ib
+    assert instructions.paths_for_ib() == []
+
+
+def test_v100_source_archive_contains_the_restored_instruction_files():
+    archive = ROOT.parent / "TestLegalUniversal_v100_source.zip"
+    with zipfile.ZipFile(archive) as bundle:
+        for name in (
+            instructions.IAD_COMMON_FILE,
+            *instructions.IAD_DEPARTMENT_FILES.values(),
+            instructions.GOVERNMENT_COMMON_FILE,
+            *instructions.GOVERNMENT_MODE_FILES.values(),
+            instructions.OGP_APPEAL_FILE,
+            instructions.IB_FILE,
+        ):
+            relative = f"TestLegalUniversal_v100/data/instructions/{name}"
+            assert bundle.read(relative) == (INS / name).read_bytes()
 
 
 def test_menu_request_composer_stays_file_only_including_ogp():
