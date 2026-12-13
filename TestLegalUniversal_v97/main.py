@@ -1008,38 +1008,54 @@ JS_CHECK_FILES = r"""
 (() => {
 // v96: проверяем вложения только у ТЕКУЩЕГО композера. Чипы из истории,
 // боковой панели и прежних реплик не подтверждают файлы новой заявки.
-const composer = Array.from(document.querySelectorAll(
-    'textarea, [contenteditable="true"], [role="textbox"]')).find((el) => {
-        try { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
-        catch (e) { return false; }
-    });
-if (!composer) return {present: 0, uploading: false, errors: 0, names: [], chips: [],
-                        names_source: 'no-visible-composer'};
-const selector = 'div.gcB4oc, div.ArblTe, [class*="attachment"], [class*="Attachment"], '
+const isVisible = (el) => {
+    try {
+        const r = el.getBoundingClientRect();
+        if (!(r.width > 0 && r.height > 0)) return false;
+        if (typeof getComputedStyle === 'function') {
+            for (let node = el, depth = 0; node && depth < 32; node = node.parentElement, depth++) {
+                const style = getComputedStyle(node);
+                if (style.display === 'none' || style.visibility === 'hidden'
+                        || style.visibility === 'collapse' || Number(style.opacity) === 0) return false;
+            }
+        }
+        return true;
+    } catch (e) { return false; }
+};
+const composers = Array.from(new Set(Array.from(document.querySelectorAll(
+    'textarea, [contenteditable="true"], [role="textbox"]')).filter(isVisible)));
+if (!composers.length) return {probe_ok: false, present: 0, uploading: false,
+                               errors: 0, names: [], chips: [],
+                               names_source: 'no-visible-composer',
+                               chip_scan: {composer_count: 0, scope_depth: -1,
+                                           candidates: 0, visible: 0}};
+const selector = 'div.gcB4oc, div.ArblTe, div.zrI2ad, [class*="attachment"], [class*="Attachment"], '
     + '[class*="file-chip"], [class*="fileChip"], [data-test-id*="attachment"]';
-let scope = composer;
 let candidates = [];
 let scopeDepth = -1;
-// Chips can wrap into several rows above the composer. Keep the search anchored
-// to its nearest containing UI scope, but do not discard a real chip merely
-// because it is more than 180 CSS pixels from the textarea.
-for (let depth = 0; scope && depth <= 12; depth++, scope = scope.parentElement) {
-    try {
-        const found = Array.from(scope.querySelectorAll(selector)).slice(0, 100);
-        // Google AI's saved/live attachment DOM places the filename sibling to
-        // the .ArblTe progress/icon subtree, inside the .gcB4oc card. Normalize
-        // both selectors to that card so names and upload state are read together.
-        const cardRoots = Array.from(new Set(found.map((el) => {
-            try { return el.closest('div.gcB4oc') || el; }
-            catch (e) { return el; }
-        })));
-        if (cardRoots.length) { candidates = cardRoots; scopeDepth = depth; break; }
-    } catch (e) {}
+// Google can render responsive composer copies. Search each actually visible
+// composer and use the closest scope with the largest real card set, not merely
+// the first textarea returned by DOM order.
+for (const composer of composers) {
+    let scope = composer;
+    for (let depth = 0; scope && depth <= 12; depth++, scope = scope.parentElement) {
+        try {
+            const found = Array.from(scope.querySelectorAll(selector)).slice(0, 100);
+            const cardRoots = Array.from(new Set(found.map((el) => {
+                try { return el.closest('div.gcB4oc') || el; }
+                catch (e) { return el; }
+            }))).filter(isVisible);
+            if (cardRoots.length) {
+                if (cardRoots.length > candidates.length) {
+                    candidates = cardRoots;
+                    scopeDepth = depth;
+                }
+                break;
+            }
+        } catch (e) {}
+    }
 }
-const visibleCandidates = candidates.filter((el) => {
-    try { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
-    catch (e) { return false; }
-});
+const visibleCandidates = candidates;
 const chips = Array.from(new Set(visibleCandidates));
 const items = [];
 let uploading = false;
@@ -1097,8 +1113,8 @@ for (const chip of chips) {
 }
 return {present: names.length, uploading: uploading, errors: errors,
         names: names, chips: items, names_source: 'visible-current-composer-scope',
-        chip_scan: {scope_depth: scopeDepth, candidates: candidates.length,
-                    visible: visibleCandidates.length}};
+        chip_scan: {composer_count: composers.length, scope_depth: scopeDepth,
+                    candidates: candidates.length, visible: visibleCandidates.length}};
 })()
 """
 
@@ -2032,13 +2048,14 @@ def check_state(page: CDP):
             except Exception:
                 diag.exception("main.check_send_button")
             return {
-                "probe_ok": True,
+                "probe_ok": bool(value.get("probe_ok", True)),
                 "present": present,
                 "uploading": bool(value.get("uploading", False)),
                 "names": _unique_names(names),
                 "chips": chips,
                 "errors": int(value.get("errors", 0) or 0),
                 "chip_scan": {
+                    "composer_count": int((value.get("chip_scan") or {}).get("composer_count", 0)),
                     "scope_depth": int((value.get("chip_scan") or {}).get("scope_depth", -1)),
                     "candidates": int((value.get("chip_scan") or {}).get("candidates", 0)),
                     "visible": int((value.get("chip_scan") or {}).get("visible", 0)),
@@ -3901,6 +3918,9 @@ class UploadThread(QThread):
         # идёт с прежними двумя файлами.
         self.instruction_paths = list(instruction_paths or [])
         self.attachment_ledger = attachment_ledger or aman.AttachmentAttemptLedger()
+        # Once the whole set was confirmed, continue monitoring this chat and
+        # permit one re-arm per stable missing-file observation.
+        self.rearm_cleared = False
         self.token = token
 
         self._stop = False
@@ -4099,6 +4119,52 @@ class UploadThread(QThread):
             self.page = fresh
             diag.event("upload.page_refreshed")
 
+    def _rearm_confirmed_missing(self, state, names, chips) -> list:
+        """Release only paths missing in two consecutive probes after success."""
+        if (not self.rearm_cleared or not self.attachment_ledger.has_attempted()
+                or state.get("uploading")):
+            return []
+        if any(not str(chip.get("name") or "").strip() for chip in chips):
+            return []
+        if int(state.get("present", 0) or 0) > len(names):
+            return []
+        missing = self._missing_files(names) if names else self._all_files()
+        if not missing:
+            return []
+        time.sleep(0.25)
+        try:
+            again = check_state(self.page)
+        except Exception:
+            diag.exception("main.reattach_missing_recheck")
+            return []
+        again_names = [str(n or "").strip()
+                       for n in (again.get("names") or []) if str(n or "").strip()]
+        again_chips = ugate.normalize_chips(again.get("chips") or [])
+        if (not again.get("probe_ok") or again.get("uploading")
+                or ugate.error_chips(again_chips)
+                or any(not str(chip.get("name") or "").strip()
+                       for chip in again_chips)
+                or int(again.get("present", 0) or 0) > len(again_names)):
+            return []
+        # An entirely empty scan is ambiguous (composer switch, probe failure,
+        # or full manual cleanup). Only re-arm when at least one known sibling
+        # attachment remains in the same composer scope.
+        if not again_names:
+            return []
+        missing = self._missing_files(again_names)
+        if not missing:
+            return []
+        released = self.attachment_ledger.release_paths(missing)
+        # Consume this re-arm before injection: a failed attempt must not
+        # create a retry loop. It is re-enabled only after full confirmation.
+        self.rearm_cleared = False
+        if released:
+            diag.event("upload.ledger_rearmed", released=released,
+                       required=self._required_count(),
+                       present=int(again.get("present", 0) or 0),
+                       reason="stable-missing-after-prior-success")
+        return missing
+
     def run(self):
         """Прикрепить каждый нужный файл максимум один раз и проверить чипы."""
         last_diag = 0.0
@@ -4197,17 +4263,23 @@ class UploadThread(QThread):
                     _chat_has_file(names, Path(path).name) for path in files)
                 if complete:
                     self.wait_started = None
-                    self.files_loaded = True
-                    self.attached.emit(True)
-                    try:
-                        btrace.audit_export(
-                            self.page, "complete", files,
-                            extra={"present": present,
-                                   "required": len(files),
-                                   "names": [str(n)[:80] for n in names][:10]})
-                    except Exception:
-                        diag.exception("main.audit_complete")
-                    return
+                    self.rearm_cleared = True
+                    if not self.files_loaded:
+                        self.files_loaded = True
+                        self.attached.emit(True)
+                        try:
+                            btrace.audit_export(
+                                self.page, "complete", files,
+                                extra={"present": present,
+                                       "required": len(files),
+                                       "names": [str(n)[:80] for n in names][:10]})
+                        except Exception:
+                            diag.exception("main.audit_complete")
+                    # Keep a lightweight monitor alive: if a required chip is
+                    # later removed, the stable-missing path below restores only
+                    # that file, without replaying the rest of the set.
+                    time.sleep(0.75)
+                    continue
 
                 # Unknown chips are not safe to ignore: do not append a new
                 # batch when the current attachment state cannot be verified.
@@ -4222,6 +4294,17 @@ class UploadThread(QThread):
                     self.failed.emit("unrecognized_existing_attachments")
                     return
 
+                if self.files_loaded:
+                    self.files_loaded = False
+                    self.wait_started = time.monotonic()
+                    diag.event("upload.confirmed_attachment_missing",
+                               required=len(files), present=present,
+                               missing=[Path(path).name for path in missing[:10]])
+                    self.attached.emit(False)
+
+                rearmed = self._rearm_confirmed_missing(state, names, chips)
+                if rearmed:
+                    missing = rearmed
                 candidates = missing or files
                 fresh = self.attachment_ledger.claim_paths(candidates)
                 if fresh:

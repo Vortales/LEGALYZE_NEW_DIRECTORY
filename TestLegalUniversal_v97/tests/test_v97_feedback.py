@@ -32,6 +32,9 @@ def test_runtime_chip_scan_is_anchored_but_not_limited_by_distance_or_six_levels
     assert "scopeDepth" in js
     assert "depth <= 12" in js
     assert "visibleCandidates" in js
+    assert "const composers =" in js
+    assert "cardRoots.length > candidates.length" in js
+    assert "getComputedStyle" in js
     assert "nearComposer" not in js
     assert "vg <= 180" not in js
     assert "chip_scan" in js
@@ -43,24 +46,36 @@ def test_browser_audit_uses_same_scope_and_exposes_text_free_scan_counts():
     assert "scopeDepth" in js
     assert "depth <= 12" in js
     assert "chip_scan" in js
+    assert "const composers =" in js
+    assert "cardRoots.length > candidates.length" in js
+    assert "getComputedStyle" in js
     assert "el.closest('div.gcB4oc') || el" in js
     assert "nearComposer" not in js
     assert "vg <= 180" not in js
 
 
-def test_missing_chips_do_not_release_upload_claims_or_trigger_background_reattach():
+def test_confirmed_missing_file_is_rearmed_once_after_a_stable_second_probe():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     start = main.index("class UploadThread(QThread):")
     end = main.index("\nclass PromptSelectionWindow", start)
     upload = main[start:end]
-    assert "_rearm_confirmed_missing" not in upload
-    assert "release_paths" not in upload
-    assert "claim_paths(candidates)" in upload
-    confirmed = _method_body(main, "_on_files_attached")
-    assert "_upload_rearm_allowed" not in confirmed
+    rearm = _method_body(upload, "_rearm_confirmed_missing")
+    assert "self.rearm_cleared" in rearm
+    assert "again = check_state(self.page)" in rearm
+    assert "self.attachment_ledger.release_paths(missing)" in rearm
+    assert "self.rearm_cleared = False" in rearm
+    assert "return missing" in rearm
+    assert "self._rearm_confirmed_missing(state, names, chips)" in upload
+    assert "self.attached.emit(False)" in upload
+    assert "time.sleep(0.75)" in upload
+    # Successful monitoring continues instead of ending the worker at first success.
+    complete = upload[upload.index("if complete:"):upload.index("# Unknown chips", upload.index("if complete:"))]
+    assert "self.rearm_cleared = True" in complete
+    assert "continue" in complete
+    assert "return\n" not in complete
 
 
-def test_only_explicit_prompt_refresh_releases_upload_claims():
+def test_explicit_cleanup_still_releases_only_its_intended_upload_claims():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     refresh = _method_body(main, "_reload_prompt")
     assert "_stop_upload_before_prompt_refresh" in refresh
@@ -118,6 +133,7 @@ class El {
       || (sel.includes('[aria-label*="Uploading"]') && (n.getAttribute('aria-label')||'').includes('Uploading'))) || null;
   }
 }
+const emptyComposer=new El('textarea','ITIRGe','',{left:20,top:250,width:440,height:24});
 const composer=new El('textarea','ITIRGe','',{left:100,top:500,width:440,height:24});
 let root=composer;
 for(let i=0;i<9;i++){ const p=new El('div','scope'+i); p.add(root); root=p; }
@@ -129,12 +145,13 @@ function card(name, uploading) {
   card.add(new El('div','f9BDY','',{left:200,top:90,width:20,height:20},{role:'button','aria-label':'Удалить '+name}));
 }
 card('Memphis.pdf',false); card('Шаблон.txt',true);
-const document={querySelectorAll:(sel)=>sel.includes('textarea')?[composer]:[]};
+const document={querySelectorAll:(sel)=>sel.includes('textarea')?[emptyComposer,composer]:[]};
 const result=vm.runInNewContext(SCRIPT,{document});
 if(result.present!==1 || result.names[0]!=='Memphis.pdf') throw Error(JSON.stringify(result));
 if(result.chips.length!==2 || result.chips[0].name!=='Memphis.pdf' || result.chips[1].name!=='Шаблон.txt') throw Error(JSON.stringify(result));
 if(!result.chips[1].uploading) throw Error('progressbar must keep the attachment pending');
 if(result.chip_scan.scope_depth!==9) throw Error('expected the deep nearest scope');
+if(result.chip_scan.composer_count!==2) throw Error('must inspect both visible composer candidates');
 '''.replace('SCRIPT', json.dumps(js))
     result = subprocess.run([node, "-e", harness], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr

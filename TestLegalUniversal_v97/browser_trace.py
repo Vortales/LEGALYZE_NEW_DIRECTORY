@@ -1299,31 +1299,48 @@ JS_EXPORT_AUDIT = r"""(() => {
       return {name: '', source: ''};
     };
     const visible = (el) => {
-      try { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; }
-      catch (e) { return false; }
+      try {
+        const r = el.getBoundingClientRect();
+        if (!(r.width > 0 && r.height > 0)) return false;
+        if (typeof getComputedStyle === 'function') {
+          for (let node = el, depth = 0; node && depth < 32; node = node.parentElement, depth++) {
+            const style = getComputedStyle(node);
+            if (style.display === 'none' || style.visibility === 'hidden'
+                || style.visibility === 'collapse' || Number(style.opacity) === 0) return false;
+          }
+        }
+        return true;
+      } catch (e) { return false; }
     };
-    const composer = Array.from(document.querySelectorAll(
-        'textarea,[contenteditable="true"],[role="textbox"]')).find(visible);
-    const chipSelector = 'div.gcB4oc, div.ArblTe, [class*="attachment"], [class*="Attachment"], '
+    const composers = Array.from(new Set(Array.from(document.querySelectorAll(
+        'textarea,[contenteditable="true"],[role="textbox"]')).filter(visible)));
+    const chipSelector = 'div.gcB4oc, div.ArblTe, div.zrI2ad, [class*="attachment"], [class*="Attachment"], '
         + '[class*="file-chip"], [class*="fileChip"], [data-test-id*="attachment"], [role="listitem"]';
-    let scope = composer;
     let candidates = [];
     let scopeDepth = -1;
-    // Match the upload worker: search within the closest composer ancestor,
-    // not by a fixed pixel radius that drops wrapped multi-row file chips.
-    for (let depth = 0; scope && depth <= 12; depth++, scope = scope.parentElement) {
-      try {
-        const found = Array.from(scope.querySelectorAll(chipSelector)).slice(0, 100);
-        // The filename label and progress/icon subtree are siblings inside the
-        // Google AI .gcB4oc attachment card; inspect that shared card root.
-        const cardRoots = Array.from(new Set(found.map((el) => {
-          try { return el.closest('div.gcB4oc') || el; }
-          catch (e) { return el; }
-        })));
-        if (cardRoots.length) { candidates = cardRoots; scopeDepth = depth; break; }
-      } catch (e) {}
+    // Google can keep responsive composer copies in one document. Match the
+    // runtime scanner by selecting the largest visible card set, still scoped
+    // to the closest ancestor of a visible composer.
+    for (const composer of composers) {
+      let scope = composer;
+      for (let depth = 0; scope && depth <= 12; depth++, scope = scope.parentElement) {
+        try {
+          const found = Array.from(scope.querySelectorAll(chipSelector)).slice(0, 100);
+          const cardRoots = Array.from(new Set(found.map((el) => {
+            try { return el.closest('div.gcB4oc') || el; }
+            catch (e) { return el; }
+          }))).filter(visible);
+          if (cardRoots.length) {
+            if (cardRoots.length > candidates.length) {
+              candidates = cardRoots;
+              scopeDepth = depth;
+            }
+            break;
+          }
+        } catch (e) {}
+      }
     }
-    const visibleCandidates = candidates.filter(visible);
+    const visibleCandidates = candidates;
     const seen = new Set();
     const chips = [];
     for (const node of visibleCandidates.slice(0, 24)) {
