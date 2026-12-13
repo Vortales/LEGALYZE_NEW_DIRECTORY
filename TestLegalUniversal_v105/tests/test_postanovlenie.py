@@ -552,6 +552,14 @@ class V105ArchiveCircumstancesTests(unittest.TestCase):
                         document.situation,
                         "Сотрудник оскорбляет старшее начальство")
 
+    def test_id_iad_gui_field_uses_the_same_text_as_the_png(self):
+        source = (ROOT / "postanovlenie_ui.py").read_text(encoding="utf-8")
+        block = source.split("def apply_answer_texts(", 1)[1].split(
+            "def reload_document(", 1)[0]
+        self.assertIn("doc.facts_text()", block)
+        self.assertIn("widget.setPlainText(text)", block)
+        self.assertNotIn('doc.get("situation")', block)
+
 
 class RemarksV30_1Tests(unittest.TestCase):
     """v30.1: описание картинки ПЕРЕД блоком не мешает собрать документ из ответа."""

@@ -867,22 +867,27 @@ class PostanovlenieDialog(QDialog):
         """Ответ ИИ → поле «Обстоятельства» формы IAD (v56).
 
         Замечание пользователя: блоки обстоятельств — это вход для ИИ, а в PNG
-        печатается только ответ ИИ. Поэтому после ответа поле заполняется
-        текстом ИИ («Обстоятельства»/«Установлено»), а не тем, что написал
-        человек. Что именно записал ИИ, запоминается в деле (`ai_facts`), чтобы
-        при повторной отправке уходила только правка пользователя.
+        печатается только установленный ИИ текст (`established`). Поэтому после
+        ответа поле заполняется тем же очищенным текстом, который возвращает
+        `facts_text()` и который напечатан в PNG/ИИ-документ.txt; отдельное
+        `situation` из ответа может содержать другой текст. Точный показанный
+        текст запоминается в `ai_facts`, чтобы при повторной отправке уходила
+        только правка пользователя.
         """
         if doc is None:
             return
-        text = str(doc.get("situation") or "").strip()
+        # Источник тот же, что использует рендер и v105 JSON-экспорт: не
+        # подменять видимое/печатное обстоятельство соседним полем situation.
+        text = str(doc.facts_text() or "").strip()
         widget = self.texts.get("situation")
-        if text and widget is not None:
+        if widget is not None:
             widget.blockSignals(True)
             widget.setPlainText(text)
             widget.blockSignals(False)
             self.document.situation = text
             self.document.remember_ai_facts({"situation": text})
-            diag.event("documents.answer.facts_written", key="situation")
+            diag.event("documents.answer.facts_written", key="situation",
+                       chars=len(text))
 
     def reload_document(self, doc: pdata.Postanovlenie | None = None) -> None:
         """Показывает в форме документ, собранный из ответа ИИ (v56).
