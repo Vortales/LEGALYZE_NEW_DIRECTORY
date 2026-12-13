@@ -231,7 +231,7 @@ def test_v107_rebuild_button_targets_selected_node_and_archives_its_request():
     assert 'self.step_save = QPushButton("Пересобрать")' in ui
     assert 'request_name="Заявка (Пересобрать).txt"' in ui
     assert 'title_prefix="Пересобрать"' in ui
-    assert '"Заявка (Пересобрать).txt"' in layout
+    assert '"Заявка (*).txt"' in layout
     assert "preferred_plan_selection(" in ui
     assert "self._selected_plan_kind" in ui
 
@@ -246,6 +246,8 @@ def test_v107_rebuild_snapshots_old_output_then_replaces_live_files(tmp_path):
         "ИИ-документ.txt": b"old ruling",
         "ИИ-ответ.txt": b"old answer",
         "ИИ-поля.json": b"old fields",
+        "Заявка (Шаг 4).txt": b"original request",
+        "Заявка (Сформировать).txt": b"older manual request",
         "Заявка (Пересобрать).txt": b"rebuild request",
         "Заявка-поля.json": b"old request fields",
         "Проверка.txt": b"old notes",
