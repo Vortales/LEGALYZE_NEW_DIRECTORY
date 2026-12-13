@@ -74,6 +74,40 @@ def test_instruction_attachment_names_are_short_and_all_routes_resolve():
         "gov_common.txt", "gov_review.txt"]
 
 
+def test_missing_turn_probe_does_not_block_send_click_or_trigger_reupload():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    sender = source.split("def _send_and_confirm_document_attachments", 1)[1].split(
+        "def _try_send_pending", 1)[0]
+    click_at = sender.index('evaluated = page.eval(JS_STOP_AND_SEND')
+    unavailable_at = sender.rindex('if not baseline_turn_available:')
+    assert click_at < unavailable_at
+    after_click = sender[unavailable_at:]
+    assert '"clicked": True' in after_click
+    assert '"reason": "send_confirmation_unavailable"' in after_click
+    assert '"reason": "user_turn_probe_unavailable"' not in sender
+    # Errors after asking the browser to execute the click are also ambiguous;
+    # neither queued nor direct flow may repeat the attachment attempt.
+    assert '"reason": "send_click_result_unavailable"' in sender
+    eval_failure = sender.split(
+        'except Exception:\n            diag.exception("documents.send.click_result_unavailable")',
+        1)[1].split("result = dict(raw)", 1)[0]
+    assert '"clicked": True' in eval_failure
+    js_send = source.split('JS_STOP_AND_SEND = r"""', 1)[1].split('"""', 1)[0]
+    assert "clicked: true, reason: 'click_result_unavailable'" in js_send
+
+    pending = source.split("def _on_pending_send_done", 1)[1].split(
+        "def _request_key", 1)[0]
+    direct = source.split("def _on_direct_document_send_done", 1)[1].split(
+        "def _watch_document_answer", 1)[0]
+    for block in (pending, direct):
+        clicked_branch = block.split('if outcome.get("clicked"):', 1)[1].split(
+            "return", 1)[0]
+        assert "_reload_for_upload_retry" not in clicked_branch
+        assert "_schedule_direct_send_retry" not in clicked_branch
+    assert 'self._request_sent_key = key' in direct.split(
+        'if outcome.get("clicked"):', 1)[1].split("return", 1)[0]
+
+
 def test_all_shared_document_send_paths_use_conversation_confirmation():
     source = (ROOT / "main.py").read_text(encoding="utf-8")
     assert "self._pending_send_expected = False" in source

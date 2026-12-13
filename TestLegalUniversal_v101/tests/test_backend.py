@@ -314,6 +314,8 @@ class SourceTests(unittest.TestCase):
         self.assertIn('JS_STOP_AND_SEND', body)
         self.assertNotIn('Input.dispatchKeyEvent', body)
         self.assertNotIn('JS_MIC_ENTER_READY', main_src)
+        self.assertNotIn('JS_MIC_TEXT_READY', main_src)
+        self.assertIn('_native_mic_send_button()', body)
         self.assertIn('def _native_mic_send_button', main_src)
         self.assertIn('JS_MIC_VOICE_SEND_COORDS', main_src)
         sender = next(n for n in ast.walk(tree)

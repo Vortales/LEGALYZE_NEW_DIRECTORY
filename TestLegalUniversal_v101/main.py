@@ -1505,9 +1505,11 @@ JS_STOP_AND_SEND = r"""
 
         try {
             el.click();
-            return { ok: true, action: 'composer-send-click' };
+            return { ok: true, clicked: true, action: 'composer-send-click' };
         } catch(e) {
-            return { ok: false, reason: 'click_failed' };
+            // A click handler may have fired before throwing. Treat that as
+            // ambiguous so Python will not reload and attach the kit again.
+            return { ok: false, clicked: true, reason: 'click_result_unavailable' };
         }
     };
 
@@ -1519,30 +1521,6 @@ JS_STOP_AND_SEND = r"""
     // File-only mode: if the real send control is missing or disabled, stop.
     // Never press Enter or click a voice/stop control as a substitute.
     return { ok: false, reason: 'send_button_not_found' };
-})()
-"""
-
-# Предварительная проверка текста и точная цель второго нажатия микрофона.
-# Отправка ищет только кнопку голосового composer; никаких Enter или общих
-# Send-кнопок в этой ветке нет. Ожидание кнопки ограничено в Python.
-JS_MIC_TEXT_READY = r"""
-(() => {
-    const editors = Array.from(document.querySelectorAll(
-        'textarea, [contenteditable="true"], [role="textbox"]'));
-    const editor = editors.find((el) => {
-        try {
-            return el.getClientRects().length > 0 && !el.disabled && !el.readOnly
-                && !el.hidden && el.getAttribute('aria-hidden') !== 'true';
-        } catch (e) { return false; }
-    });
-    if (!editor) return { ready: false, reason: 'composer_not_found' };
-    let value = '';
-    try {
-        value = ('value' in editor) ? String(editor.value || '')
-            : String(editor.innerText || editor.textContent || '');
-    } catch (e) {}
-    if (!value.trim()) return { ready: false, reason: 'composer_empty' };
-    return { ready: true };
 })()
 """
 
@@ -6348,32 +6326,9 @@ class MainWindow(QMainWindow):
             self._set_status("Отправка запроса…", THEME["accent"])
 
             if self.native_mode:
-                # Подтверждаем, что распознанный текст появился, затем отдельный
-                # ограниченный цикл ищет только кнопку voice-send и нажимает её.
-                def on_native_text_ready(check):
-                    if not (isinstance(check, dict) and check.get("ready") is True):
-                        reason = check.get("reason") if isinstance(check, dict) else "no_result"
-                        diag.event("mic.no_text_before_send", reason=str(reason))
-                        if reason == "composer_empty":
-                            self.mic_active = True
-                            self.chip_mic.set_active(True)
-                            self._set_status("Текст пока не распознан — продолжайте говорить",
-                                             THEME["muted"])
-                        else:
-                            self._set_status(
-                                "Не найдено видимое поле с распознанным текстом — запрос не отправлен",
-                                THEME["danger"])
-                        return
-                    if self._document_send_active_for_mic():
-                        diag.event("mic.blocked_document_workflow")
-                        self._set_status(
-                            "Голосовая отправка остановлена: выполняется заявка «Документ»",
-                            THEME["muted"])
-                        return
-                    self._native_mic_send_button()
-
-                self._page_eval_async(JS_MIC_TEXT_READY, timeout=3,
-                                      callback=on_native_text_ready)
+                # По повторному хоткею только ищем и нажимаем активную
+                # voice-send кнопку; содержимое composer не проверяем.
+                self._native_mic_send_button()
             else:
                 def on_send_eval(val):
                     if isinstance(val, dict) and "x" in val and "y" in val:
@@ -8067,16 +8022,19 @@ class MainWindow(QMainWindow):
         if not self._send_button_ready(state):
             return {"ok": False, "clicked": False,
                     "reason": "send_button_not_ready"}
+        # A conversation snapshot strengthens post-click confirmation, but it
+        # must not block the actual Send click once the exact attachment kit
+        # and active composer button have already been verified.
         baseline_turn = self._document_conversation_snapshot(page)
-        if not baseline_turn.get("found"):
-            return {"ok": False, "clicked": False,
-                    "reason": "user_turn_probe_unavailable"}
+        baseline_turn_available = bool(baseline_turn.get("found"))
+        if not baseline_turn_available:
+            diag.event("documents.send.turn_baseline_unavailable",
+                       click_still_required=True)
         try:
             baseline_answer = str(page.eval(JS_READ_ANSWER, timeout=3).get("value") or "")
         except Exception:
             diag.exception("documents.send.baseline_answer")
-            return {"ok": False, "clicked": False,
-                    "reason": "baseline_answer_probe_failed"}
+            baseline_answer = ""
         baseline_hash = hashlib.sha256(
             baseline_answer.encode("utf-8", errors="replace")).hexdigest() if baseline_answer else ""
         # Recheck the exact kit after baseline capture, immediately before the
@@ -8091,11 +8049,29 @@ class MainWindow(QMainWindow):
         if not final_kit.get("ready") or not self._send_button_ready(final_state):
             return {"ok": False, "clicked": False,
                     "reason": "pre_click_attachment_set_changed", "kit": final_kit}
-        raw = page.eval(JS_STOP_AND_SEND, timeout=4).get("value")
+        # Once JS execution has been requested, an evaluation/transport error
+        # cannot prove whether the click reached the browser. Classify it as an
+        # ambiguous attempted click: the caller must not reload or re-attach.
+        try:
+            evaluated = page.eval(JS_STOP_AND_SEND, timeout=4)
+            raw = evaluated.get("value") if isinstance(evaluated, dict) else None
+        except Exception:
+            diag.exception("documents.send.click_result_unavailable")
+            return {"ok": False, "clicked": True,
+                    "reason": "send_click_result_unavailable",
+                    "baseline_answer_hash": baseline_hash}
         result = dict(raw) if isinstance(raw, dict) else {
-            "ok": False, "clicked": False, "reason": "invalid_send_result"}
+            "ok": False, "clicked": True, "reason": "invalid_send_result"}
         if not result.get("ok"):
             return result
+        if not baseline_turn_available:
+            # The click has happened. Do not label it sent without evidence,
+            # but also do not reload/re-attach a kit after an ambiguous attempt.
+            diag.event("documents.send.clicked_confirmation_unavailable",
+                       target="active_composer_send")
+            return {"ok": False, "clicked": True,
+                    "reason": "send_confirmation_unavailable",
+                    "baseline_answer_hash": baseline_hash}
         confirmation = self._confirm_automatic_send(
             page, baseline_turn, required_names, baseline_hash)
         result.update(confirmation)
@@ -8738,6 +8714,9 @@ class MainWindow(QMainWindow):
             except Exception:
                 outcome = {}
             if outcome.get("clicked"):
+                # Latch this request key against a later attachment-confirmed
+                # signal: an ambiguous click is not an automatic retry.
+                self._request_sent_key = key
                 diag.event("documents.send_transition_unconfirmed",
                            name=Path(path).name, result=str(outcome)[:180])
                 self._set_status(
