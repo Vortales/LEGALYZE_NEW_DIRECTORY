@@ -140,10 +140,13 @@ def test_duplicate_positive_confirmation_refreshes_ready_timestamp():
 
 def test_ledger_resets_for_fresh_chat_and_explicit_full_cleanup():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
-    assert main.count("self._attachment_attempt_ledger.reset()") == 2
     fresh = main[main.index("def _restart_browser_for_fresh_chat"):]
     refresh = main[main.index("def _reload_prompt("):]
+    pending_done = _method_body(main, "_on_pending_send_done")
+    direct_done = _method_body(main, "_on_direct_document_send_done")
     assert "self._attachment_attempt_ledger.reset()" in fresh
+    assert "self._attachment_attempt_ledger.reset()" in pending_done
+    assert "self._attachment_attempt_ledger.reset()" in direct_done
     assert 'reason="explicit-full-cleanup"' in refresh
 
 

@@ -107,23 +107,45 @@ def test_never_seen_missing_attachment_gets_an_immediate_per_path_retry():
     assert "in self.observed_attachment_names" not in rearm
 
 
-def test_documents_require_a_trusted_manual_send_and_never_auto_submit():
+def test_documents_auto_send_after_verified_attachments_with_manual_fallback():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     stop = _method_body(main, "_stop_upload_monitor_before_send")
     assert "thread.stop()" in stop
     assert "thread.wait(1200)" in stop
     pending = _method_body(main, "_try_send_pending")
-    assert "user_action_required=True" in pending
-    assert "нажмите «Отправить»" in pending
-    assert "JS_STOP_AND_SEND" not in pending
+    assert "JS_STOP_AND_SEND" in pending
+    assert "user_action_required=False" in pending
+    assert "threading.Thread(target=task" in pending
+    assert "manual_send_required" not in pending
     done = _method_body(main, "_on_pending_send_done")
     assert 'reason="request-sent-new-attachment-cycle"' in done
     assert "self._attachment_attempt_ledger.reset()" in done
+    assert "можно нажать «Отправить» вручную как запасной вариант" in done
     direct = _method_body(main, "_auto_send_document_request")
-    assert "documents.auto_send_disabled" in direct
-    assert "JS_STOP_AND_SEND" not in direct
+    assert "JS_STOP_AND_SEND" in direct
+    assert "documents.auto_send_disabled" not in direct
+    assert "_direct_document_send_done.emit" in direct
+    attached = _method_body(main, "_on_files_attached")
+    assert "self._auto_send_document_request" in attached
     assert "manual_documents_sent.connect" in main
     assert "self.manual_documents_sent.emit()" in main
+
+
+def test_completed_intake_and_service_answers_clear_chat_without_racing_followups():
+    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    intake = _method_body(main, "_apply_gov_intake")
+    clarify = _method_body(main, "_apply_gov_clarify")
+    adaptive = _method_body(main, "_apply_gov_adaptive")
+    appeal = _method_body(main, "_apply_appeal_ogp")
+    assert "_intake_answer_complete(text, result, chains)" in intake
+    assert "_fresh_chat_after_processed_answer(\"gov.intake\")" in intake
+    assert "_fresh_chat_after_processed_answer(\"gov.clarify\")" in clarify
+    assert "_fresh_chat_after_processed_answer(\"gov.adaptive\")" in adaptive
+    assert "APPEAL_END" in appeal and "_answer_settled(text)" in appeal
+    assert "_fresh_chat_after_processed_answer(\"appeal.ogp\")" in appeal
+    helper = _method_body(main, "_fresh_chat_after_processed_answer")
+    assert "psend.is_busy" in helper and "psend.queue_len" in helper
+    assert "self._schedule_fresh_chat_after_answer()" in helper
 
 
 def test_manual_send_observer_tracks_only_trusted_events_and_never_reads_prompt_text():

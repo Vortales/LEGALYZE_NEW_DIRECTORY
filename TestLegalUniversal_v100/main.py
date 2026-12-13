@@ -4756,6 +4756,7 @@ class MainWindow(QMainWindow):
     # sleep и CDP-вызовы — интерфейс замирал на секунды, а таймер продолжал
     # тикать). Результат приходит этим сигналом: (ok, состояние).
     _pending_send_done = pyqtSignal(bool, str)
+    _direct_document_send_done = pyqtSignal(bool, str, str, str)
     # Горячие клавиши опрашиваются таймером главного потока (win32_hotkeys),
     # никаких потоков/скрытых окон: колбэк приходит сразу в контекст Qt GUI.
 
@@ -4841,6 +4842,7 @@ class MainWindow(QMainWindow):
         self.response_poll_finished.connect(self._apply_response_poll)
         self._doc_answer_ready.connect(self._apply_document_answer)
         self._pending_send_done.connect(self._on_pending_send_done)
+        self._direct_document_send_done.connect(self._on_direct_document_send_done)
         self._upload_failed = False
         # v26: автовыбор промта из локальной папки выполняется один раз за запуск.
         self._prompt_picker_shown = False
@@ -6759,6 +6761,8 @@ class MainWindow(QMainWindow):
         filename = f"{safe_title[:50] or 'Обращение'} - {datetime.now():%Y%m%d-%H%M%S}.txt"
         request_path = folder / filename
         self._appeal_request_text = body
+        self._appeal_last_text = None
+        self._appeal_handled_text = None
         self._doc_request_mode = "appeal"
         self.document_path = request_path
         self.appeal_path = None
@@ -6781,8 +6785,17 @@ class MainWindow(QMainWindow):
 
         Возвращает True, если это был ответ на заявку обращения.
         """
-        if ogp_appeal_mod.APPEAL_START not in str(text or ""):
+        text = str(text or "")
+        if ogp_appeal_mod.APPEAL_START not in text:
             return False
+        if ogp_appeal_mod.APPEAL_END not in text:
+            unchanged = getattr(self, "_appeal_last_text", None) == text
+            self._appeal_last_text = text
+            if not unchanged and not self._answer_settled(text):
+                return True
+        if getattr(self, "_appeal_handled_text", None) == text:
+            return True
+        self._appeal_handled_text = text
         dialog = getattr(self, "_appeal_dialog", None)
         if dialog is None:
             # Окно закрыто: сохраняем текст в файл, чтобы он не потерялся.
@@ -6794,9 +6807,10 @@ class MainWindow(QMainWindow):
             except Exception:
                 diag.exception("appeal_ogp.save_closed")
             self._set_status("Обращение в ОГП сохранено в файл", THEME["ok"])
-            return True
-        dialog.note_answer_received(text)
-        self._set_status("Обращение в ОГП: ответ ИИ получен, текст в окне", THEME["ok"])
+        else:
+            dialog.note_answer_received(text)
+            self._set_status("Обращение в ОГП: ответ ИИ получен, текст в окне", THEME["ok"])
+        self._fresh_chat_after_processed_answer("appeal.ogp")
         return True
 
     def _choose_gov_case(self, store, mode: str = ""):
@@ -7736,18 +7750,36 @@ class MainWindow(QMainWindow):
                                           reason="attachment_unconfirmed")
             return
 
-        if self._pending_send_wait_reason != "manual_send_required":
-            self._pending_send_wait_reason = "manual_send_required"
-            diag.event("pending_send.attachments_ready", present=present,
-                       required=len(required), text_inserted=False,
-                       user_action_required=True,
-                       names=[str(n)[:80] for n in (gate.get("names") or [])][:10])
-            self._set_status(
-                "Вложения готовы. Проверьте комплект и нажмите «Отправить» "
-                "в чате вручную.", THEME["accent"])
-        # Leave the attachments in the composer. The upload monitor observes
-        # only a trusted user Send gesture and starts response polling then.
-        return
+        if not self._stop_upload_monitor_before_send():
+            self._set_status("Файлы готовы — завершаю проверку перед отправкой…",
+                             THEME["accent"])
+            return
+        self._pending_send_wait_reason = ""
+        diag.event("pending_send.attachments_ready", present=present,
+                   required=len(required), text_inserted=False,
+                   user_action_required=False,
+                   names=[str(n)[:80] for n in (gate.get("names") or [])][:10])
+        self._pending_send_stop()
+        kind = str(record.get("kind") or "document")
+        self._request_sent_key = self._request_key()
+        self._pending_send_busy = True
+        self._pending_send_sent_at = time.monotonic()
+        self._set_status("Файлы подтверждены — отправляю только вложения…",
+                         THEME["accent"])
+
+        def task():
+            ok = False
+            try:
+                result = page.eval(JS_STOP_AND_SEND, timeout=4).get("value")
+                ok = bool(isinstance(result, dict) and result.get("ok"))
+                diag.event("pending_send.sent", kind=kind,
+                           attachment_only=True, text_inserted=False,
+                           result=str(result)[:120])
+            except Exception:
+                diag.exception("pending_send.send_attachments_only")
+            self._pending_send_done.emit(ok, kind)
+
+        threading.Thread(target=task, name="PendingAttachmentSend", daemon=True).start()
 
     @pyqtSlot()
     def _on_manual_documents_request_sent(self):
@@ -7802,9 +7834,15 @@ class MainWindow(QMainWindow):
             # (`_doc_request_mode`), поэтому просто включаем опрос.
             self._watch_document_answer()
             return
-        # v96: кнопка отправки вложений недоступна — заявка остаётся
-        # сохранённой, текст в composer не вводился.
+        # Автоматическое нажатие не сработало: сохраняем файлы и включаем
+        # ручной Send как fallback, а не как обязательный шаг штатного пути.
         self._pending_send_finish(psend.STATE_FAILED, record, reason="send")
+        self._set_status(
+            "Автоматическая отправка не сработала. Комплект сохранён — "
+            "можно нажать «Отправить» вручную как запасной вариант.",
+            "#f59e0b")
+        if self.document_path:
+            self._start_upload_thread()
 
     def _request_key(self) -> str:
         """Ключ заявки: по нему видно, что это ТА ЖЕ заявка (v44).
@@ -8147,13 +8185,66 @@ class MainWindow(QMainWindow):
     @pyqtSlot()
     @stage
     def _auto_send_document_request(self):
-        """Legacy callback retained as a safe manual-send reminder (v100)."""
-        if self.document_path:
-            diag.event("documents.auto_send_disabled",
-                       name=Path(self.document_path).name, text_inserted=False)
+        """Отправить только вложения после проверки их полного комплекта."""
+        if (self._closing or not self.document_path or
+                getattr(self, "_pending_send_expected", False) or
+                getattr(self, "_pending_send_busy", False)):
+            return
+        page = getattr(self.worker, "page", None) if self.worker else None
+        if page is None:
+            return
+        path = Path(self.document_path)
+        if not self._ensure_file_only_request():
             self._set_status(
-                "Вложения готовы. Проверьте комплект и нажмите «Отправить» "
-                "в чате вручную.", THEME["accent"])
+                "Заявка не сохранена как связанный .txt-файл; отправка остановлена. "
+                "Текст в чат не вводился.", "#f59e0b")
+            return
+        key = self._request_key()
+        if key and key == getattr(self, "_request_sent_key", ""):
+            diag.event("documents.skip_duplicate_send", name=path.name)
+            return
+        self._pending_send_busy = True
+        if not self._stop_upload_monitor_before_send():
+            self._pending_send_busy = False
+            self._set_status("Файлы готовы — завершаю проверку перед отправкой…",
+                             THEME["accent"])
+            return
+        self._request_sent_key = key
+        self._set_status("Файлы проверены — отправляю только вложения…",
+                         THEME["accent"])
+
+        def task():
+            result = {}
+            try:
+                result = page.eval(JS_STOP_AND_SEND, timeout=4).get("value") or {}
+            except Exception:
+                diag.exception("documents.send_attachments_only")
+            self._direct_document_send_done.emit(
+                bool(isinstance(result, dict) and result.get("ok")),
+                str(path), key, str(result)[:120])
+
+        threading.Thread(target=task, name="DocumentAttachmentSend", daemon=True).start()
+
+    @pyqtSlot(bool, str, str, str)
+    def _on_direct_document_send_done(self, ok, path, key, result):
+        self._pending_send_busy = False
+        diag.event("documents.attachment_only_send", name=Path(path).name,
+                   text_inserted=False, sent=bool(ok), result=str(result)[:120])
+        if not ok:
+            self._set_status(
+                "Автоматическая отправка не сработала. Комплект сохранён — "
+                "можно нажать «Отправить» вручную как запасной вариант.",
+                "#f59e0b")
+            self._start_upload_thread()
+            return
+        self._doc_sent_path = str(path or "")
+        released = self._attachment_attempt_ledger.reset()
+        diag.event("upload.ledger_rearmed", released=released,
+                   reason="request-sent-new-attachment-cycle")
+        self._set_status("Вложения отправлены автоматически без текстового сообщения.",
+                         THEME["ok"])
+        self._drop_document_attachment("attachment_only_sent")
+        self._watch_document_answer()
 
     def _watch_document_answer(self):
         """Ждём ответ ИИ с триггером постановления и собираем из него PNG."""
@@ -8393,7 +8484,6 @@ class MainWindow(QMainWindow):
         self._gov_intake_case = str(case_number or "")
         self._gov_intake_text = body
         self._gov_intake_handled = None
-        self._gov_intake_reloaded = None
         self._doc_request_mode = "intake"
         if getattr(self, "_pending_send_record_data", None):
             diag.event("gov.intake.skip_direct_send", case=self._gov_intake_case)
@@ -8778,6 +8868,9 @@ class MainWindow(QMainWindow):
         # этапы 2 и 3 не открываются.
         self._auto_document_request(case, "1")
         self._drain_pending_queue()
+        # Ответ этапа 1 считается завершённым только после проверки конца
+        # ответа/стабильности и сохранения дела; теперь чат можно очищать.
+        self._fresh_chat_after_processed_answer("gov.intake")
         return True
 
     def _refresh_after_intake(self, case):
@@ -8804,14 +8897,12 @@ class MainWindow(QMainWindow):
                 QTimer.singleShot(300, self._restore_gov_dialog_visibility)
         except Exception:
             diag.exception("gov.intake.repaint")
-        # v63 (решение пользователя): «если кнопка называется „Этап 1“, то
-        # перед отправкой ИИ выполнить мягкую очистку». Ответ этапа 1 в чате НЕ
-        # трогаем: сразу за ним ИИ присылает цепочки этапа 2, и перезагрузка
-        # страницы в этот момент рвёт их приём. Чистый чат уже сделан перед
-        # отправкой (`_on_pending_send_restart`), а следующий нужен только по
-        # кнопке «Закрыть обращение».
-        self._gov_intake_reloaded = case.number
-        diag.event("gov.intake.kept_in_chat", case=str(case.number))
+        # Не очищаем чат прямо из UI-refresh: `_apply_gov_intake` вызывает
+        # этот метод только после определения полного ответа и сохранения дела,
+        # затем ставит следующее постановление. Если оно отправляется — чат
+        # очищает путь перезапуска перед отправкой; если продолжения нет,
+        # очистку планирует `_fresh_chat_after_processed_answer`.
+        diag.event("gov.intake.ui_refreshed", case=str(case.number))
 
     def _reload_chat_after_intake(self):
         """Обновление окна ИИ после корректной «Проверки ИИ» (v46).
@@ -9166,14 +9257,33 @@ class MainWindow(QMainWindow):
                 + fresh_note,
             )
 
+    def _fresh_chat_after_processed_answer(self, scope: str):
+        """Clear a completed response when idle; next send clears before itself.
+
+        Intake, clarification, and adaptive replies may queue their follow-up
+        request as part of processing. In that case the send/restart path owns
+        the clear, so a delayed refresh cannot race the next attachment upload.
+        """
+        try:
+            root = self._documents_root()
+            busy = psend.is_busy(psend.load(root)) or psend.queue_len(root) > 0
+        except Exception:
+            diag.exception(f"{scope}.fresh_chat_check")
+            busy = True
+        if busy:
+            diag.event(f"{scope}.fresh_chat_deferred", reason="next_request")
+            return
+        self._fresh_chat_after_answer = True
+        self._schedule_fresh_chat_after_answer()
+
     def _schedule_fresh_chat_after_answer(self):
         """Плановое обновление страницы ИИ (v51, v63, v67).
 
         v67 (п.3 обратной связи 66v, решение пользователя): «Как и до каждого
-        сбора „Постановления“ так и после обновлять браузер». Поэтому метод
-        снова вызывается после успешного сбора постановления — но только если
-        следующей заявки нет (иначе чат очистится перед её отправкой, а лишняя
-        перезагрузка откладывала выгрузку вложений).
+        сбора „Постановления“ так и после обновлять браузер». Метод вызывается
+        после обработки постановления и других завершённых ответов — только
+        если следующей заявки нет (иначе чат очищается перед её отправкой, а
+        лишняя перезагрузка откладывала бы выгрузку вложений).
 
         История: в v51 жалоба была «после „Сформировать“ браузер не
         обновляется, остаётся с ответом ИИ» — и очистка шла после каждого
@@ -9711,6 +9821,7 @@ class MainWindow(QMainWindow):
             diag.event("gov.clarify.no_case", node=node_kind)
             self._set_status("Уточнение получено, но дело не найдено — "
                              "откройте обращение в форме", "#f59e0b")
+            self._fresh_chat_after_processed_answer("gov.clarify")
             return True
         rounds_before = len(ogp_stages.clarify_rounds(case, node_kind))
         # v94: не снимать плашку ожидания и не перерисовывать окно до записи
@@ -9909,6 +10020,7 @@ class MainWindow(QMainWindow):
         # этапа 1 и после документа узла, поэтому заявка, отложенная в очередь
         # ответом уточнения, не ушла бы никогда.
         self._drain_pending_queue()
+        self._fresh_chat_after_processed_answer("gov.clarify")
         return True
 
     def _gov_adaptive_retry(self, node_kind: str, saved_text: str, case) -> bool:
@@ -9968,6 +10080,7 @@ class MainWindow(QMainWindow):
         self._pending_answer_received(node_kind)
         if case is None:
             diag.event("gov.adaptive.no_case", node=node_kind)
+            self._fresh_chat_after_processed_answer("gov.adaptive")
             return True
         applied = self._apply_plan_from_answer(case, answer_text)
         steps = len(ogp_chain.parse_plan(answer_text))
@@ -10000,6 +10113,7 @@ class MainWindow(QMainWindow):
         # v76 (решение пользователя `queue_fix`): то же, что после уточнения —
         # очередь поднимается и после ответа адаптации.
         self._drain_pending_queue()
+        self._fresh_chat_after_processed_answer("gov.adaptive")
         return True
 
     # --- v72: итоговое «Дело» после этапа 3 -------------------------------- #
@@ -12807,14 +12921,12 @@ class MainWindow(QMainWindow):
             self._set_dot(THEME["ok"])
             self._set_status("Готов к работе", THEME["ok"])
             self._hide_overlay()
-            # v100: комплект только прикрепляется. Не нажимать Send за
-            # пользователя; ответ начинаем ждать после доверенного ручного
-            # жеста, который сообщает UploadThread.
+            # Отложенные заявки отправляет `_try_send_pending` после своей
+            # проверки полного набора; прочие подготовленные запросы проходят
+            # тот же автоматический путь без требования нажимать Send вручную.
             if self.document_path and not getattr(
                     self, "_pending_send_record_data", None):
-                self._set_status(
-                    "Вложения готовы. Проверьте комплект и нажмите "
-                    "«Отправить» в чате вручную.", THEME["accent"])
+                QTimer.singleShot(0, self._auto_send_document_request)
         else:
             self._set_dot("#f59e0b")
             if not self.pdf_was_loaded_once:
