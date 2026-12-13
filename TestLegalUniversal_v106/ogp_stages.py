@@ -1346,7 +1346,7 @@ def close_panel_visible(case) -> bool:
     if modes.is_decree(getattr(case, "mode", "")):
         return False
     plan = _plan(case)
-    if any(str(step.get("kind", "")) == "audp" for step in plan):
+    if any(str(step.get("kind", "")) in {"audp", "court"} for step in plan):
         return False
     legacy_node = (getattr(case, "work_nodes", {}) or {}).get("3") or {}
     return bool(plan or legacy_node)
