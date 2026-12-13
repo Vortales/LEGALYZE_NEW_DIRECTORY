@@ -1465,10 +1465,16 @@ JS_STOP_AND_SEND = r"""
             for (const btn of buttons) {
                 const label = (btn.getAttribute('aria-label') || '').toLowerCase();
                 const xid = (btn.getAttribute('data-xid') || '').toLowerCase();
-                const meta = `${label} ${xid} ${String(btn.className || '').toLowerCase()}`;
+                const testId = (btn.getAttribute('data-testid') || '').toLowerCase();
+                const testIdAlt = (btn.getAttribute('data-test-id') || '').toLowerCase();
+                const title = (btn.getAttribute('title') || '').toLowerCase();
+                const meta = `${label} ${xid} ${testId} ${testIdAlt} ${title} `
+                    + `${String(btn.className || '').toLowerCase()}`;
                 const looksLikeSend = label.includes('отправ') || label === 'send'
                     || label.includes('send message') || label.includes('submit')
-                    || xid === 'input-plate-send-button';
+                    || xid === 'input-plate-send-button'
+                    || /send|submit|отправ/.test(`${testId} ${testIdAlt}`)
+                    || title.includes('отправ') || title.includes('send');
                 let visible = false;
                 try { visible = btn.getClientRects().length > 0; } catch (e) {}
                 if (visible && looksLikeSend && !/voice|record|stop|cancel/.test(meta)) return btn;
@@ -4018,8 +4024,6 @@ class UploadThread(QThread):
     decrement_signal = pyqtSignal()
     attached = pyqtSignal(bool)
     failed = pyqtSignal(str)
-    #: Trusted user action sent an attached Documents request; never send it here.
-    manual_documents_sent = pyqtSignal()
     #: v19: «на этой странице вложение не работает» — приходит с вердиктом.
     blocked = pyqtSignal(str)
 
@@ -4522,9 +4526,9 @@ class UploadThread(QThread):
                         # Stop this attachment monitor before it can reattach
                         # files that Google removed after the manual Send.
                         self._stop = True
-                        diag.event("documents.manual_send_detected",
-                                   file=Path(self.document_path).name)
-                        self.manual_documents_sent.emit()
+                        diag.event("documents.external_send_ignored",
+                                   file=Path(self.document_path).name,
+                                   automatic_send_required=True)
                         return
 
                 rearmed = ([] if self._manual_send_pending else
@@ -4755,7 +4759,7 @@ class MainWindow(QMainWindow):
     # v43.4: отправка отложенной заявки идёт в фоновом потоке (внутри были
     # sleep и CDP-вызовы — интерфейс замирал на секунды, а таймер продолжал
     # тикать). Результат приходит этим сигналом: (ok, состояние).
-    _pending_send_done = pyqtSignal(bool, str)
+    _pending_send_done = pyqtSignal(bool, str, str)
     _direct_document_send_done = pyqtSignal(bool, str, str, str)
     # Горячие клавиши опрашиваются таймером главного потока (win32_hotkeys),
     # никаких потоков/скрытых окон: колбэк приходит сразу в контекст Qt GUI.
@@ -6763,6 +6767,9 @@ class MainWindow(QMainWindow):
         self._appeal_request_text = body
         self._appeal_last_text = None
         self._appeal_handled_text = None
+        self._direct_send_waits = 0
+        self._direct_send_attempts = 0
+        self._direct_send_retry_scheduled = False
         self._doc_request_mode = "appeal"
         self.document_path = request_path
         self.appeal_path = None
@@ -6868,6 +6875,7 @@ class MainWindow(QMainWindow):
         # Заявка уходит автоматически, когда страница готова и файлы на месте.
         self._pending_send_started = False
         self._pending_send_wait_reason = ""
+        self._pending_send_button_wait_started = None
         # v77 (решение пользователя `per_request`): лимит перезагрузок чата
         # (`ugate.RELOAD_RETRIES`) считается на КАЖДУЮ заявку, а не на сеанс.
         # В выгрузке «Постановление_77.7z» единственную спасительную
@@ -7495,11 +7503,11 @@ class MainWindow(QMainWindow):
         # поток, заявку возвращаем из записи (после чистого чата путь к ней
         # больше не приходит из нового процесса).
         self._load_pending_document()
-        # v44: если в ЭТОМ диалоге файлы уже прикреплены (кнопку нажали при
-        # открытом чате, без перезапуска браузера), второй раз их выгружать
-        # нельзя: в сессии 20261109-145359-16532-54c702 повторная выгрузка
-        # сбросила подтверждение (complete=false), поток заново «вспомнил»
-        # файлы; v100 проверяет комплект, но отправку оставляет пользователю.
+        # v44: если в ЭТОМ диалоге файлы уже прикреплены (кнопку запроса
+        # нажали при открытом чате, без перезапуска браузера), второй раз их
+        # выгружать нельзя: повторная выгрузка сбросила подтверждение
+        # (complete=false), поток заново «вспомнил» файлы. Используем текущий
+        # комплект и продолжаем автоматическую проверку/отправку.
         if getattr(self, "pdf_attached", False) and not getattr(
                 self, "_fresh_chat_requested", False):
             diag.event("pending_send.files_already_attached")
@@ -7567,13 +7575,9 @@ class MainWindow(QMainWindow):
             self._gov_intake_appeal = str(
                 record.get("appeal_text") or record.get("request_text") or "")
             self._gov_intake_handled = None
-        # После проверки полного комплекта ждём ручного нажатия пользователем;
-        # приложение само кнопку отправки не нажимает.
-        if getattr(self, "_pending_send_timer", None) is None:
-            self._pending_send_timer = QTimer(self)
-            self._pending_send_timer.setInterval(700)
-            self._pending_send_timer.timeout.connect(self._try_send_pending)
-        self._pending_send_timer.start()
+        # Отправка полностью автоматическая: таймер ждёт подтверждения всех
+        # вложений и активной кнопки composer, затем вызывает общий Send-путь.
+        self._pending_send_start()
         return True
 
     # ----------------------------------------------------------------- #
@@ -7637,8 +7641,8 @@ class MainWindow(QMainWindow):
         diag.event("upload.reload_retry", reason=str(reason), attempt=count)
         if ugate.reloads_exhausted(count):
             diag.event("upload.send_blocked", reason=str(reason), attempt=count)
-            self._set_status(ugate.blocked_text() + " Заявка сохранена — "
-                             "в форме доступна «Повторить отправку».",
+            self._set_status(ugate.blocked_text() + " Заявка сохранена, но "
+                             "автоматическая отправка не подтверждена.",
                              THEME["danger"])
             # v65 (`keep_draft`): заявка не ушла, но выбрасывать её нельзя.
             self._pending_send_finish(psend.STATE_FAILED, reason=str(reason))
@@ -7670,6 +7674,43 @@ class MainWindow(QMainWindow):
             stopped = False
         diag.event("pending_send.upload_monitor_stopped", stopped=stopped)
         return stopped
+
+    @staticmethod
+    def _send_button_ready(state) -> bool:
+        """True only when the current composer exposes an active Send button."""
+        state = state or {}
+        send = state.get("send") or {}
+        return bool(send.get("found") and send.get("enabled")
+                    and state.get("composer_ready")
+                    and not state.get("generation_active"))
+
+    def _confirm_automatic_send(self, page, before_present: int,
+                                timeout: float = 5.0) -> dict:
+        """Confirm that Send changed the live composer, not just its click API."""
+        deadline = time.monotonic() + max(0.5, float(timeout))
+        last = {}
+        while time.monotonic() < deadline and not self._closing:
+            try:
+                last = check_state(page)
+            except Exception:
+                diag.exception("documents.auto_send.confirm_state")
+                last = {}
+            if last.get("probe_ok"):
+                if last.get("generation_active"):
+                    return {"ok": True, "confirmed_by": "generation_started",
+                            "after_present": int(last.get("present", 0) or 0)}
+                if int(last.get("present", 0) or 0) < int(before_present):
+                    return {"ok": True, "confirmed_by": "composer_chips_consumed",
+                            "after_present": int(last.get("present", 0) or 0)}
+                send = last.get("send") or {}
+                if send.get("found") and not send.get("enabled"):
+                    return {"ok": True, "confirmed_by": "send_control_disabled",
+                            "after_present": int(last.get("present", 0) or 0)}
+            time.sleep(0.2)
+        return {"ok": False, "reason": "send_transition_unconfirmed",
+                "clicked": True,
+                "after_present": int(last.get("present", 0) or 0)
+                if isinstance(last, dict) else -1}
 
     def _try_send_pending(self):
         """Подтвердить полный комплект и отправить только сами вложения."""
@@ -7750,6 +7791,27 @@ class MainWindow(QMainWindow):
                                           reason="attachment_unconfirmed")
             return
 
+        # Комплект может уже отобразиться, пока Google ещё не включил Send
+        # (IAD загружает свой набор файлов/инструкций). Не считать вложения
+        # отправленными и не кликать выключенную кнопку: продолжаем ждать.
+        if not self._send_button_ready(state):
+            now = time.monotonic()
+            started = getattr(self, "_pending_send_button_wait_started", None)
+            if started is None:
+                self._pending_send_button_wait_started = now
+                diag.event("pending_send.wait_send_button",
+                           kind=str(record.get("kind") or "document"),
+                           state=state.get("send"),
+                           composer_ready=bool(state.get("composer_ready")),
+                           generation_active=bool(state.get("generation_active")))
+            elif now - float(started) >= 30:
+                self._pending_send_button_wait_started = None
+                self._reload_for_upload_retry("send-button-not-ready")
+                return
+            self._set_status("Файлы проверены — жду, пока кнопка «Отправить» "
+                             "станет активной…", THEME["accent"])
+            return
+        self._pending_send_button_wait_started = None
         if not self._stop_upload_monitor_before_send():
             self._set_status("Файлы готовы — завершаю проверку перед отправкой…",
                              THEME["accent"])
@@ -7767,49 +7829,33 @@ class MainWindow(QMainWindow):
         self._set_status("Файлы подтверждены — отправляю только вложения…",
                          THEME["accent"])
 
+        before_present = present
+
         def task():
-            ok = False
+            result = {"ok": False, "clicked": False, "reason": "send_not_attempted"}
             try:
-                result = page.eval(JS_STOP_AND_SEND, timeout=4).get("value")
-                ok = bool(isinstance(result, dict) and result.get("ok"))
+                raw = page.eval(JS_STOP_AND_SEND, timeout=4).get("value")
+                result = dict(raw) if isinstance(raw, dict) else {
+                    "ok": False, "clicked": False, "reason": "invalid_send_result"}
+                if result.get("ok"):
+                    confirmation = self._confirm_automatic_send(page, before_present)
+                    result.update(confirmation)
+                    result["ok"] = bool(confirmation.get("ok"))
                 diag.event("pending_send.sent", kind=kind,
                            attachment_only=True, text_inserted=False,
-                           result=str(result)[:120])
+                           result=str(result)[:180])
             except Exception:
                 diag.exception("pending_send.send_attachments_only")
-            self._pending_send_done.emit(ok, kind)
+                result = {"ok": False, "clicked": False,
+                          "reason": "send_call_exception"}
+            self._pending_send_done.emit(
+                bool(result.get("ok")), kind,
+                json.dumps(result, ensure_ascii=False))
 
         threading.Thread(target=task, name="PendingAttachmentSend", daemon=True).start()
 
-    @pyqtSlot()
-    def _on_manual_documents_request_sent(self):
-        """React only after the trusted user Send is observed in the composer."""
-        if self._closing:
-            return
-        if not self._stop_upload_monitor_before_send():
-            diag.event("documents.manual_send_monitor_stop_pending")
-            return
-        record = getattr(self, "_pending_send_record_data", {}) or {}
-        if record:
-            self._on_pending_send_done(True, str(record.get("kind") or "document"))
-            return
-
-        # Direct Documents requests (including «Обращение в ОГП») have no
-        # pending_send record. Start response polling only after the user's
-        # actual send gesture, then drop local attachment references.
-        key = self._request_key()
-        self._request_sent_key = key
-        path = getattr(self, "document_path", None)
-        self._doc_sent_path = str(path or "")
-        self._drop_document_attachment("manual_user_send")
-        self._set_status("Вы отправили комплект файлов — ожидаю ответ ИИ…",
-                         THEME["accent"])
-        self._watch_document_answer()
-        diag.event("documents.manual_send_accepted", attachment_only=True,
-                   text_inserted=False, request_key=key[:32])
-
-    @pyqtSlot(bool, str)
-    def _on_pending_send_done(self, ok, kind):
+    @pyqtSlot(bool, str, str)
+    def _on_pending_send_done(self, ok, kind, send_result=""):
         """Отправка завершилась (главный поток): закрываем заявку и ждём ответ.
 
         v45: ждём ответ после ЛЮБОЙ заявки, а не только после «Проверки ИИ».
@@ -7834,15 +7880,30 @@ class MainWindow(QMainWindow):
             # (`_doc_request_mode`), поэтому просто включаем опрос.
             self._watch_document_answer()
             return
-        # Автоматическое нажатие не сработало: сохраняем файлы и включаем
-        # ручной Send как fallback, а не как обязательный шаг штатного пути.
-        self._pending_send_finish(psend.STATE_FAILED, record, reason="send")
-        self._set_status(
-            "Автоматическая отправка не сработала. Комплект сохранён — "
-            "можно нажать «Отправить» вручную как запасной вариант.",
-            "#f59e0b")
-        if self.document_path:
-            self._start_upload_thread()
+        try:
+            outcome = json.loads(str(send_result or "{}"))
+        except Exception:
+            outcome = {}
+        if outcome.get("clicked"):
+            # Click was issued but the page did not confirm a send transition.
+            # Do not automatically click again: that could duplicate a request
+            # whose response is merely delayed. Keep the record retryable, but
+            # never label it sent or ask for a manual chat click.
+            diag.event("pending_send.send_transition_unconfirmed", kind=str(kind or ""),
+                       result=str(outcome)[:180])
+            self._pending_send_finish(psend.STATE_FAILED, record,
+                                      reason="send_unconfirmed")
+            self._set_status("Кнопка была вызвана, но чат не подтвердил "
+                             "отправку. Заявка сохранена и не помечена "
+                             "отправленной.", "#f59e0b")
+            return
+        # The active button disappeared between readiness check and click.
+        # Reopen the chat automatically and retry the same queued request.
+        diag.event("pending_send.click_not_confirmed", kind=str(kind or ""),
+                   retries=int(getattr(self, "_upload_reloads", 0) or 0),
+                   result=str(outcome)[:180])
+        self._pending_send_expected = True
+        self._reload_for_upload_retry("send-button-click-failed")
 
     def _request_key(self) -> str:
         """Ключ заявки: по нему видно, что это ТА ЖЕ заявка (v44).
@@ -7861,6 +7922,15 @@ class MainWindow(QMainWindow):
             name, size = str(path), 0
         text = str(getattr(self, "_doc_request_text", "") or "")
         return f"{name}|{size}|{text[:160]}"
+
+    def _pending_send_start(self):
+        """Keep checking a prepared request until its verified Send is ready."""
+        if getattr(self, "_pending_send_timer", None) is None:
+            self._pending_send_timer = QTimer(self)
+            self._pending_send_timer.setInterval(700)
+            self._pending_send_timer.timeout.connect(self._try_send_pending)
+        if not self._pending_send_timer.isActive():
+            self._pending_send_timer.start()
 
     def _pending_send_stop(self):
         timer = getattr(self, "_pending_send_timer", None)
@@ -7916,9 +7986,9 @@ class MainWindow(QMainWindow):
                                []) or [])][:6],
                            reloads=int(getattr(self, "_upload_reloads",
                                                0) or 0))
-                self._set_status(f"{title}: {why}. Заявка сохранена — "
-                                 "нажмите «Повторить отправку» в форме "
-                                 "постановления.", "#f59e0b")
+                self._set_status(f"{title}: {why}. Заявка сохранена; "
+                                 "автоматическая отправка не подтверждена.",
+                                 "#f59e0b")
             else:
                 psend.clear(self._documents_root())
                 self._set_status("Отложенная заявка не отправлена — "
@@ -7926,6 +7996,8 @@ class MainWindow(QMainWindow):
         except Exception:
             diag.exception("main.pending_send.finish")
         self._pending_send_record_data = {}
+        self._pending_send_expected = False
+        self._pending_send_busy = False
         self._keep_attachments = False
         self._refresh_gov_resend_button()
 
@@ -8143,85 +8215,128 @@ class MainWindow(QMainWindow):
             self.upload_thread._dedup_done = False
         else:
             self._load_prompt(force=True)
+        self._direct_send_waits = 0
+        self._direct_send_attempts = 0
+        self._direct_send_retry_scheduled = False
         if pending_mode:
-            # v79: состав вложений у бланков разный, поэтому окно называет свои
-            # файлы — у IAD это заявка, законодательная база и «Шаблон.txt»
-            # (`pending_send.ready present=3` в выгрузке «Постановление_79.7z»),
-            # у Прокурора — заявка, «Обращение.txt», промт и «Шаблон.txt».
             files_note = ("заявка, законодательная база и «Шаблон.txt»"
                           if self._document_kind == "iad" else
                           "заявка, «Обращение.txt», промт и «Шаблон.txt»")
-            # v90 (`by_section`): подпись называет и инструкции, если они
-            # прикладываются, — прокурор видит состав вложений до отправки.
             note_names = instr.names_for(
                 instr.section_of_record(record or {}))
             if note_names:
                 files_note += " и инструкции (" + ", ".join(
                     f"«{name}»" for name in note_names) + ")"
             QMessageBox.information(
-                self,
-                "Заявка сохранена",
-                "Чат с ИИ сейчас обновится (новый диалог), и уже затем файлы "
-                f"прикрепятся к нему: {files_note}. "
-                "После проверки проверьте вложения и нажмите «Отправить» "
-                "вручную; поле чата останется пустым.\n\n"
-                "PNG появится ПОСЛЕ ответа ИИ: бланк печатается из ответа ИИ "
-                "(ИИ-документ.txt), а не из формы.",
-            )
+                self, "Заявка сохранена",
+                "Откроется чистый чат, затем прикрепится свой комплект: "
+                f"{files_note}. После проверки комплекта приложение дождётся "
+                "активной кнопки и отправит заявку автоматически.\n\n"
+                "PNG появится после полного ответа ИИ.")
         else:
             QMessageBox.information(
-                self,
-                "Заявка сохранена",
-                "Заявка сохраняется и прикрепляется к чату вместе с промтом и "
-                "Шаблон.txt. Проверьте комплект и нажмите «Отправить» "
-                "вручную; поле чата останется пустым.\n\n"
-                "PNG появится ПОСЛЕ ответа ИИ: бланк печатается из ответа ИИ "
-                "(ИИ-документ.txt), а не из формы.\n\n"
-                "Если ответ ИИ не пришёл — просто нажмите «Отправить» в чате: "
-                "заявка уже вложена.",
-            )
-        # Response polling starts only after the user's manual Send gesture.
+                self, "Заявка сохранена",
+                "Заявка прикрепляется к чату вместе с промтом и «Шаблон.txt». "
+                "После подтверждения комплекта приложение автоматически "
+                "дождётся активной кнопки и отправит её.\n\n"
+                "PNG появится после полного ответа ИИ.")
+
+    def _schedule_direct_send_retry(self, reason: str):
+        """Retry a prepared direct request while the same composer becomes ready."""
+        if getattr(self, "_direct_send_retry_scheduled", False):
+            return
+        waits = int(getattr(self, "_direct_send_waits", 0) or 0) + 1
+        self._direct_send_waits = waits
+        if waits > 60:
+            diag.event("documents.auto_send_wait_exhausted", reason=str(reason),
+                       waits=waits)
+            self._set_status(
+                "Автоматическая отправка не подтверждена: кнопка чата не "
+                "стала активной. Заявка и вложения сохранены, ответ не ожидается.",
+                "#f59e0b")
+            return
+        self._direct_send_retry_scheduled = True
+        diag.event("documents.auto_send_retry_scheduled", reason=str(reason),
+                   wait=waits)
+        QTimer.singleShot(700, self._retry_direct_document_send)
+
+    def _retry_direct_document_send(self):
+        self._direct_send_retry_scheduled = False
+        self._auto_send_document_request()
 
     @pyqtSlot()
     @stage
     def _auto_send_document_request(self):
-        """Отправить только вложения после проверки их полного комплекта."""
+        """Verify this request's own attachments and automatically click Send."""
         if (self._closing or not self.document_path or
                 getattr(self, "_pending_send_expected", False) or
                 getattr(self, "_pending_send_busy", False)):
             return
         page = getattr(self.worker, "page", None) if self.worker else None
         if page is None:
+            self._schedule_direct_send_retry("no_page")
             return
         path = Path(self.document_path)
         if not self._ensure_file_only_request():
             self._set_status(
-                "Заявка не сохранена как связанный .txt-файл; отправка остановлена. "
-                "Текст в чат не вводился.", "#f59e0b")
+                "Заявка не сохранена как связанный .txt-файл; автоматическая "
+                "отправка остановлена.", "#f59e0b")
             return
         key = self._request_key()
         if key and key == getattr(self, "_request_sent_key", ""):
             diag.event("documents.skip_duplicate_send", name=path.name)
             return
+        try:
+            state = check_state(page)
+        except Exception:
+            diag.exception("documents.auto_send.check_state")
+            state = {}
+        required = cread.required_names(
+            getattr(self, "pdf_path", None), getattr(self, "template_path", None),
+            self.document_path, TEMPLATE_EXPORT_NAME,
+            appeal_path=getattr(self, "appeal_path", None),
+            instruction_paths=getattr(self, "instruction_paths", None))
+        gate = cread.check(
+            state, required,
+            confirmed_at=getattr(self, "_upload_confirmed_at", None))
+        if not gate.get("ready"):
+            self._set_status("Вложения заявки ещё проверяются — отправлю "
+                             "автоматически, когда комплект будет готов…",
+                             THEME["accent"])
+            self._schedule_direct_send_retry(str(gate.get("reason") or "not_ready"))
+            return
+        if not self._send_button_ready(state):
+            self._set_status("Комплект проверен — жду, пока активируется "
+                             "кнопка отправки…", THEME["accent"])
+            self._schedule_direct_send_retry("send_button_not_ready")
+            return
         self._pending_send_busy = True
         if not self._stop_upload_monitor_before_send():
             self._pending_send_busy = False
-            self._set_status("Файлы готовы — завершаю проверку перед отправкой…",
-                             THEME["accent"])
+            self._schedule_direct_send_retry("upload_monitor_stopping")
             return
-        self._request_sent_key = key
-        self._set_status("Файлы проверены — отправляю только вложения…",
+        self._set_status("Комплект проверен — выполняю автоматическую отправку…",
                          THEME["accent"])
 
+        before_present = int(state.get("present", 0) or 0)
+
         def task():
-            result = {}
+            result = {"ok": False, "clicked": False, "reason": "send_not_attempted"}
             try:
-                result = page.eval(JS_STOP_AND_SEND, timeout=4).get("value") or {}
+                raw = page.eval(JS_STOP_AND_SEND, timeout=4).get("value")
+                result = dict(raw) if isinstance(raw, dict) else {
+                    "ok": False, "clicked": False, "reason": "invalid_send_result"}
+                if result.get("ok"):
+                    confirmation = self._confirm_automatic_send(page, before_present)
+                    result.update(confirmation)
+                    result["ok"] = bool(confirmation.get("ok"))
             except Exception:
                 diag.exception("documents.send_attachments_only")
+                result = {"ok": False, "clicked": False,
+                          "reason": "send_call_exception"}
             self._direct_document_send_done.emit(
-                bool(isinstance(result, dict) and result.get("ok")),
-                str(path), key, str(result)[:120])
+                bool(result.get("ok")), str(path), key,
+                json.dumps(result, ensure_ascii=False))
 
         threading.Thread(target=task, name="DocumentAttachmentSend", daemon=True).start()
 
@@ -8231,17 +8346,40 @@ class MainWindow(QMainWindow):
         diag.event("documents.attachment_only_send", name=Path(path).name,
                    text_inserted=False, sent=bool(ok), result=str(result)[:120])
         if not ok:
-            self._set_status(
-                "Автоматическая отправка не сработала. Комплект сохранён — "
-                "можно нажать «Отправить» вручную как запасной вариант.",
-                "#f59e0b")
-            self._start_upload_thread()
+            try:
+                outcome = json.loads(str(result or "{}"))
+            except Exception:
+                outcome = {}
+            if outcome.get("clicked"):
+                diag.event("documents.send_transition_unconfirmed",
+                           name=Path(path).name, result=str(outcome)[:180])
+                self._set_status(
+                    "Кнопка была вызвана, но чат не подтвердил отправку. "
+                    "Заявка и вложения сохранены; запрос не помечен отправленным.",
+                    "#f59e0b")
+                return
+            attempts = int(getattr(self, "_direct_send_attempts", 0) or 0) + 1
+            self._direct_send_attempts = attempts
+            if attempts < 5:
+                self._request_sent_key = ""
+                self._schedule_direct_send_retry("click_not_confirmed")
+            else:
+                diag.event("documents.auto_send_click_exhausted", attempts=attempts,
+                           result=str(outcome)[:180])
+                self._set_status(
+                    "Автоматическая отправка не удалась после нескольких "
+                    "попыток. Заявка и вложения сохранены; она не помечена "
+                    "отправленной.", "#f59e0b")
             return
+        self._request_sent_key = key
+        self._direct_send_attempts = 0
+        self._direct_send_waits = 0
+        self._direct_send_retry_scheduled = False
         self._doc_sent_path = str(path or "")
         released = self._attachment_attempt_ledger.reset()
         diag.event("upload.ledger_rearmed", released=released,
                    reason="request-sent-new-attachment-cycle")
-        self._set_status("Вложения отправлены автоматически без текстового сообщения.",
+        self._set_status("Заявка отправлена автоматически; ожидаю полный ответ ИИ…",
                          THEME["ok"])
         self._drop_document_attachment("attachment_only_sent")
         self._watch_document_answer()
@@ -12814,8 +12952,6 @@ class MainWindow(QMainWindow):
         self.upload_thread.attached.connect(self._on_files_attached)
         self.upload_thread.failed.connect(self._on_upload_failed)
         self.upload_thread.blocked.connect(self._on_upload_blocked)
-        self.upload_thread.manual_documents_sent.connect(
-            self._on_manual_documents_request_sent)
         self.upload_thread.start()
 
     @pyqtSlot(str)
@@ -12921,11 +13057,21 @@ class MainWindow(QMainWindow):
             self._set_dot(THEME["ok"])
             self._set_status("Готов к работе", THEME["ok"])
             self._hide_overlay()
-            # Отложенные заявки отправляет `_try_send_pending` после своей
-            # проверки полного набора; прочие подготовленные запросы проходят
-            # тот же автоматический путь без требования нажимать Send вручную.
-            if self.document_path and not getattr(
+            # В любом сценарии Documents сохраняется один путь отправки:
+            # queued-заявка — `_try_send_pending`, прочий .txt-запрос — тот же
+            # автоматический клик после проверки комплектности и активного Send.
+            if self._pending_send_expected and not getattr(
                     self, "_pending_send_record_data", None):
+                # Если подтверждение пришло раньше завершения resume, снова
+                # поднимаем запись из диска, а не запускаем обходной отправщик.
+                QTimer.singleShot(0, self._resume_pending_send)
+            elif self.document_path and getattr(
+                    self, "_pending_send_record_data", None):
+                if not getattr(self, "_pending_send_started_at", 0):
+                    self._pending_send_started_at = time.monotonic()
+                self._pending_send_start()
+                QTimer.singleShot(0, self._try_send_pending)
+            elif self.document_path:
                 QTimer.singleShot(0, self._auto_send_document_request)
         else:
             self._set_dot("#f59e0b")

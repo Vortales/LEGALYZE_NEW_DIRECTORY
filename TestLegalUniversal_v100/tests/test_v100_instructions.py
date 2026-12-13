@@ -196,11 +196,10 @@ def test_menu_request_composer_stays_file_only_including_ogp():
     assert "text_inserted=False" in handler
     assert "fill_composer" not in handler
     assert "send_message" not in handler
-    assert "self._auto_send_document_request()" not in source
+    assert "self._auto_send_document_request()" in source
     pending = source.split("def _try_send_pending", 1)[1].split(
-        "def _on_manual_documents_request_sent", 1)[0]
-    assert "JS_STOP_AND_SEND" not in pending
-    assert "user_action_required=True" in pending
-    manual = source.split("def _on_manual_documents_request_sent", 1)[1].split(
         "def _on_pending_send_done", 1)[0]
-    assert "self._watch_document_answer()" in manual
+    assert "JS_STOP_AND_SEND" in pending
+    assert "user_action_required=False" in pending
+    assert "_send_button_ready(state)" in pending
+    assert "Input.insertText" not in pending

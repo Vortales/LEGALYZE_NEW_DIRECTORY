@@ -107,7 +107,7 @@ def test_never_seen_missing_attachment_gets_an_immediate_per_path_retry():
     assert "in self.observed_attachment_names" not in rearm
 
 
-def test_documents_auto_send_after_verified_attachments_with_manual_fallback():
+def test_documents_auto_send_after_verified_attachments_without_manual_step():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     stop = _method_body(main, "_stop_upload_monitor_before_send")
     assert "thread.stop()" in stop
@@ -120,15 +120,19 @@ def test_documents_auto_send_after_verified_attachments_with_manual_fallback():
     done = _method_body(main, "_on_pending_send_done")
     assert 'reason="request-sent-new-attachment-cycle"' in done
     assert "self._attachment_attempt_ledger.reset()" in done
-    assert "можно нажать «Отправить» вручную как запасной вариант" in done
+    assert "_reload_for_upload_retry(\"send-button-click-failed\")" in done
     direct = _method_body(main, "_auto_send_document_request")
     assert "JS_STOP_AND_SEND" in direct
-    assert "documents.auto_send_disabled" not in direct
+    assert "_send_button_ready(state)" in direct
     assert "_direct_document_send_done.emit" in direct
+    direct_done = _method_body(main, "_on_direct_document_send_done")
+    assert "_schedule_direct_send_retry" in direct_done
+    assert "вручную" not in direct_done
     attached = _method_body(main, "_on_files_attached")
     assert "self._auto_send_document_request" in attached
-    assert "manual_documents_sent.connect" in main
-    assert "self.manual_documents_sent.emit()" in main
+    assert "self._try_send_pending" in attached
+    assert "_on_manual_documents_request_sent" not in main
+    assert "manual_documents_sent" not in main
 
 
 def test_completed_intake_and_service_answers_clear_chat_without_racing_followups():

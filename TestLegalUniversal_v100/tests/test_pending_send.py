@@ -183,21 +183,21 @@ class PendingSendWiringTests(unittest.TestCase):
         block = self.main[self.main.index("if not self._resume_pending_send():"):]
         self.assertIn("self._load_prompt()", block[:200])
 
-    def test_no_automatic_send_after_upload_completion(self):
+    def test_upload_completion_starts_automatic_send_for_each_prepared_path(self):
         block = self.main[self.main.index("def _on_files_attached"):]
         block = block[:block.index("def _refresh_balance")]
-        self.assertIn("_pending_send_record_data", block)
-        self.assertNotIn("_auto_send_document_request()", block)
-        self.assertIn("нажмите ", block)
-        self.assertIn("вручную", block)
+        self.assertIn("_pending_send_start()", block)
+        self.assertIn("self._try_send_pending", block)
+        self.assertIn("self._auto_send_document_request", block)
+        self.assertNotIn("вручную", block)
 
-    def test_send_waits_for_verified_attachments_and_requires_user_action(self):
+    def test_send_waits_for_verified_attachments_and_active_send_button(self):
         block = self.main[self.main.index("def _try_send_pending"):]
-        block = block[:block.index("def _on_manual_documents_request_sent")]
+        block = block[:block.index("def _on_pending_send_done")]
         self.assertIn("cread.check", block)
-        self.assertIn("user_action_required=True", block)
-        self.assertIn("нажмите «Отправить»", block)
-        self.assertNotIn("JS_STOP_AND_SEND", block)
+        self.assertIn("_send_button_ready(state)", block)
+        self.assertIn("JS_STOP_AND_SEND", block)
+        self.assertIn("user_action_required=False", block)
         self.assertNotIn("Input.insertText", block)
         self.assertNotIn("message_text", block)
 

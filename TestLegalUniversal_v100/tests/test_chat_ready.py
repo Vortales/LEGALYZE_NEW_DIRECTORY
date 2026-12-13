@@ -171,19 +171,18 @@ class UploadGateWiringTests(unittest.TestCase):
         self.src = (Path(__file__).resolve().parent.parent / "main.py").read_text(
             encoding="utf-8")
 
-    def test_send_waits_for_gate_and_then_requires_manual_user_action(self):
-        """v100: readiness is verified; the client never clicks Send."""
+    def test_send_waits_for_verified_attachments_and_active_button(self):
+        """Verified attachments and the active composer button gate auto-send."""
         block = self.src[self.src.index("def _try_send_pending"):]
         block = block[:block.index("def _on_pending_send_done")]
         self.assertIn("cread.check(", block)
         self.assertIn("aman.validate_file_count", block)
         self.assertIn("unrecognized_existing_attachments", block)
-        self.assertIn("user_action_required=True", block)
-        self.assertIn("нажмите «Отправить»", block)
-        self.assertNotIn("JS_STOP_AND_SEND", block)
+        self.assertIn("_send_button_ready(state)", block)
+        self.assertIn("user_action_required=False", block)
+        self.assertIn("JS_STOP_AND_SEND", block)
         self.assertNotIn("Input.insertText", block)
         self.assertNotIn("message_text", block)
-        self.assertIn("manual_documents_sent.emit()", self.src)
 
     def test_confirmation_time_is_recorded(self):
         block = self.src[self.src.index("def _on_files_attached"):]
