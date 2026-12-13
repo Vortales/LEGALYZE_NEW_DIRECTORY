@@ -90,20 +90,21 @@ def test_send_readiness_is_scoped_to_the_active_composer_and_can_clear_stale_pro
     assert "present == len(files) and len(chips) == present" in main
 
 
-def test_previously_seen_missing_attachment_has_a_per_path_retry_latch():
+def test_never_seen_missing_attachment_gets_an_immediate_per_path_retry():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     start = main.index("class UploadThread(QThread):")
     end = main.index("\nclass PromptSelectionWindow", start)
     upload = main[start:end]
     rearm = _method_body(upload, "_rearm_confirmed_missing")
-    assert "self.observed_attachment_names" in rearm
     assert "self._rearmed_paths" in rearm
     assert "again = check_state(self.page)" in rearm
     assert "self.attachment_ledger.release_paths(missing)" in rearm
-    assert 'reason="stable-missing-previously-observed-path"' in rearm
+    assert 'reason="immediate-missing-path-retry"' in rearm
     assert "self._rearmed_paths.update" in rearm
     assert "self._rearmed_paths.discard" in upload
     assert "self._rearm_confirmed_missing(state, names, chips)" in upload
+    assert "not again_names" not in rearm
+    assert "in self.observed_attachment_names" not in rearm
 
 
 def test_successful_pending_send_stops_upload_monitor_and_rearms_next_cycle():
@@ -170,7 +171,7 @@ def test_manual_send_cleared_chips_rearm_only_when_composer_is_ready():
     upload = main[start:end]
     run = _method_body(upload, "run")
     assert "self._manual_send_pending = True" in run
-    assert "self._manual_send_ready_rounds >= 2" in run
+    assert "self._manual_send_ready_rounds >= 1" in run
     assert 'reason="trusted-manual-send-and-editable-composer"' in run
     assert 'composer_ready = bool(state.get("composer_ready")' in run
     assert "after_manual_send=self._manual_send_pending" in run

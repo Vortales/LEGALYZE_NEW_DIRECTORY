@@ -150,6 +150,23 @@ def test_manual_form_has_no_ai_submit_and_uses_caption_url_pairs():
     assert "_gov_dossier_request" not in gate
 
 
+def test_any_absent_file_is_rearmed_before_claims_suppress_its_upload():
+    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    start = main.index("class UploadThread(QThread):")
+    end = main.index("\nclass PromptSelectionWindow", start)
+    upload = main[start:end]
+    rearm = upload[upload.index("def _rearm_confirmed_missing"):
+                   upload.index("    def run(self):")]
+    run = upload[upload.index("    def run(self):"):]
+    assert "missing = [path for path in self._missing_files(names)" in rearm
+    assert "self.attachment_ledger.release_paths(missing)" in rearm
+    assert 'reason="immediate-missing-path-retry"' in rearm
+    assert "observed_attachment_names" not in rearm
+    assert "not again_names" not in rearm
+    assert run.index("self._rearm_confirmed_missing(state, names, chips)") < \
+        run.index("self.attachment_ledger.claim_paths(candidates)")
+
+
 def test_attachment_recovery_uses_editable_composer_not_old_button_id_only():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     upload = (ROOT / "upload_gate.py").read_text(encoding="utf-8")
@@ -159,7 +176,7 @@ def test_attachment_recovery_uses_editable_composer_not_old_button_id_only():
     assert "composerReady && !generationActive" in js
     assert "composer_ready = bool(state.get(\"composer_ready\")" in main
     assert "trusted-manual-send-and-editable-composer" in main
-    assert "self._manual_send_ready_rounds >= 2" in main
+    assert "self._manual_send_ready_rounds >= 1" in main
     assert "composer_ready" in upload and "generation_active" in upload
 
 

@@ -4044,9 +4044,8 @@ class UploadThread(QThread):
         # идёт с прежними двумя файлами.
         self.instruction_paths = list(instruction_paths or [])
         self.attachment_ledger = attachment_ledger or aman.AttachmentAttemptLedger()
-        # Remember named attachments seen in this chat. A stable disappearance
-        # of one previously observed file can then re-arm only that path.
-        self.observed_attachment_names = set()
+        # Per-path latch: retry a missing file once, then wait until its named
+        # chip appears before permitting another retry of that same path.
         self._rearmed_paths = set()
         self._injected_paths = set()
         self._user_send_baseline = None
@@ -4253,11 +4252,11 @@ class UploadThread(QThread):
             diag.event("upload.page_refreshed")
 
     def _rearm_confirmed_missing(self, state, names, chips) -> list:
-        """Release only a previously seen, stably missing attachment path.
+        """Immediately release each verified missing path, even if never seen.
 
         A per-path latch is consumed before retrying, so a failed injection
-        cannot turn into an automatic duplicate loop. The latch is cleared only
-        when that named chip is observed again.
+        cannot turn into an automatic duplicate loop. A path becomes eligible
+        again only after its named chip is observed.
         """
         if not self.attachment_ledger.has_attempted() or state.get("uploading"):
             return []
@@ -4265,16 +4264,12 @@ class UploadThread(QThread):
             return []
         if int(state.get("present", 0) or 0) > len(names):
             return []
-        self.observed_attachment_names.update(
-            str(name).strip().casefold() for name in names if str(name or "").strip())
         for path in self._all_files():
             key = str(Path(path).resolve())
             if _chat_has_file(names, Path(path).name):
                 self._rearmed_paths.discard(key)
         missing = [path for path in self._missing_files(names)
-                   if (TEMPLATE_EXPORT_NAME if path == self.template_path
-                       else Path(path).name).casefold() in self.observed_attachment_names
-                   and str(Path(path).resolve()) not in self._rearmed_paths]
+                   if str(Path(path).resolve()) not in self._rearmed_paths]
         if not missing:
             return []
         time.sleep(0.25)
@@ -4290,13 +4285,10 @@ class UploadThread(QThread):
                 or ugate.error_chips(again_chips)
                 or any(not str(chip.get("name") or "").strip()
                        for chip in again_chips)
-                or int(again.get("present", 0) or 0) > len(again_names)
-                or not again_names):
+                or int(again.get("present", 0) or 0) > len(again_names)):
             return []
         missing = [path for path in self._missing_files(again_names)
-                   if (TEMPLATE_EXPORT_NAME if path == self.template_path
-                       else Path(path).name).casefold() in self.observed_attachment_names
-                   and str(Path(path).resolve()) not in self._rearmed_paths]
+                   if str(Path(path).resolve()) not in self._rearmed_paths]
         if not missing:
             return []
         released = self.attachment_ledger.release_paths(missing)
@@ -4308,7 +4300,7 @@ class UploadThread(QThread):
             diag.event("upload.ledger_rearmed", released=released,
                        required=self._required_count(),
                        present=int(again.get("present", 0) or 0),
-                       reason="stable-missing-previously-observed-path")
+                       reason="immediate-missing-path-retry")
             return missing
         return []
 
@@ -4387,7 +4379,6 @@ class UploadThread(QThread):
                     present = len(names)
                     diag.event("upload.names_inferred_from_complete_set",
                                required=len(files), send_enabled=True)
-                self.observed_attachment_names.update(name.casefold() for name in names)
                 for path in files:
                     target_name = (TEMPLATE_EXPORT_NAME if path == self.template_path
                                    else Path(path).name)
@@ -4512,7 +4503,7 @@ class UploadThread(QThread):
                         self.attached.emit(False)
 
                 if (self._manual_send_pending
-                        and self._manual_send_ready_rounds >= 2
+                        and self._manual_send_ready_rounds >= 1
                         and present == 0 and not names and not chips):
                     released = self.attachment_ledger.release_paths(missing)
                     self._rearmed_paths.update(str(Path(path).resolve())
