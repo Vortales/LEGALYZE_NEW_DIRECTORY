@@ -162,3 +162,9 @@
 - `TestLegalUniversal_v102/main.py`: для Document gate — ожидаемый count файлов метода + активный Send; нажатие — trusted CDP. Успех фиксируется только по trusted Send event/старту генерации; при неизменном комплекте повторяет клик в том же composer с короткой паузой.
 - `TestLegalUniversal_v102/document_send.py`: чистый helper количества; `tests/test_document_send_v102.py`: тесты количества, клика и ожидания конца ответа.
 - `TestLegalUniversal_v102_source.zip`: исходный пакет без cache/venv. v102 ожидает live-проверки Windows/Chrome; успех сценария прокурора v101 подтверждён пользователем отдельно.
+
+103. ТЕКУЩАЯ КОПИЯ — ПОСТАНОВЛЕНИЯ IAD/ID
+- `TestLegalUniversal_v103/` — новая копия на основе v102; PNG IAD/ID используют собственные ведомственные гербы и печати из `data/`.
+- `doc_render.py` различает профиль Government по `number_line()`. Эталонный порядок IAD/ID v57: «ПОСТАНОВИЛ» и пункты → «Обстоятельства:» → подпись; Government сохраняет «УСТАНОВИЛ» перед резолюцией.
+- `postanovlenie_data.py` фильтрует служебные AI-строки, оговорку о недостающих сведениях заявки и пункты/строки, дублирующие имя и должность подписанта.
+- Подробности и результаты тестов: `TestLegalUniversal_v103/README.md`, `ПАПКА ПРОЕКТА/СТРУКТУРА_v103.txt` и запись v103 в аудите. Архив: `TestLegalUniversal_v103_source.zip`.
