@@ -303,16 +303,25 @@ class SourceTests(unittest.TestCase):
         # резервный путь со встроенным движком сохранён
         self.assertIn('_start_embedded_fallback', main_src)
 
-    def test_mic_press_is_disabled_for_file_only_v96(self):
+    def test_mic_remains_available_for_ordinary_chat_and_is_scoped_from_documents(self):
         main_src = (ROOT / 'main.py').read_text()
         tree = ast.parse(main_src)
         toggle = next(n for n in ast.walk(tree)
                       if isinstance(n, ast.FunctionDef) and n.name == '_toggle_mic')
         body = ast.unparse(toggle)
-        self.assertIn('mic.disabled_file_only', body)
-        self.assertNotIn('JS_START_RECORDING', body)
-        self.assertNotIn('JS_STOP_AND_SEND', body)
-        self.assertIn('ввод текста и диктовка отключены', body)
+        self.assertIn('_document_send_active_for_mic', body)
+        self.assertIn('JS_MIC_START', body)
+        self.assertIn('JS_STOP_AND_SEND', body)
+        self.assertNotIn('mic.disabled_file_only', body)
+        self.assertIn('def _native_mic_start', main_src)
+        self.assertIn('def _native_mic_verify', main_src)
+        scoped = next(n for n in ast.walk(tree)
+                      if isinstance(n, ast.FunctionDef)
+                      and n.name == '_document_send_active_for_mic')
+        scoped_body = ast.unparse(scoped)
+        self.assertIn('document_path', scoped_body)
+        self.assertIn('_pending_send_expected', scoped_body)
+        self.assertIn('_doc_watch_timer', scoped_body)
 
     def test_browser_recovery_is_a_ladder(self):
         # «Браузер висит»: сначала свежий профиль (single-ton владеет старым),
@@ -714,16 +723,17 @@ class SourceTests(unittest.TestCase):
         self.assertIn('_recover_web', main)
         self.assertIn('Восстановление страницы', main)
 
-    def test_mic_dictation_is_disabled_in_file_only_v96(self):
+    def test_documents_workflow_stops_active_dictation_without_globally_disabling_mic(self):
         tree = ast.parse((ROOT / 'main.py').read_text())
-        func = next(n for n in ast.walk(tree)
-                    if isinstance(n, ast.FunctionDef) and n.name == '_toggle_mic')
-        source = ast.unparse(func)
-        self.assertIn('mic.disabled_file_only', source)
-        self.assertNotIn('JS_MIC_START', source)
-        self.assertNotIn('JS_START_RECORDING', source)
-        self.assertNotIn('JS_STOP_AND_SEND', source)
-        self.assertIn('только файлы', source)
+        methods = {n.name: ast.unparse(n) for n in ast.walk(tree)
+                   if isinstance(n, ast.FunctionDef)}
+        start_upload = methods['_start_upload_thread']
+        self.assertIn('self.document_path', start_upload)
+        self.assertIn("'mic_active'", start_upload)
+        self.assertIn('self._mic_cancel(', start_upload)
+        toggle = methods['_toggle_mic']
+        self.assertIn('JS_MIC_START', toggle)
+        self.assertNotIn('mic.disabled_file_only', toggle)
 
     def test_mic_button_never_types_into_the_ai_composer(self):
         main = (ROOT / 'main.py').read_text()
@@ -804,15 +814,19 @@ class SourceTests(unittest.TestCase):
         self.assertIn('GetRuntimeDirectory()', script)
         self.assertIn('System.Speech is not available', script)
 
-    def test_mic_is_disabled_to_prevent_chat_text_input(self):
+    def test_mic_is_available_outside_documents_and_cannot_take_over_document_send(self):
         main_src = (ROOT / 'main.py').read_text()
         tree = ast.parse(main_src)
-        func = next(n for n in ast.walk(tree)
-                    if isinstance(n, ast.FunctionDef) and n.name == '_toggle_mic')
-        body = ast.unparse(func)
-        self.assertIn('mic.disabled_file_only', body)
-        self.assertIn('диктовка отключены', body)
-        self.assertNotIn('JS_START_RECORDING', body)
+        methods = {n.name: ast.unparse(n) for n in ast.walk(tree)
+                   if isinstance(n, ast.FunctionDef)}
+        toggle = methods['_toggle_mic']
+        self.assertIn('_document_send_active_for_mic', toggle)
+        self.assertIn('JS_MIC_START', toggle)
+        self.assertIn('JS_STOP_AND_SEND', toggle)
+        self.assertNotIn('mic.disabled_file_only', toggle)
+        self.assertIn('def _mic_reset_state', main_src)
+        self.assertIn('def _on_speech_error', main_src)
+        self.assertIn('MIC_ERROR_MESSAGES', main_src)
         self.assertNotIn('Input.insertText', main_src)
 
     def test_failed_dictation_resets_the_mic_state(self):

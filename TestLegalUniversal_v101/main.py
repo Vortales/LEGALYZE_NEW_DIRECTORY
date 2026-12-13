@@ -6184,12 +6184,193 @@ class MainWindow(QMainWindow):
             diag.exception("main.py:3165")
             pass
 
+    def _document_send_active_for_mic(self):
+        """Whether the Documents file-only workflow currently owns the composer."""
+        if (getattr(self, "document_path", None)
+                or getattr(self, "_pending_send_expected", False)
+                or getattr(self, "_pending_send_busy", False)
+                or getattr(self, "_pending_send_record_data", None)):
+            return True
+        timer = getattr(self, "_doc_watch_timer", None)
+        try:
+            return bool(timer is not None and timer.isActive())
+        except Exception:
+            return False
+
     def _toggle_mic(self):
-        """Voice dictation is disabled: it would populate the forbidden chat text field."""
-        diag.event("mic.disabled_file_only")
-        self._set_status(
-            "В v98 отправляются только файлы; ввод текста и диктовка отключены.",
-            THEME["muted"])
+        # The voice hotkey belongs to ordinary chat only. During a Documents
+        # request it must never type into or send from the file-only composer.
+        if self._document_send_active_for_mic():
+            if self.mic_active:
+                self._mic_cancel("Диктовка остановлена: выполняется заявка «Документ»")
+            else:
+                self._set_status(
+                    "Микрофон временно недоступен во время заявки «Документ».",
+                    THEME["muted"])
+            diag.event("mic.blocked_document_workflow")
+            return
+        if not self.worker or not getattr(self.worker, "page", None):
+            return
+        if not self._chat_ready:
+            self._set_status("Страница ещё загружается — подождите…", THEME["muted"])
+            return
+
+        now = time.monotonic()
+        # Защита от дребезга и удержания клавиши (одиночное нажатие)
+        if self._mic_busy or (now - self._mic_last_ts) < 0.35:
+            return
+
+        self._mic_last_ts = now
+        self._mic_busy = True
+
+        # Снимаем блокировку СТРОГО в главном потоке Qt
+        QTimer.singleShot(350, lambda: setattr(self, "_mic_busy", False))
+
+        if not self.mic_active:
+            # ─────────────────────────────────────────────────────────────
+            # 1-е нажатие: старт записи речи (п.1 ТЗ)
+            # ─────────────────────────────────────────────────────────────
+            self.mic_active = True
+            # v24: сразу выставляем готовность к отправке, чтобы быстрый повторный клик не отменял запись
+            self._mic_got_text = True
+            self.chip_mic.set_active(True)
+            self._set_status("Запись голоса… (повтор: отправить)", THEME["ok"])
+
+            if self.native_mode:
+                # ШТАТНАЯ запись голоса самим браузером: клик по кнопке
+                # микрофона страницы. Ни моста, ни диктовки Windows.
+                self._mic_retried = False
+                self._native_mic_start()
+                return
+
+            def on_shim_eval(ok):
+                if ok:
+                    # НАСТОЯЩАЯ диктовка (Windows System.Speech) запущена:
+                    # текст идёт в поле ввода. Кнопка сайта/реплика лишь
+                    # показывает состояние — веб-конвейер сайта не вызывается.
+                    diag.event("mic.dictation_started")
+                    try:
+                        btrace.selfcheck(
+                            "mic", False,
+                            detail="запись идёт диктовкой Windows, не страницей",
+                            advice="резервный путь: у большинства пользователей "
+                                   "Win11 диктовки нет — нужен внешний Chrome")
+                    except Exception:
+                        diag.exception("main.selfcheck_mic")
+                    return
+                diag.event("mic.dictation_unavailable")
+
+                # Запасной путь: штатный сценарий клика по кнопке микрофона.
+                def on_mic_eval(val):
+                    if isinstance(val, dict) and "x" in val and "y" in val:
+                        self._cdp_click_coords(val["x"], val["y"])
+                    else:
+                        reason = val.get("reason") if isinstance(val, dict) else "no_result"
+                        diag.event("mic.button_missing", reason=str(reason))
+                        self.mic_active = False
+                        self.chip_mic.set_active(False)
+                        self._set_status(
+                            "Микрофон недоступен — проверьте разрешения Windows",
+                            THEME["danger"],
+                        )
+
+                self._page_eval_async(JS_START_RECORDING, timeout=3, callback=on_mic_eval)
+
+            # Явный старт (не toggle): если состояние страницы рассинхронизировалось,
+            # первое нажатие всё равно должно НАЧАТЬ запись, а не отправить.
+            self._page_eval_async(JS_MIC_START, timeout=3, callback=on_shim_eval)
+        else:
+            # ─────────────────────────────────────────────────────────────
+            # 2-е нажатие: отправка запроса в чат ИИ (п.3 ТЗ)
+            # ─────────────────────────────────────────────────────────────
+            # Отправляем ТОЛЬКО когда диктовка дала текст. Если хост
+            # умер/язык не поддерживается, второе нажатие обязано
+            # СНОВА начать запись, а не отправить пустой запрос
+            # (реальный лог v6: "нажимаю микрофон — сразу отправка").
+            if not self._mic_got_text:
+                self._mic_cancel("Запись не началась — нажмите «Микрофон» ещё раз")
+                return
+
+            self.mic_active = False
+            self._mic_got_text = False
+            self.chip_mic.set_active(False)
+            self._set_status("Отправка запроса…", THEME["accent"])
+
+            if self.native_mode:
+                # v24: в нативном режиме Chrome отправка происходит МГНОВЕННО одним вызовом JS_STOP_AND_SEND
+                # без лишнего промежуточного JS_MIC_STOP и без задержки повторного _cdp_click_coords.
+                def on_native_send(val):
+                    diag.event("mic.native_sent", result=str((val or {}).get("ok") or (val or {}).get("fallback")))
+                    if not (isinstance(val, dict) and (val.get("ok") is True or val.get("fallback"))):
+                        diag.event("mic.send_missing")
+                        self._set_status("Кнопка отправки не найдена — проверьте страницу", THEME["danger"])
+
+                self._page_eval_async(JS_STOP_AND_SEND, timeout=3, callback=on_native_send)
+                QTimer.singleShot(2500, lambda: self._set_status("Готов к работе", THEME["ok"]))
+            else:
+                def on_send_eval(val):
+                    if isinstance(val, dict) and "x" in val and "y" in val:
+                        self._cdp_click_coords(val["x"], val["y"])
+                    elif not (isinstance(val, dict) and val.get("ok") is True):
+                        diag.event("mic.send_missing")
+                        self._set_status("Кнопка отправки не найдена — проверьте страницу", THEME["danger"])
+
+                def on_stop_eval(_val):
+                    self._page_eval_async(JS_STOP_AND_SEND, timeout=3, callback=on_send_eval)
+
+                self._page_eval_async(JS_MIC_STOP, timeout=3, callback=on_stop_eval)
+                QTimer.singleShot(2500, lambda: self._set_status("Готов к работе", THEME["ok"]))
+
+
+
+    def _native_mic_start(self):
+        """Первое нажатие: запустить ШТАТНУЮ запись голоса страницы."""
+
+        def on_click(val):
+            if not (isinstance(val, dict) and val.get("ok")):
+                diag.event("mic.native_button_missing",
+                           reason=str((val or {}).get("reason")))
+                self._mic_reset_state()
+                self._set_status("Кнопка микрофона не найдена — обновите страницу (Ctrl+R)",
+                                 THEME["danger"])
+                return
+            diag.event("mic.native_started")
+            try:
+                btrace.selfcheck("mic", True,
+                                 detail="штатная запись страницы (кнопка микрофона)")
+            except Exception:
+                diag.exception("main.selfcheck_mic")
+            QTimer.singleShot(700, self._native_mic_verify)
+
+        self._page_eval_async(JS_START_RECORDING, timeout=3, callback=on_click)
+
+    def _native_mic_verify(self):
+        """Убеждаемся, что страница ДЕЙСТВИТЕЛЬНО записывает.
+
+        Прежняя сборка просто отправляла запрос, не проверяя этого, — отсюда
+        «нажимаю на микрофон и всё, сразу отправка без записи».
+        """
+        def on_check(val):
+            recording = bool(isinstance(val, dict) and val.get("recording"))
+            diag.event("mic.native_verify", recording=recording)
+            if recording:
+                # Сайт записывает сам: повторное нажатие = отправка.
+                self._mic_got_text = True
+                self._set_status("Идёт запись… (повтор: отправить)", THEME["ok"])
+                return
+            if not self._mic_retried:
+                # Клик мог не дойти во время перерисовки — один повтор.
+                self._mic_retried = True
+                self._page_eval_async(JS_START_RECORDING, timeout=3)
+                QTimer.singleShot(900, self._native_mic_verify)
+                return
+            self._mic_retried = False
+            self._mic_reset_state()
+            self._set_status(
+                "Запись не началась — разрешите микрофон в Windows и повторите (F3)",
+                THEME["danger"])
+
+        self._page_eval_async(JS_CHECK_RECORDING, timeout=3, callback=on_check)
 
     def _open_template(self):
         # v35: гасим оверлей, чтобы окно «Шаблон» было доступно для ввода
@@ -12996,6 +13177,8 @@ class MainWindow(QMainWindow):
     def _start_upload_thread(self):
         if not self.worker or not getattr(self.worker, "page", None):
             return
+        if getattr(self, "document_path", None) and getattr(self, "mic_active", False):
+            self._mic_cancel("Диктовка остановлена перед отправкой заявки «Документ»")
 
         if self.document_path and not self._ensure_file_only_request():
             self._set_status(
