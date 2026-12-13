@@ -80,7 +80,8 @@ def test_instruction_files_contain_no_audit_or_diagnostic_postmortems():
               instructions.GOVERNMENT_COMMON_FILE, *instructions.GOVERNMENT_MODE_FILES.values(),
               instructions.OGP_APPEAL_FILE]
     forbidden = ("выгрузка", "аудит", "gov.clarify.", "ui.gov.", ".7z",
-                 "все шести постановлениях", "клиент не разобрал")
+                 "все шести постановлениях", "клиент не разобрал",
+                 "перенесено из слоя", "промта 1.54", "слоя [7]")
     for name in active:
         text = (INS / name).read_text(encoding="utf-8").casefold()
         for trace in forbidden:
