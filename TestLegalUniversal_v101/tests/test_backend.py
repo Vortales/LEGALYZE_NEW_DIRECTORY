@@ -312,6 +312,9 @@ class SourceTests(unittest.TestCase):
         self.assertIn('_document_send_active_for_mic', body)
         self.assertIn('JS_MIC_START', body)
         self.assertIn('JS_STOP_AND_SEND', body)
+        self.assertIn('JS_MIC_ENTER_READY', body)
+        self.assertIn('Input.dispatchKeyEvent', body)
+        self.assertIn('send_button_not_found', body)
         self.assertNotIn('mic.disabled_file_only', body)
         self.assertIn('def _native_mic_start', main_src)
         self.assertIn('def _native_mic_verify', main_src)
@@ -322,6 +325,34 @@ class SourceTests(unittest.TestCase):
         self.assertIn('document_path', scoped_body)
         self.assertIn('_pending_send_expected', scoped_body)
         self.assertIn('_doc_watch_timer', scoped_body)
+
+    @skip_node
+    def test_mic_enter_fallback_requires_visible_nonempty_composer(self):
+        # The Enter fallback is scoped to a real, visible text composer and
+        # must never submit an empty recording.
+        script = r'''
+const vm = require('vm');
+const src = MIC_SOURCE;
+function run(editor) {
+  const document = {querySelectorAll: () => editor ? [editor] : []};
+  return vm.runInNewContext(src, {document});
+}
+const visible = {
+  value: 'распознанный текст', disabled: false, readOnly: false,
+  hidden: false, getAttribute: () => null, getClientRects: () => [{}], focus() {}
+};
+const ready = run(visible);
+if (!ready.ready || ready.action !== 'enter') throw Error('valid composer rejected');
+visible.value = '   ';
+if (run(visible).ready) throw Error('empty composer may not submit');
+visible.value = 'распознанный текст';
+visible.getClientRects = () => [];
+if (run(visible).ready) throw Error('hidden composer may not submit');
+console.log('mic enter preflight ok');
+'''.replace('MIC_SOURCE', json.dumps(literal('JS_MIC_ENTER_READY', 'main.py')))
+        res = subprocess.run([NODE, '-e', script], capture_output=True,
+                             text=True, timeout=20)
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
 
     def test_browser_recovery_is_a_ladder(self):
         # «Браузер висит»: сначала свежий профиль (single-ton владеет старым),
