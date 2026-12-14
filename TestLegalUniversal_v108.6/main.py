@@ -11750,6 +11750,8 @@ class MainWindow(QMainWindow):
             return
 
         issues = []
+        ib_transfer_registered = False
+        ib_transfer_failed = False
         try:
             # v42: PNG этапа — в свою папку и со своим именем. Замечание:
             # «раздели итоговые файлы .png для различных этапов, чтобы файл,
@@ -11979,6 +11981,31 @@ class MainWindow(QMainWindow):
             # вовсе, и обращение закрылось в 16:06:14 без него: в папке «Дело —
             # итог по обращению» остались только заявка и «Обращение.txt».
             store.save(case)
+            # Передача в IB — не только текст резолюции: после успешной печати
+            # первичного постановления Government регистрирует формальную
+            # передачу в общем хранилище IB вместе с полным исходным текстом.
+            # Это срабатывает и при немедленной переадресации на входе: для
+            # дела не требуется предварительно проходить этап рассмотрения.
+            if (stage_kind == pcases.STAGE_INTAKE
+                    and case.outcome == ogp_chain.OUTCOME_REDIRECT
+                    and "intelligence branch" in doc.redirect_target().casefold()):
+                try:
+                    transfer_path = stage_dir / "ИИ-документ.txt"
+                    ib_case_file, created = ib_case.receive_government_transfer(
+                        root, gov_case_number=str(case.number),
+                        source_text=str(case.appeal_raw or ""),
+                        transfer_document=str(transfer_path),
+                        document_number=str(doc.get("doc_number") or ""),
+                        target=doc.redirect_target())
+                    diag.event("gov.redirect.ib_transferred",
+                               gov_case=str(case.number),
+                               ib_case=ib_case_file.number,
+                               transfer_id=ib_case_file.transfer_id,
+                               created=created)
+                    ib_transfer_registered = True
+                except Exception:
+                    diag.exception("gov.redirect.ib_transfer_failed")
+                    ib_transfer_failed = True
             # v51 (п.4): ответ ИИ ЗАМЕНЯЕТ черновик заявки — в истории одна
             # запись на документ, а не две одинаковые строки.
             self._document_gov_history().replace(doc)
@@ -12006,6 +12033,16 @@ class MainWindow(QMainWindow):
                 + "\n\nЗамечания сохранены в:\n{stage_dir / 'Проверка.txt'}")
         else:
             self._set_status("Постановление собрано из ответа ИИ", THEME["ok"])
+        if ib_transfer_registered:
+            self._set_status(
+                f"Обращение №{case.number}: постановление о переадресации "
+                f"сформировано и материал передан в IB ({ib_case_file.number})",
+                THEME["ok"])
+        elif ib_transfer_failed:
+            self._set_status(
+                f"Постановление по обращению №{case.number} сформировано, "
+                "но передача в IB не зарегистрирована — проверьте журнал.",
+                THEME["danger"])
         # v49 (замечание пользователя): форму «Постановление Обращение №» не
         # закрываем и не перезапускаем — обновляем её по полученному ответу
         # ИИ (реквизиты, вид решения, этап, статус).

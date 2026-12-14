@@ -107,33 +107,42 @@ class IBRequest:
     created_at: str = field(default_factory=lambda: date.today().strftime("%d.%m.%Y"))
 
     def to_chat_txt(self) -> str:
+        """Request the next review step using the complete, unchanged source."""
+        mode = _clean(self.action)
+        if mode == "OGP_REFERRAL_REQUEST":
+            task = (
+                "Материал официально не передан в IB. Подготовь только "
+                "ходатайство/запрос в ОГП о рассмотрении вопроса передачи. "
+                "Не открывай IB-производство и не начинай расследование.")
+        else:
+            task = (
+                "Рассмотри этот полный исходный материал по этапам. Не требуй "
+                "от оператора заранее устанавливать компетенцию, статус лица, "
+                "иммунитет или ордер: установи доступное по материалам сам. "
+                "Если для законного следующего действия не хватает фактов, "
+                "выдай только нумерованные вопросы в блоке IB-УТОЧНЕНИЕ и "
+                "остановись до ответов; неизвестное не додумывай. После "
+                "уточнений оцени весь исходный текст и вынеси соответствующий "
+                "документ IB, ссылаясь на приложенную актуальную правовую базу. "
+                "Официальная передача из ОГП — отдельный входной статус, а не "
+                "решение по существу обращения.")
         lines = [REQUEST_START,
-                 f"Режим: {_clean(self.action)}",
+                 f"Режим: {mode}",
                  f"Источник: {_clean(self.source)}",
                  f"Номер дела IB: {_clean(self.case_number) or 'не назначен'}",
-                 f"Заявитель / сотрудник IB: {_clean(self.applicant) or 'не указано'}",
-                 f"Лицо и ведомство: {_clean(self.subject) or 'не установлено'}; "
-                 f"{_clean(self.subject_department) or 'не установлено'}",
-                 f"Статус иммунитета: {_clean(self.immunity)}",
-                 f"Ордер AI: {_clean(self.ai_order) or 'не представлен'}; "
-                 f"проверен и получен: {'да' if self.ai_order_verified else 'нет'}",
-                 f"Компетенция IB предварительно подтверждена: {_clean(self.competence_note) or 'не установлено'}",
-                 f"Документ передачи ОГП: {_clean(self.transfer_document) or 'не представлен'}",
-                 f"Исходный документ обращения: {_clean(self.original_document) or 'не представлен'}",
-                 f"Идентификатор передачи: {_clean(self.transfer_id)}",
-                 f"Компетенция / маршрут: {_clean(self.competence_note) or 'требует проверки'}",
-                 f"Адресат: {_clean(self.recipient) or 'не определён'}",
-                 f"Предполагаемый правовой маршрут: {_clean(self.legal_route) or 'требует проверки'}",
-                 f"Согласование руководства IB: {_clean(self.leadership_approval) or 'не указано'}",
-                 f"Основание отказа (если применимо): {_clean(self.refusal_ground) or 'не заявлено'}",
-                 "",
-                 "Исходное обращение / сообщение:", _clean(self.original_text) or "не приложено",
-                 "",
-                 "Описание ситуации IB:", _clean(self.situation) or "не указано",
-                 "",
-                 "Ответы на отдельные уточнения:",
-                 _clean(self.clarification_answers) or "ещё не получены",
-                 REQUEST_END]
+                 "Задача следующего этапа:", task,
+                 f"Раунд уточнения: {len([x for x in _clean(self.clarification_answers).split('===КОНЕЦ IB-УТОЧНЕНИЯ===') if x.strip()]) + 1}",
+                 ""]
+        if mode == "OGP_TRANSFERRED":
+            lines.extend([f"ID официальной передачи: {_clean(self.transfer_id) or 'не указан'}",
+                          "РЕШЕНИЕ ОГП О ПЕРЕДАЧЕ (учитывай как входной статус, не как решение по существу):",
+                          _clean(self.transfer_document) or "текст документа передачи не приложен"])
+        lines.extend(["", "ПОЛНЫЙ ИСХОДНЫЙ ТЕКСТ (не сокращать; учитывать целиком):",
+                      _clean(self.original_text) or "не приложено"])
+        if _clean(self.clarification_answers):
+            lines.extend(["", "ПРЕДЫДУЩИЕ РАУНДЫ УТОЧНЕНИЯ (сохраняй вопросы и ответы, не повторяй закрытое):",
+                          _clean(self.clarification_answers)])
+        lines.extend(["", REQUEST_END])
         return "\n".join(lines)
 
 
@@ -199,14 +208,50 @@ class IBDocument:
         return False
 
     def proposes_investigation(self) -> bool:
-        if _clean(self.decision_code).upper() == "INITIATE":
-            return True
+        code = _clean(self.decision_code).upper()
+        if code:
+            return code == "INITIATE"
         text = " ".join(_clean(getattr(self, name, "")) for name in
                          ("decision_status", "reasoning", "resolution")).lower()
+        if re.search(r"не\s+(?:начинать|начать|приступать|приступить|возбуждать|возбудить)",
+                     text):
+            return False
         return any(phrase in text for phrase in (
             "начать расследован", "начать досудебн", "приступить к расследован",
             "возбудить уголовное дело", "начать уголовное производство",
         ))
+
+    def investigation_prerequisites_clear(self) -> bool:
+        """Fail closed on unresolved legal facts reported by the AI itself.
+
+        Operators are not asked to pre-classify immunity/competence. If the
+        issued response still describes either as unknown, the document cannot
+        authorize investigation; the next action is a clarification round.
+        """
+        unknown = ("не установлено", "не установлена", "не выяснено",
+                   "неизвестно", "требует уточнения", "требует проверки",
+                   "не подтверждена", "не подтверждено", "ожидает")
+        competence = _clean(self.competence_analysis).casefold()
+        immunity = _clean(self.immunity_and_order).casefold()
+        if not competence or any(token in competence for token in unknown):
+            return False
+        no_immunity = any(token in immunity for token in (
+            "иммунитета нет", "иммунитет отсутствует", "не обладает иммунитетом",
+            "иммунитет не применяется", "иммунитет не распространяется",
+            "иммунитет не предусмотрен", "иммунитет не требуется"))
+        if no_immunity:
+            return True
+        has_immunity = any(token in immunity for token in (
+            "иммунитет имеется", "иммунитет есть", "обладает иммунитетом",
+            "иммунитет распространяется"))
+        if not has_immunity or any(token in immunity for token in unknown):
+            return False
+        order_received = any(token in immunity for token in (
+            "ai получен", "ai выдан", "ордер ai получен", "ордер ai выдан",
+            "ордер получен", "ордер выдан"))
+        order_placeholder = any(token in immunity for token in (
+            "проект", "запрос направлен", "не получен", "не выдан", "ожидается"))
+        return order_received and not order_placeholder
 
     def expected_type_for(self, source: str) -> str:
         if source == "ib_situation":

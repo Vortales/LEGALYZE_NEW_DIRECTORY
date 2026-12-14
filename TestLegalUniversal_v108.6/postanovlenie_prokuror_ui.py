@@ -2267,7 +2267,14 @@ class PostanovlenieProkuroraDialog(QDialog):
                    ogp_stages.STATE_REDIRECT: ogp_chain.OUTCOME_REDIRECT}.get(state)
         if not outcome:
             return
+        previous_outcome = self.case.outcome
         self.case.set_outcome(outcome)
+        if state == ogp_stages.STATE_REDIRECT:
+            self.case.intake_doc_type = "О переадресации обращения по подведомственности"
+            self.case.intake_basis = (
+                "Решение прокурора о переадресации по подведомственности; "
+                "правовое основание и конкретный адресат определяются по "
+                "полному материалу и приложенной правовой базе.")
         if state != ogp_stages.STATE_ACCEPT:
             self.case.work_plan = []
             self.case.work_chains = []
@@ -2277,6 +2284,15 @@ class PostanovlenieProkuroraDialog(QDialog):
         self._sync_right_window()
         self.status.setText(
             f"{steps.caption_of(1)}: {ogp_stages.stage1_label(state)}")
+        # Ручная переадресация — полноценное постановление этапа 1, а не
+        # терминальная метка без действия. Отправляем его по тому же базовому
+        # циклу документа; main.py передаст материал в IB после успешной печати.
+        if (state == ogp_stages.STATE_REDIRECT
+                and previous_outcome != ogp_chain.OUTCOME_REDIRECT
+                and str(self.case.appeal_raw or "").strip()):
+            self._send_node_document(
+                "1", request_name="Заявка (переадресация).txt",
+                title_prefix="Переадресация")
 
     # ------------------------------------------- v62: ручной порядок подэтапов
 

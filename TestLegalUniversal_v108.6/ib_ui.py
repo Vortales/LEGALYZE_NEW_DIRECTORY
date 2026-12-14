@@ -1,18 +1,12 @@
-"""Independent IB intake and decision dialog.
-
-This is intentionally a separate window/store from Government, IAD and ID.
-AI response generation remains the application's normal browser workflow; the
-operator can export a scoped prompt and import the resulting marked document.
-"""
+"""Government-style staged intake and decision workflow for Intelligence Branch."""
 from __future__ import annotations
 
 from pathlib import Path
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
-    QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
-    QLineEdit, QListWidget, QMessageBox, QPushButton, QSplitter, QTextEdit,
-    QVBoxLayout, QWidget,
+    QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLabel, QListWidget,
+    QMessageBox, QPushButton, QSplitter, QTextEdit, QVBoxLayout, QWidget,
 )
 
 import ib_case
@@ -23,22 +17,20 @@ from stable_combo import StableComboBox
 
 
 ROUTES = (
-    ("Поступило по завершённой официальной передаче ОГП",
-     ib_case.SOURCE_OGP_TRANSFERRED),
-    ("Есть только копия; ожидание решения ОГП",
-     ib_case.SOURCE_OGP_PENDING),
-    ("Сообщение подано непосредственно в IB",
-     ib_case.SOURCE_DIRECT),
-    ("Ситуация выявлена IB самостоятельно",
-     ib_case.SOURCE_SITUATION),
+    ("ОГП официально передал материал в IB", ib_case.SOURCE_OGP_TRANSFERRED),
+    ("Материал пока у ОГП — ожидать решения о передаче", ib_case.SOURCE_OGP_PENDING),
+    ("Прямое сообщение в IB", ib_case.SOURCE_DIRECT),
+    ("Ситуация выявлена IB самостоятельно", ib_case.SOURCE_SITUATION),
 )
 
 
 class IBDialog(QDialog):
+    """One source-text field, explicit transfer status, and sequential review."""
+
     def __init__(self, parent=None, root: str | Path | None = None,
                  assets=None):
         super().__init__(parent)
-        self.setWindowTitle("Intelligence Branch — самостоятельное производство")
+        self.setWindowTitle("Intelligence Branch — рассмотрение материала")
         self.resize(1050, 760)
         self.store = ib_case.IBCaseStore(root or self._default_root())
         self.assets = assets
@@ -52,18 +44,12 @@ class IBDialog(QDialog):
         import storage_paths
         return Path(storage_paths.app_dir()) / "documents"
 
-    def _choose_file(self, target: QLineEdit) -> None:
-        path, _ = QFileDialog.getOpenFileName(
-            self, "Выбрать документ", "", "Документы (*.pdf *.txt *.docx *.png *.jpg *.jpeg);;Все файлы (*)")
-        if path:
-            target.setText(path)
-
     def _build(self) -> None:
         root = QVBoxLayout(self)
         splitter = QSplitter(Qt.Orientation.Horizontal)
         left = QWidget()
         left_layout = QVBoxLayout(left)
-        left_layout.addWidget(QLabel("Самостоятельные дела IB"))
+        left_layout.addWidget(QLabel("Материалы IB · этапы рассмотрения"))
         self.case_list = QListWidget()
         self.case_list.currentRowChanged.connect(self._select_case)
         left_layout.addWidget(self.case_list)
@@ -79,107 +65,63 @@ class IBDialog(QDialog):
         for label, key in ROUTES:
             self.route.addItem(label, key)
         self.route.currentIndexChanged.connect(self._source_changed)
-        form.addRow("Входящий маршрут:", self.route)
-        self.subject = QLineEdit()
-        form.addRow("Лицо / предмет:", self.subject)
-        self.department = QLineEdit()
-        form.addRow("Ведомство:", self.department)
-        self.immunity = StableComboBox()
-        self.immunity.addItem("Не установлено", ib_case.IMMUNITY_UNKNOWN)
-        self.immunity.addItem("Иммунитет есть", ib_case.IMMUNITY_YES)
-        self.immunity.addItem("Иммунитета нет", ib_case.IMMUNITY_NO)
-        form.addRow("Иммунитет:", self.immunity)
-        self.competence = StableComboBox()
-        self.competence.addItem("Не подтверждена", None)
-        self.competence.addItem("Подтверждена", True)
-        self.competence.addItem("Не подтверждена / нужен маршрут", False)
-        form.addRow("Компетенция IB:", self.competence)
-        self.leadership = StableComboBox()
-        self.leadership.addItem("Согласование не получено", False)
-        self.leadership.addItem("Согласование получено", True)
-        form.addRow("Передача исходящего материала:", self.leadership)
-        self.ai_order = QLineEdit()
-        self.ai_order.setPlaceholderText("Реквизиты выданного AI; запрос/проект не подходит")
-        form.addRow("Реквизиты AI:", self.ai_order)
-        self.ai_verified = StableComboBox()
-        self.ai_verified.addItem("Не получен / не проверен", False)
-        self.ai_verified.addItem("Получен и проверен", True)
-        form.addRow("Статус ордера AI:", self.ai_verified)
-        self.original_file = QLineEdit()
-        self.original_file.setPlaceholderText("Путь к исходному обращению (обязательно для ОГП-передачи)")
-        original_row = QWidget()
-        original_row_layout = QHBoxLayout(original_row)
-        original_row_layout.setContentsMargins(0, 0, 0, 0)
-        original_row_layout.addWidget(self.original_file, 1)
-        original_browse = QPushButton("Выбрать…")
-        original_browse.clicked.connect(lambda: self._choose_file(self.original_file))
-        original_row_layout.addWidget(original_browse)
-        form.addRow("Исходный документ:", original_row)
-        self.transfer = QLineEdit()
-        self.transfer.setPlaceholderText("Путь к документу завершённой передачи ОГП")
-        transfer_row = QWidget()
-        transfer_row_layout = QHBoxLayout(transfer_row)
-        transfer_row_layout.setContentsMargins(0, 0, 0, 0)
-        transfer_row_layout.addWidget(self.transfer, 1)
-        transfer_browse = QPushButton("Выбрать…")
-        transfer_browse.clicked.connect(lambda: self._choose_file(self.transfer))
-        transfer_row_layout.addWidget(transfer_browse)
-        form.addRow("Документ передачи:", transfer_row)
-        self.transfer_id = QLineEdit()
-        form.addRow("ID передачи ОГП:", self.transfer_id)
-        self.original = QTextEdit()
-        self.original.setPlaceholderText("Текст сообщения / исходного обращения")
-        self.original.setMinimumHeight(120)
-        form.addRow("Исходный материал:", self.original)
-        self.situation = QTextEdit()
-        self.situation.setPlaceholderText("Для самостоятельно выявленной ситуации IB")
-        self.situation.setMinimumHeight(90)
-        form.addRow("Описание ситуации:", self.situation)
+        form.addRow("Как поступил материал:", self.route)
         layout.addLayout(form)
+        layout.addWidget(QLabel(
+            "Полный исходный текст обращения или ситуации (не пересказывайте и "
+            "не заполняйте юридические поля заранее):"))
+        self.original = QTextEdit()
+        self.original.setPlaceholderText(
+            "Вставьте весь исходный текст. Неизвестные сведения будут выясняться "
+            "в ходе раундов уточнения.")
+        self.original.setMinimumHeight(190)
+        layout.addWidget(self.original, 2)
         self.status_label = QLabel("Новый материал не сохранён")
         self.status_label.setWordWrap(True)
         layout.addWidget(self.status_label)
+
         actions = QHBoxLayout()
-        self.save_button = QPushButton("Сохранить и создать заявку")
+        self.save_button = QPushButton("Сохранить и начать рассмотрение")
         self.save_button.clicked.connect(self._save_case)
         actions.addWidget(self.save_button)
-        self.pending_button = QPushButton("Сформировать запрос в ОГП")
+        self.pending_button = QPushButton("Подготовить запрос о передаче в ОГП")
         self.pending_button.clicked.connect(self._export_ogp_request)
         actions.addWidget(self.pending_button)
-        self.import_button = QPushButton("Разобрать постановление из ответа")
+        self.next_button = QPushButton("Следующий этап / повторная заявка")
+        self.next_button.clicked.connect(self._continue_case)
+        actions.addWidget(self.next_button)
+        self.import_button = QPushButton("Разобрать ответ ИИ")
         self.import_button.clicked.connect(self._import_document)
         actions.addWidget(self.import_button)
         layout.addLayout(actions)
-        layout.addWidget(QLabel("Заявка / ответ ИИ (вставьте полный ответ с маркерами):"))
+        layout.addWidget(QLabel("Вставьте полный ответ ИИ с маркерами раунда:"))
         self.ai_text = QTextEdit()
-        layout.addWidget(self.ai_text, 1)
+        self.ai_text.setPlaceholderText(
+            "Раунд уточнения сохраняется в деле; после получения ответов "
+            "сформируйте следующую заявку. Постановление будет разобрано отдельно.")
+        layout.addWidget(self.ai_text, 2)
         splitter.addWidget(right)
         splitter.setSizes([270, 780])
         root.addWidget(splitter)
 
     def _source_changed(self, *_args) -> None:
-        source = self.route.currentData()
-        pending = source == ib_case.SOURCE_OGP_PENDING
-        transferred = source == ib_case.SOURCE_OGP_TRANSFERRED
-        self.transfer.setEnabled(transferred)
-        self.transfer_id.setEnabled(transferred)
-        self.original_file.setEnabled(transferred)
+        pending = self.route.currentData() == ib_case.SOURCE_OGP_PENDING
         self.pending_button.setVisible(pending)
         self.save_button.setEnabled(not pending)
         self.status_label.setText(
-            "ОЖИДАНИЕ ОГП: IB-дело не создаётся, расследование не начинается. "
-            "Сформируйте отдельный запрос о формальной переадресации."
-            if pending else ""
-        )
+            "ОЖИДАНИЕ ОГП: IB-дело и расследование не начинаются. Подготовьте "
+            "ходатайство/запрос о формальной передаче; после решения ОГП "
+            "выберите маршрут официальной передачи."
+            if pending else "")
 
     def _refresh_cases(self) -> None:
         self.case_list.blockSignals(True)
         self.case_list.clear()
         status_names = {
             ib_case.STATUS_WAITING_OGP: "ожидает решения ОГП",
-            ib_case.STATUS_WAITING_AI: "ожидает AI",
-            ib_case.STATUS_WAITING_REVIEW: "ожидает проверки",
-            ib_case.STATUS_OPEN: "открыто",
+            ib_case.STATUS_WAITING_AI: "ожидает ордер/решение AI",
+            ib_case.STATUS_WAITING_REVIEW: "ожидает уточнений или проверки",
+            ib_case.STATUS_OPEN: "рассмотрение",
             ib_case.STATUS_WAITING_LEADERSHIP: "ожидает согласования руководства",
             ib_case.STATUS_TRANSFERRED: "передано",
             ib_case.STATUS_REFUSED: "отказано",
@@ -198,32 +140,15 @@ class IBDialog(QDialog):
         if self.selected_case:
             case = self.selected_case
             self.route.setCurrentIndex(max(0, self.route.findData(case.source)))
-            self.subject.setText(case.subject)
-            self.department.setText(case.subject_department)
-            self.immunity.setCurrentIndex(max(0, self.immunity.findData(case.immunity)))
-            self.competence.setCurrentIndex(max(0, self.competence.findData(case.competence)))
-            self.leadership.setCurrentIndex(max(0, self.leadership.findData(case.leadership_approved)))
-            self.ai_order.setText(case.ai_order)
-            self.ai_verified.setCurrentIndex(
-                max(0, self.ai_verified.findData(case.ai_order_verified)))
-            self.original_file.setText(case.original_document)
-            self.transfer.setText(case.transfer_document)
-            self.transfer_id.setText(case.transfer_id)
             self.original.setPlainText(case.source_text)
-            self.status_label.setText(f"{case.number}: {case.status}")
+            rounds = len(case.notes)
+            self.status_label.setText(
+                f"{case.number} · {case.status} · сохранено раундов уточнения: {rounds}")
 
     def _new_material(self) -> None:
         self.selected_case = None
         self.route.setCurrentIndex(0)
-        for field in (self.subject, self.department, self.ai_order,
-                      self.original_file, self.transfer, self.transfer_id):
-            field.clear()
         self.original.clear()
-        self.situation.clear()
-        self.immunity.setCurrentIndex(0)
-        self.competence.setCurrentIndex(0)
-        self.ai_verified.setCurrentIndex(0)
-        self.leadership.setCurrentIndex(0)
         self.ai_text.clear()
         self.status_label.setText("Новый материал не сохранён")
 
@@ -235,24 +160,26 @@ class IBDialog(QDialog):
             ib_case.SOURCE_DIRECT: "DIRECT_REPORT",
             ib_case.SOURCE_SITUATION: "IB_SITUATION",
         }[source]
+        source_text = self.original.toPlainText().strip()
+        if not source_text and case:
+            source_text = case.source_text
+        rounds = "\n\n".join(case.notes) if case and case.notes else ""
+        transfer_text = ""
+        if case and case.transfer_document:
+            transfer_path = Path(case.transfer_document)
+            try:
+                transfer_text = (transfer_path.read_text(encoding="utf-8")
+                                 if transfer_path.is_file()
+                                 else case.transfer_document)
+            except OSError:
+                transfer_text = case.transfer_document
         return ib_documents.IBRequest(
-            action=action, source=source,
-            original_text=(self.original.toPlainText()
-                           or (self.situation.toPlainText()
-                               if source == ib_case.SOURCE_SITUATION else "")),
+            action=action, source=source, original_text=source_text,
             case_number=case.number if case else "",
-            subject=self.subject.text(), subject_department=self.department.text(),
-            situation=self.situation.toPlainText(),
-            transfer_document=self.transfer.text(),
-            original_document=self.original_file.text(),
-            transfer_id=self.transfer_id.text(),
-            immunity=self.immunity.currentData(), ai_order=self.ai_order.text(),
-            ai_order_verified=bool(self.ai_verified.currentData()),
-            competence_note=("confirmed" if self.competence.currentData() is True
-                             else "not confirmed" if self.competence.currentData() is False
-                             else "unknown"),
-            leadership_approval=("approved" if self.leadership.currentData()
-                                 else "pending"),
+            transfer_document=transfer_text,
+            original_document=case.original_document if case else "",
+            transfer_id=case.transfer_id if case else "",
+            clarification_answers=rounds,
         )
 
     def _write_prompt(self, text: str, suggested: str) -> Path | None:
@@ -268,116 +195,106 @@ class IBDialog(QDialog):
     def _export_ogp_request(self) -> None:
         request = self._request()
         if not request.original_text.strip():
-            QMessageBox.warning(self, "Запрос в ОГП", "Добавьте копию исходного обращения.")
+            QMessageBox.warning(self, "Запрос в ОГП", "Вставьте полный исходный текст.")
             return
         text = request.to_chat_txt()
         instructions = "\n\n".join(
             f"--- Инструкция IB: {path.name} ---\n{path.read_text(encoding='utf-8')}"
             for path in ib_instructions.paths_for_ib())
         path = self._write_prompt(text + "\n\n" + instructions,
-                                  "IB-запрос-в-ОГП.txt")
+                                  "IB-запрос-о-передаче-в-ОГП.txt")
         if path:
             self.status_label.setText(
-                "ОЖИДАНИЕ ОГП: запрос подготовлен, но IB-дело не создано. "
-                "Сохранён файл: " + str(path))
+                "ОЖИДАНИЕ ОГП: запрос подготовлен; IB-дело не создано, "
+                "расследование не начато. Файл: " + str(path))
 
     def _save_case(self) -> None:
+        source = self.route.currentData()
         request = self._request()
-        route = ib_case.classify_initial_route(
-            source=request.source, original_text=request.original_text,
-            transfer_document=request.transfer_document,
-            ogp_request_document="")
-        if not route.get("ok"):
-            QMessageBox.warning(self, "IB", "Исходный материал обязателен.")
+        if not request.original_text:
+            QMessageBox.warning(self, "IB", "Вставьте полный исходный текст материала.")
             return
-        if not route.get("case_may_open"):
-            QMessageBox.warning(self, "IB", "По этому маршруту IB-дело пока не создаётся.")
+        if source == ib_case.SOURCE_OGP_PENDING:
+            QMessageBox.warning(self, "IB", "До формальной передачи можно только запросить решение ОГП.")
             return
-        if request.source == ib_case.SOURCE_OGP_TRANSFERRED and not request.transfer_document:
-            QMessageBox.warning(self, "IB", "Приложите документ завершённой передачи ОГП.")
+        transfer_document = self.selected_case.transfer_document if self.selected_case else ""
+        if source == ib_case.SOURCE_OGP_TRANSFERRED and transfer_document \
+                and not Path(transfer_document).is_file():
+            QMessageBox.warning(self, "IB", "Файл решения о передаче не найден; подтвердите маршрут повторно после получения документа.")
             return
-        if request.source == ib_case.SOURCE_OGP_TRANSFERRED:
-            original_path = Path(request.original_document)
-            if not original_path.is_file():
-                QMessageBox.warning(self, "IB", "Приложите исходное обращение из передачи ОГП.")
-                return
-            if not request.transfer_id.strip():
-                QMessageBox.warning(self, "IB", "Укажите уникальный номер/ID документа передачи ОГП.")
-                return
-            path = Path(request.transfer_document)
-            if not path.is_file():
-                QMessageBox.warning(self, "IB", "Файл передачи ОГП не найден на диске.")
-                return
         if self.selected_case:
             case = self.selected_case
+            case.source = source
             case.source_text = request.original_text
-            case.subject = request.subject
-            case.subject_department = request.subject_department
-            case.immunity = request.immunity
-            case.competence = self.competence.currentData()
-            case.ai_order = request.ai_order
-            case.ai_order_verified = request.ai_order_verified
-            case.leadership_approved = bool(self.leadership.currentData())
-            case.original_document = request.original_document
-            case.transfer_document = request.transfer_document
-            case.transfer_id = request.transfer_id
-            case.status = route["status"]
+            case.status = ib_case.STATUS_OPEN
             self.store.save(case)
         else:
-            case, created = self.store.create(
-                source=request.source, source_text=request.original_text,
-                transfer_id=request.transfer_id,
-                subject=request.subject,
-                subject_department=request.subject_department,
-                immunity=request.immunity, ai_order=request.ai_order,
-                ai_order_verified=request.ai_order_verified,
-                competence=self.competence.currentData(),
-                leadership_approved=bool(self.leadership.currentData()),
-                original_document=request.original_document or "pasted-text",
-                transfer_document=request.transfer_document,
-                status=route["status"])
-            if not created:
-                self.selected_case = case
-                QMessageBox.information(self, "IB", f"Передача уже учтена в деле {case.number}.")
+            case, _created = self.store.create(
+                source=source, source_text=request.original_text,
+                status=ib_case.STATUS_OPEN,
+                original_document="pasted-text")
         self.selected_case = case
-        self.status_label.setText(f"Дело {case.number}: {case.status}")
+        self.status_label.setText(
+            f"{case.number}: материал сохранён целиком. Начинается поэтапная оценка; "
+            "неизвестные факты выясняются уточнениями, обязательные правовые условия "
+            "проверяет ИИ по приложенной базе.")
         self._refresh_cases()
         self._export_case_prompt(case)
+
+    def _continue_case(self) -> None:
+        if not self.selected_case:
+            QMessageBox.warning(self, "IB", "Сначала сохраните или выберите материал.")
+            return
+        updated_text = self.original.toPlainText().strip()
+        if updated_text:
+            self.selected_case.source_text = updated_text
+            self.store.save(self.selected_case)
+        self._export_case_prompt(self.selected_case)
 
     def _export_case_prompt(self, case: ib_case.IBCase) -> None:
         request = self._request(case)
         instructions = "\n\n".join(
             f"--- Инструкция IB: {path.name} ---\n{path.read_text(encoding='utf-8')}"
             for path in ib_instructions.paths_for_ib())
-        self._write_prompt(request.to_chat_txt() + "\n\n" + instructions,
-                           f"{case.number}-заявка.txt")
+        text = request.to_chat_txt() + "\n\n" + instructions
+        round_number = len(case.notes) + 1
+        self._write_prompt(text, f"{case.number}-этап-{round_number}.txt")
 
     def _import_document(self) -> None:
         if not self.selected_case:
-            QMessageBox.warning(self, "IB", "Сначала выберите или сохраните дело.")
+            QMessageBox.warning(self, "IB", "Сначала сохраните или выберите дело.")
             return
         request = self._request(self.selected_case)
         response = self.ai_text.toPlainText()
-        if ib_documents.extract_clarification(response):
-            self.selected_case.notes.append(response)
+        clarification = ib_documents.extract_clarification(response)
+        if clarification:
+            if not self.selected_case.notes or self.selected_case.notes[-1] != response:
+                self.selected_case.notes.append(response)
             self.selected_case.status = ib_case.STATUS_WAITING_REVIEW
             self.store.save(self.selected_case)
-            QMessageBox.information(self, "IB", "Раунд уточнений сохранён. Решение не сформировано.")
+            self.status_label.setText(
+                f"Раунд уточнения {len(self.selected_case.notes)} сохранён. "
+                "Материал не закрыт; внесите полученные ответы в исходный текст "
+                "или следующий раунд контекста и нажмите «Следующий этап / повторная заявка».")
+            self._refresh_cases()
+            QMessageBox.information(
+                self, "Раунд уточнения сохранён",
+                "Вопросы записаны в дело. Итоговое решение не сформировано и "
+                "расследование не начинается автоматически.")
             return
         document = ib_documents.IBDocument.from_response(response, request)
         if not document:
-            QMessageBox.warning(self, "IB", "Не найден блок постановления IB с требуемыми маркерами.")
+            QMessageBox.warning(self, "IB", "Не найден блок постановления IB или раунд уточнения.")
             return
         if not document.decision_valid():
             QMessageBox.warning(
-                self, "IB", "Решение не прошло проверки. Отказ требует конкретного допустимого основания; "
-                "передача — адресата, маршрута и согласования руководства.")
+                self, "IB", "Решение не прошло проверку: проверьте код решения, "
+                "конкретное основание отказа или подтверждённый маршрут передачи.")
             return
         if not document.type_matches_source(self.selected_case.source):
             expected = document.expected_type_for(self.selected_case.source)
             QMessageBox.warning(
-                self, "IB", f"Тип документа не соответствует входящему режиму. "
-                f"Для этого маршрута нужен отдельный документ: {expected or 'не определён'}.")
+                self, "IB", f"Тип документа не соответствует маршруту. Нужен: {expected or 'не определён'}.")
             return
         missing = document.missing_fields()
         if missing:
@@ -386,18 +303,24 @@ class IBDialog(QDialog):
         if document.proposes_investigation():
             gate = self.selected_case.can_begin_investigation()
             if not gate["allowed"]:
-                QMessageBox.warning(self, "IB", "Начало расследования запрещено: " + gate["reason"])
+                QMessageBox.warning(self, "IB", "До начала расследования требуется официальная передача из ОГП.")
                 self.selected_case.status = gate["status"]
                 self.store.save(self.selected_case)
                 return
-        if document.decision_code.upper() == "TRANSFER":
-            self.selected_case.transfer_recipient = document.recipient_and_route
-            self.selected_case.transfer_legal_route = document.legal_basis
-            self.selected_case.leadership_approved = bool(self.leadership.currentData())
-            if not self.selected_case.leadership_approved:
-                self.selected_case.status = ib_case.STATUS_WAITING_LEADERSHIP
+            if not document.investigation_prerequisites_clear():
+                if not self.selected_case.notes or self.selected_case.notes[-1] != response:
+                    self.selected_case.notes.append(response)
+                self.selected_case.status = ib_case.STATUS_WAITING_REVIEW
                 self.store.save(self.selected_case)
-                QMessageBox.warning(self, "IB", "Ожидается отдельная фиксация согласования руководства IB.")
+                QMessageBox.warning(
+                    self, "Расследование пока не начинается",
+                    "В постановлении не подтверждены компетенция, статус иммунитета "
+                    "или необходимый ордер. Ответ сохранён в раундах дела. "
+                    "Сформируйте уточнение по недостающему факту; оператору не нужно "
+                    "самостоятельно заполнять юридические поля.")
+                self.status_label.setText(
+                    "Ожидает уточнения: расследование не начато, ответ сохранён.")
+                self._refresh_cases()
                 return
         case_dir = self.store.root / self.selected_case.number
         safe_doc = Path(document.document_number).name.replace("/", "_").replace("\\", "_")
@@ -411,13 +334,9 @@ class IBDialog(QDialog):
                                          "path": str(raw_path),
                                          "pages": [str(path) for path in pngs],
                                          "decision_code": document.decision_code})
-        if document.decision_code.upper() == "TRANSFER":
-            if not self.selected_case.finalize_transfer(str(raw_path)):
-                self.store.save(self.selected_case)
-                QMessageBox.warning(self, "IB", "Передача не завершена: требуется подтверждённый адресат, маршрут и согласование руководства.")
-                return
-        else:
-            self.selected_case.status = document.decision_status or ib_case.STATUS_OPEN
+        self.selected_case.status = document.decision_status or ib_case.STATUS_OPEN
         self.store.save(self.selected_case)
-        QMessageBox.information(self, "IB", f"Документ сохранён: {raw_path}\nСтраниц PNG: {len(pngs)}")
+        self.status_label.setText(
+            f"Документ сохранён: {raw_path} · страниц PNG: {len(pngs)}")
         self._refresh_cases()
+        QMessageBox.information(self, "IB", f"Документ сохранён: {raw_path}\nСтраниц PNG: {len(pngs)}")

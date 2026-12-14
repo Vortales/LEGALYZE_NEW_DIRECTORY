@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import ib_case
 import ib_documents
 import ib_instructions
+import postanovlenie_prokuror_data as gov_documents
 
 
 def test_ogp_pending_never_opens_ib_case():
@@ -37,20 +38,15 @@ def test_direct_and_situation_are_distinct_sources():
     assert ib_case.SOURCE_DIRECT != ib_case.SOURCE_SITUATION
 
 
-def test_ai_is_required_only_for_immune_subject_and_as_not_a_gate():
+def test_unknown_competence_and_immunity_are_resolved_during_review():
+    gate = ib_case.investigation_gate(
+        source=ib_case.SOURCE_DIRECT, competence=None,
+        immunity=ib_case.IMMUNITY_UNKNOWN)
+    assert gate["allowed"] is True
+    assert gate["reason"] == "review_facts_in_stages"
     assert ib_case.investigation_gate(
-        source=ib_case.SOURCE_DIRECT, competence=True,
-        immunity=ib_case.IMMUNITY_YES)["reason"] == "verified_ai_order_required_before_investigation"
-    assert ib_case.investigation_gate(
-        source=ib_case.SOURCE_DIRECT, competence=True,
-        immunity=ib_case.IMMUNITY_YES, ai_order="AI-123")["allowed"] is False
-    assert ib_case.investigation_gate(
-        source=ib_case.SOURCE_DIRECT, competence=True,
-        immunity=ib_case.IMMUNITY_YES, ai_order="AI-123",
-        ai_order_verified=True)["allowed"] is True
-    assert ib_case.investigation_gate(
-        source=ib_case.SOURCE_DIRECT, competence=True,
-        immunity=ib_case.IMMUNITY_NO)["allowed"] is True
+        source=ib_case.SOURCE_OGP_PENDING, competence=None,
+        immunity=ib_case.IMMUNITY_UNKNOWN)["allowed"] is False
 
 
 def test_lack_of_competence_is_not_refusal_ground():
@@ -128,11 +124,32 @@ def test_document_parser_and_refusal_validation():
 def test_investigation_text_is_detected_and_document_types_are_separate():
     situation = ib_documents.IBDocument(
         document_type="Постановление по ситуации",
-        decision_code="INFO", decision_status="расследование не начинать",
+        decision_status="расследование не начинать",
         reasoning="Следует начать расследование", resolution="Сохранить сведения")
+    assert situation.proposes_investigation() is False
+    situation.decision_status = "начать расследование"
     assert situation.proposes_investigation() is True
     assert situation.type_matches_source(ib_case.SOURCE_SITUATION)
     assert not situation.type_matches_source(ib_case.SOURCE_DIRECT)
+
+
+def test_investigation_needs_ai_reported_prerequisites_not_operator_fields():
+    unresolved = ib_documents.IBDocument(
+        decision_code="INITIATE", competence_analysis="Компетенция подтверждена",
+        immunity_and_order="Статус иммунитета не установлен")
+    assert not unresolved.investigation_prerequisites_clear()
+    no_immunity = ib_documents.IBDocument(
+        decision_code="INITIATE", competence_analysis="Компетенция IB подтверждена",
+        immunity_and_order="Иммунитет отсутствует; AI не требуется")
+    assert no_immunity.investigation_prerequisites_clear()
+    protected = ib_documents.IBDocument(
+        decision_code="INITIATE", competence_analysis="Компетенция подтверждена",
+        immunity_and_order="Иммунитет имеется; ордер AI выдан № 42")
+    assert protected.investigation_prerequisites_clear()
+    no_order = ib_documents.IBDocument(
+        decision_code="INITIATE", competence_analysis="Компетенция подтверждена",
+        immunity_and_order="Иммунитет имеется; ордер AI не получен")
+    assert not no_order.investigation_prerequisites_clear()
 
 
 def test_ib_instructions_are_isolated_from_other_document_types():
@@ -147,7 +164,12 @@ def test_document_dropdowns_expose_popup_state_and_defer_form_refresh():
     iad_source = (root / "postanovlenie_ui.py").read_text(encoding="utf-8")
     ogp_source = (root / "ogp_appeal_ui.py").read_text(encoding="utf-8")
     assert "from stable_combo import StableComboBox" in ib_source
-    assert ib_source.count("= StableComboBox()") == 5
+    assert ib_source.count("= StableComboBox()") == 1
+    assert "self.immunity" not in ib_source
+    assert "self.competence" not in ib_source
+    assert "self.ai_order" not in ib_source
+    assert "self.original.setPlaceholderText" in ib_source
+    assert "Следующий этап / повторная заявка" in ib_source
     assert "def popup_is_open(self)" in shared
     assert "def showPopup(self)" in shared
     assert "def hidePopup(self)" in shared
@@ -158,3 +180,57 @@ def test_document_dropdowns_expose_popup_state_and_defer_form_refresh():
         "    def _set_document_now(", 1)[0]
     assert "self._document_combo_open()" in set_document
     assert "self._deferred_document =" in set_document
+
+
+def test_government_transfer_is_registered_in_ib_with_full_text_and_is_idempotent(tmp_path):
+    root = tmp_path / "documents"
+    government_decision = tmp_path / "issued-transfer.txt"
+    government_decision.write_text("официальное постановление ОГП", encoding="utf-8")
+    source_text = "Полный текст обращения\nвторая часть обращения"
+    first, created = ib_case.receive_government_transfer(
+        root, gov_case_number="0007", source_text=source_text,
+        transfer_document=str(government_decision), document_number="0007-1",
+        target="Intelligence Branch (IB) Федерального Расследовательского Бюро")
+    duplicate, created_again = ib_case.receive_government_transfer(
+        root, gov_case_number="0007", source_text="дублирующий текст",
+        transfer_document=str(government_decision), document_number="0007-1",
+        target="Intelligence Branch (IB) Федерального Расследовательского Бюро")
+    assert created and not created_again
+    assert duplicate.number == first.number
+    assert first.source == ib_case.SOURCE_OGP_TRANSFERRED
+    assert first.source_text == source_text
+    assert first.transfer_id
+    assert Path(first.original_document).read_text(encoding="utf-8") == source_text
+    assert first.transfer_document_path == str(government_decision)
+
+
+def test_ib_request_uses_whole_source_and_previous_clarifications():
+    request = ib_documents.IBRequest(
+        action="DIRECT_REPORT", source=ib_case.SOURCE_DIRECT,
+        original_text="Первая часть.\nВторая часть.",
+        clarification_answers="===IB-УТОЧНЕНИЕ===\nВопрос 1: дата?\n===КОНЕЦ IB-УТОЧНЕНИЯ===")
+    text = request.to_chat_txt()
+    assert "Первая часть.\nВторая часть." in text
+    assert "ПРЕДЫДУЩИЕ РАУНДЫ УТОЧНЕНИЯ" in text
+    assert "Не требуй от оператора заранее устанавливать компетенцию" in text
+    transferred = ib_documents.IBRequest(
+        action="OGP_TRANSFERRED", source=ib_case.SOURCE_OGP_TRANSFERRED,
+        original_text="Полный материал", transfer_id="OGP-1-1",
+        transfer_document="ОГП постановило передать в IB")
+    assert "OGP-1-1" in transferred.to_chat_txt()
+    assert "ОГП постановило передать в IB" in transferred.to_chat_txt()
+    assert ib_documents.REQUEST_START in text and ib_documents.REQUEST_END in text
+
+
+def test_government_ib_redirect_has_immediate_document_and_real_handoff_path():
+    root = Path(__file__).resolve().parents[1]
+    ui = (root / "postanovlenie_prokuror_ui.py").read_text(encoding="utf-8")
+    main = (root / "main.py").read_text(encoding="utf-8")
+    assert 'self._send_node_document(' in ui
+    assert '"1", request_name="Заявка (переадресация).txt"' in ui
+    assert 'self.case.intake_doc_type = "О переадресации обращения по подведомственности"' in ui
+    assert "ib_case.receive_government_transfer(" in main
+    assert "case.outcome == ogp_chain.OUTCOME_REDIRECT" in main
+    assert 'stage_kind == pcases.STAGE_INTAKE' in main
+    doc = gov_documents.PostanovlenieProkurora(subject_department="Федеральное Расследовательское Бюро")
+    assert "Intelligence Branch" in doc.redirect_target()

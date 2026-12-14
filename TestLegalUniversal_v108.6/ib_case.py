@@ -86,31 +86,20 @@ def classify_initial_route(*, source: str, original_text: str,
 def investigation_gate(*, source: str, competence: bool | None,
                        immunity: str, ai_order: str = "",
                        ai_order_verified: bool = False) -> dict:
-    """Gate investigation separately from intake/registration.
+    """Only a material not yet formally transferred by OGP is a hard gate.
 
-    A pending OGP referral is never a case. Unknown competence or immunity
-    fails closed. For an immune subject, the AI order must exist before the
-    investigation can start. AS is intentionally not part of this gate.
+    Competence, subject status, immunity and any required authorization are
+    questions for the staged review and clarification rounds. Requiring the
+    operator to know those facts before the first review was a workflow dead
+    end: unknown facts should lead to a request for clarification, not prevent
+    the full source material from being assessed.
     """
     source = _text(source)
-    immunity = _text(immunity).lower()
-    ai_order = _text(ai_order)
     if source == SOURCE_OGP_PENDING:
         return {"allowed": False, "status": STATUS_WAITING_OGP,
                 "reason": "formal_ogp_transfer_required"}
-    if competence is not True:
-        return {"allowed": False, "status": STATUS_WAITING_REVIEW,
-                "reason": "competence_not_confirmed"}
-    if immunity == IMMUNITY_UNKNOWN:
-        return {"allowed": False, "status": STATUS_WAITING_REVIEW,
-                "reason": "immunity_not_determined"}
-    if immunity == IMMUNITY_YES and (not _text(ai_order) or not ai_order_verified):
-        return {"allowed": False, "status": STATUS_WAITING_AI,
-                "reason": "verified_ai_order_required_before_investigation"}
-    if immunity not in (IMMUNITY_YES, IMMUNITY_NO):
-        return {"allowed": False, "status": STATUS_WAITING_REVIEW,
-                "reason": "invalid_immunity_state"}
-    return {"allowed": True, "status": STATUS_OPEN, "reason": "ready"}
+    return {"allowed": True, "status": STATUS_OPEN,
+            "reason": "review_facts_in_stages"}
 
 
 def refusal_ground_allowed(ground: str) -> bool:
@@ -305,3 +294,43 @@ class IBCaseStore:
             except OSError:
                 pass
         return path
+
+
+def receive_government_transfer(root: str | Path, *, gov_case_number: str,
+                                source_text: str, transfer_document: str,
+                                document_number: str = "", target: str = "") -> tuple[IBCase, bool]:
+    """Register an officially issued Government transfer as an IB intake.
+
+    The stable transfer ID makes repeated answer processing idempotent. The
+    Government decision is the transfer evidence; the complete original
+    appeal is copied into the IB case folder and kept as the case's source text.
+    """
+    if "intelligence branch" not in _text(target).casefold():
+        raise ValueError("Government decision does not route this matter to IB")
+    source = _text(source_text)
+    decision = Path(_text(transfer_document))
+    if not source or not decision.is_file():
+        raise ValueError("Full source text and issued Government decision are required")
+    safe_gov = _safe_id(gov_case_number) or "case"
+    safe_doc = _safe_id(document_number) or "decision"
+    transfer_id = _safe_id(f"OGP-{safe_gov}-{safe_doc}")
+    store = IBCaseStore(root)
+    existing = store.find_by_transfer(transfer_id)
+    if existing:
+        return existing, False
+    case, created = store.create(
+        source=SOURCE_OGP_TRANSFERRED, source_text=source,
+        transfer_id=transfer_id, transfer_document=str(decision),
+        status=STATUS_OPEN)
+    if created:
+        source_path = store.root / case.number / "Исходное обращение ОГП.txt"
+        source_path.parent.mkdir(parents=True, exist_ok=True)
+        source_path.write_text(source, encoding="utf-8")
+        case.original_document = str(source_path)
+        case.transfer_document_path = str(decision)
+        case.add_document({"id": transfer_id, "kind": "government_transfer",
+                           "path": str(decision), "original": str(source_path),
+                           "government_case": _text(gov_case_number),
+                           "document_number": _text(document_number)})
+        store.save(case)
+    return case, created

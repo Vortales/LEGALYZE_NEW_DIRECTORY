@@ -3006,10 +3006,15 @@ class PostanovlenieProkurora:
         department = self.get("subject_department") or ""
         low = department.lower()
         body = ""
-        for name in ("FIB", "LSPD", "LSCSD", "SANG", "USSS", "EMS", "Weazel"):
-            if name.lower() in low:
-                body = name
-                break
+        if any(alias in low for alias in (
+                "fib", "intelligence branch", "federal investigation bureau",
+                "фрб", "федеральное расследовательское бюро")):
+            body = "FIB"
+        else:
+            for name in ("LSPD", "LSCSD", "SANG", "USSS", "EMS", "Weazel"):
+                if name.lower() in low:
+                    body = name
+                    break
         if not body:
             return ""
         if body == "FIB":
