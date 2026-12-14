@@ -138,3 +138,10 @@ def test_investigation_text_is_detected_and_document_types_are_separate():
 def test_ib_instructions_are_isolated_from_other_document_types():
     assert ib_instructions.paths_for_record({"document_kind": "IAD"}) == []
     assert ib_instructions.paths_for_record({"document_kind": "ib"})
+
+
+def test_ib_combos_defer_native_popup_until_input_event_finishes():
+    source = (Path(__file__).resolve().parents[1] / "ib_ui.py").read_text(encoding="utf-8")
+    assert "class StableComboBox(QComboBox)" in source
+    assert "QTimer.singleShot(40, self._show_popup_after_input)" in source
+    assert source.count("= StableComboBox()") == 5
