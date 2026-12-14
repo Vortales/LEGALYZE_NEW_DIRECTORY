@@ -140,8 +140,21 @@ def test_ib_instructions_are_isolated_from_other_document_types():
     assert ib_instructions.paths_for_record({"document_kind": "ib"})
 
 
-def test_ib_combos_defer_native_popup_until_input_event_finishes():
-    source = (Path(__file__).resolve().parents[1] / "ib_ui.py").read_text(encoding="utf-8")
-    assert "class StableComboBox(QComboBox)" in source
-    assert "QTimer.singleShot(40, self._show_popup_after_input)" in source
-    assert source.count("= StableComboBox()") == 5
+def test_document_dropdowns_expose_popup_state_and_defer_form_refresh():
+    root = Path(__file__).resolve().parents[1]
+    ib_source = (root / "ib_ui.py").read_text(encoding="utf-8")
+    shared = (root / "stable_combo.py").read_text(encoding="utf-8")
+    iad_source = (root / "postanovlenie_ui.py").read_text(encoding="utf-8")
+    ogp_source = (root / "ogp_appeal_ui.py").read_text(encoding="utf-8")
+    assert "from stable_combo import StableComboBox" in ib_source
+    assert ib_source.count("= StableComboBox()") == 5
+    assert "def popup_is_open(self)" in shared
+    assert "def showPopup(self)" in shared
+    assert "def hidePopup(self)" in shared
+    assert "self.cb_type = StableComboBox" in iad_source
+    assert "self.cb_penalty = StableComboBox" in iad_source
+    assert "self.fields[\"category\"] = StableComboBox()" in ogp_source
+    set_document = iad_source.split("    def set_document(", 1)[1].split(
+        "    def _set_document_now(", 1)[0]
+    assert "self._document_combo_open()" in set_document
+    assert "self._deferred_document =" in set_document

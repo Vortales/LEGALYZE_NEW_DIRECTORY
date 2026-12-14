@@ -19,7 +19,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
     QLineEdit, QListWidget, QMessageBox, QPlainTextEdit, QPushButton, QScrollArea,
@@ -32,6 +32,7 @@ import doc_render as render
 import pending_send
 import instructions   # v90: файлы инструкций раздела «Документы»
 import postanovlenie_data as pdata
+from stable_combo import StableComboBox
 
 
 def _dark_style() -> str:
@@ -135,6 +136,7 @@ class PostanovlenieDialog(QDialog):
         self.document = pdata.Postanovlenie(department=self.department)
         self.chat_txt_path = ""
         self.png_paths: list = []
+        self._deferred_document = None
         self._drag_pos = None
 
         self.setWindowTitle(self._window_title())
@@ -296,7 +298,7 @@ class PostanovlenieDialog(QDialog):
         outer.addWidget(self._label("Документ", "Section"))
         doc_form = self._compact(QFormLayout())
 
-        self.cb_type = QComboBox()
+        self.cb_type = StableComboBox(on_close=self._on_combo_popup_closed)
         self.cb_type.addItems(pdata.DOC_TYPES)
         self.cb_type.setEditable(True)
         self.cb_type.currentTextChanged.connect(
@@ -404,7 +406,7 @@ class PostanovlenieDialog(QDialog):
         # (`Memphis.pdf`, он приложен к заявке), а локальной копии устава у
         # клиента нет: `data/reestr` удалён. Встроенный список `PENALTIES`
         # показывать значило бы выдавать пример инструкции за норму.
-        self.cb_penalty = QComboBox()
+        self.cb_penalty = StableComboBox(on_close=self._on_combo_popup_closed)
         self.cb_penalty.setEditable(True)
         self.cb_penalty.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
         self.cb_penalty.lineEdit().setPlaceholderText(
@@ -920,7 +922,30 @@ class PostanovlenieDialog(QDialog):
         self.status.setText("Обстоятельства очищены — опишите обстоятельства заново")
         diag.event("documents.facts.cleared")
 
+    def _document_combo_open(self) -> bool:
+        return any(combo.popup_is_open() for combo in
+                   (getattr(self, "cb_type", None),
+                    getattr(self, "cb_penalty", None))
+                   if combo is not None)
+
+    def _on_combo_popup_closed(self) -> None:
+        if not self._document_combo_open() and self._deferred_document is not None:
+            QTimer.singleShot(0, self._apply_deferred_document)
+
+    def _apply_deferred_document(self) -> None:
+        if self._document_combo_open() or self._deferred_document is None:
+            return
+        doc = self._deferred_document
+        self._deferred_document = None
+        self._set_document_now(doc)
+
     def set_document(self, doc: pdata.Postanovlenie) -> None:
+        if self._document_combo_open():
+            self._deferred_document = pdata.Postanovlenie.from_dict(doc.to_dict())
+            return
+        self._set_document_now(doc)
+
+    def _set_document_now(self, doc: pdata.Postanovlenie) -> None:
         # v78: документ другого ведомства (запись истории LSPD, ответ ИИ по
         # LSPD) переключает окно на это ведомство — иначе шапка, устав, герб и
         # номер остались бы от прежнего ведомства.

@@ -29,6 +29,7 @@ from PyQt6.QtWidgets import (
 import diagnostics as diag
 import ogp_appeal as appeal_mod
 import postanovlenie_data as pdata   # v86: общая подсказка о номере (п.1)
+from stable_combo import StableComboBox
 from postanovlenie_prokuror_ui import _dark_style
 
 
@@ -225,7 +226,7 @@ class OgpAppealDialog(QDialog):
 
         left.addWidget(self._label(
             "2. Предмет обращения (Регламент подачи обращений)", "Section"))
-        self.fields["category"] = QComboBox()
+        self.fields["category"] = StableComboBox()
         self.fields["category"].addItem("— выберите формулировку —")
         for item in appeal_mod.CATEGORIES:
             self.fields["category"].addItem(item)

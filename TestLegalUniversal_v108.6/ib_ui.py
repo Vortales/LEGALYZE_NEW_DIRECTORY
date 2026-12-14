@@ -8,9 +8,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PyQt6.QtCore import Qt, QTimer
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
-    QComboBox, QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
+    QDialog, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
     QLineEdit, QListWidget, QMessageBox, QPushButton, QSplitter, QTextEdit,
     QVBoxLayout, QWidget,
 )
@@ -19,6 +19,7 @@ import ib_case
 import ib_documents
 import ib_instructions
 import ib_render
+from stable_combo import StableComboBox
 
 
 ROUTES = (
@@ -31,31 +32,6 @@ ROUTES = (
     ("Ситуация выявлена IB самостоятельно",
      ib_case.SOURCE_SITUATION),
 )
-
-
-class StableComboBox(QComboBox):
-    """Defer popup display until the opening mouse/key event has completed.
-
-    Some supported Windows styles dismiss a native QComboBox popup at once
-    when it is opened from the first mouse press in a newly shown modal dialog.
-    Scheduling the actual popup for the next event-loop turn avoids that
-    press/release race while leaving normal selection and outside-click closing
-    behavior unchanged.
-    """
-    def __init__(self, parent=None):
-        super().__init__(parent)
-        self._popup_pending = False
-
-    def showPopup(self) -> None:
-        if self._popup_pending:
-            return
-        self._popup_pending = True
-        QTimer.singleShot(40, self._show_popup_after_input)
-
-    def _show_popup_after_input(self) -> None:
-        self._popup_pending = False
-        if self.isVisible() and self.isEnabled():
-            QComboBox.showPopup(self)
 
 
 class IBDialog(QDialog):
