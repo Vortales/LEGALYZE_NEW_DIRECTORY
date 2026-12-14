@@ -1,0 +1,29 @@
+СТРУКТУРА АКТИВНОЙ НОВОЙ ВЕРСИИ — TestLegalUniversal_v108.7
+Дата: 2026-12-11 UTC
+
+КОРЕНЬ
+- `TestLegalUniversal_v108.7/` — независимая копия v108.6 для задачи по адаптивной IB-цепочке. v108.6 сохранена.
+- `TestLegalUniversal_v108.7/README.md` — актуальный обзор новой версии; нижние блоки README помечены как история v108.6.
+- `TestLegalUniversal_v108.7_source.zip` — воспроизводимый source snapshot, без `.venv`, `__pycache__`, кэшей и пользовательского Memphis.enc.
+- `ПАПКА ПРОЕКТА/Отчет_Government_IB_workflows_v108.7.docx` — наглядный табличный отчёт: Government/IB × обращение/ситуация, пошаговые примеры, недопустимые автоматические действия и правовые расхождения по Memphis.enc.
+- `ПАПКА ПРОЕКТА/АУДИТ_IB_GOV_WORKFLOW_v108.7.txt` — технический аудит, охват и результаты проверок.
+- `ПАПКА ПРОЕКТА/АНАЛИЗ ЗАПРОСА 108.7.txt` — зафиксированные требования и решения по маршрутам.
+- `ПАПКА ПРОЕКТА/Архивы/IB_Government_workflow_v108.7.zip` — архив только связанных с задачей файлов и документации.
+
+МАРШРУТЫ / МОДЕЛИ
+- `documents_menu.py`, `main.py`: две FIB позиции открывают `PostanovlenieProkuroraDialog` в режимах `ib_review` и `ib_situation`.
+- `gov_modes.py`: профили, подписи, нумерация и отдельные папки `cases_ib_review` / `cases_ib_situation`; Government профили не смешиваются с IB.
+- `gov_case.py`, `ogp_stages.py`, `postanovlenie_prokuror_ui.py`: первичная проверка, ходатайство, кнопка одобрения, собственное производство, Government-цепочки, уточнения и адаптация.
+- `main.py`: ответы узлов, отказ без акта, FIB transfer registration после успешного Government документа.
+- `instructions.py`, `data/instructions/ib.txt`: раздельная рабочая IB инструкция; `id_fib.txt` остаётся инструкцией защищённого «Постановление ID».
+- `postanovlenie_prokuror_data.py`, `doc_render.py`, `dossier.py`: FIB тексты, герб/штамп в постановлениях и HTML итогового дела.
+
+РЕГРЕССИИ
+- `tests/test_ib_workflow.py`: старые входящие IB проверки адаптированы к новой передаче.
+- `tests/test_ib_adaptive_workflow_v1087.py`: парные тесты «обращение ↔ ситуация», подтверждение двух gate, одобрение ходатайства, документы/дело, герб/печать.
+- `tests/test_v1083_government_audit.py`, `test_v100_instructions.py`, `test_postanovlenie.py`, `test_refusal_document.py`, `test_document_send_v102.py`, `test_v64_form_document.py`: набор контролей Government, IAD/ID, инструкции, refusal semantics и файл-ориентированная отправка.
+- Проверки запускаются из `TestLegalUniversal_v108.7/` её локальным `.venv`, если оно установлено; среда `.venv` не включается в архив.
+
+ОГРАНИЧЕНИЯ СРЕДЫ
+- Корневой `Memphis.enc` не включать в новую копию/архив.
+- GUI/Windows build в текущем Linux окружении не подтверждены: PyQt6 не установлен.
