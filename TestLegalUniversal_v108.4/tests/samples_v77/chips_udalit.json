@@ -1,0 +1,67 @@
+{
+  "source": "Постановление_77.7z → Постановление/20261202-192626-14112-d0525c/diagnostic.jsonl",
+  "note": "Дословное состояние страницы в момент сбоя: все четыре вложения на месте, кнопка «Отправить» активна, а шлюз отвечал «incomplete», потому что имена чипов пришли с подписью кнопки удаления. Заявка уточнения 2.1-2 не ушла (fail_reason=button-timeout).",
+  "event": "pending_send.wait",
+  "time": "2026-12-02T16:30:07.238167+00:00",
+  "reason": "incomplete",
+  "waited": 4.9,
+  "present": null,
+  "required": 4,
+  "uploading": false,
+  "send_enabled": true,
+  "chips": [
+    ["Удалить Memphis.pdf", false, false],
+    ["Удалить Шаблон.txt", false, false],
+    ["Удалить Уточнение 2.1-2.txt", false, false],
+    ["Удалить Обращение.txt", false, false]
+  ],
+  "required_names": ["Memphis.pdf", "Шаблон.txt", "Уточнение 2.1-2.txt", "Обращение.txt"],
+  "send_button": {
+    "found": true,
+    "disabled": false,
+    "aria_disabled": "false",
+    "classes": "button send ready",
+    "tabindex": "0"
+  },
+  "upload_state": {
+    "time": "2026-12-02T16:30:07.437822+00:00",
+    "present": 8,
+    "uploading": false,
+    "probe_ok": true,
+    "pdf_exists": true,
+    "template_exists": true,
+    "attempts_failed": 0
+  },
+  "upload_attempts": [
+    {"time": "2026-12-02T16:30:02.759329+00:00", "kind": "pdf", "name": "Memphis.pdf"},
+    {"time": "2026-12-02T16:30:03.145153+00:00", "kind": "template", "name": "Шаблон.txt"},
+    {"time": "2026-12-02T16:30:03.468297+00:00", "kind": "document", "name": "Уточнение 2.1-2.txt"},
+    {"time": "2026-12-02T16:30:03.821014+00:00", "kind": "document", "name": "Обращение.txt"},
+    {"time": "2026-12-02T16:30:05.662331+00:00", "kind": "pdf", "name": "Memphis.pdf"},
+    {"time": "2026-12-02T16:30:06.034966+00:00", "kind": "template", "name": "Шаблон.txt"},
+    {"time": "2026-12-02T16:30:06.348942+00:00", "kind": "document", "name": "Уточнение 2.1-2.txt"},
+    {"time": "2026-12-02T16:30:06.666143+00:00", "kind": "document", "name": "Обращение.txt"}
+  ],
+  "flicker_probe": {
+    "time": "2026-12-02T16:30:05.137879+00:00",
+    "reason": "incomplete",
+    "waited": 2.8,
+    "chips": [],
+    "note": "Один опрос не увидел ни одного чипа при четырёх прикреплённых файлах — автодогрузка прикрепила все четыре ещё раз (present=8)."
+  },
+  "reload_retries": [
+    {"time": "2026-12-02T16:28:26.959003+00:00", "attempt": 1, "request": "документ этапа 1", "outcome": "браузер перезапущен, заявка ушла в 16:28:33"},
+    {"time": "2026-12-02T16:30:22.703822+00:00", "attempt": 2, "request": "уточнение 2.1-2", "outcome": "upload.send_blocked — лимит на сеанс исчерпан, заявка не ушла"}
+  ],
+  "pending_send_record": {
+    "kind": "clarify",
+    "node_kind": "2.1",
+    "stage_index": 2,
+    "case_number": "1",
+    "title": "Этап 2.1-2 (уточнение) · Обращение №1",
+    "state": "failed",
+    "fail_reason": "button-timeout",
+    "request_chars": 18605,
+    "sent_at": 0.0
+  }
+}
