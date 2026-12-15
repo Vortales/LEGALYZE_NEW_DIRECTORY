@@ -5,6 +5,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import dossier
+import doc_render
 import gov_case
 import gov_modes
 import instructions
@@ -106,6 +107,35 @@ def test_ib_document_and_final_dossier_use_fib_identity():
     assert "INTELLIGENCE BRANCH" in rendered
     assert "OFFICE OF THE ATTORNEY GENERAL" not in rendered
     assert "Герб FIB / Intelligence Branch" in rendered
+
+
+def test_ib_uses_root_ib_artwork_and_keeps_id_artwork_separate():
+    ib_coat = ROOT.parent / "IB" / "gerb_ib.png"
+    ib_stamp = ROOT.parent / "IB" / "stamp_ib.png"
+    assert ib_coat.is_file() and ib_stamp.is_file()
+
+    ib_assets = doc_render.DocAssets(ROOT).for_ib()
+    id_assets = doc_render.DocAssets(ROOT).for_department("FIB")
+    assert Path(ib_assets.coat).resolve() == ib_coat.resolve()
+    assert Path(ib_assets.stamp).resolve() == ib_stamp.resolve()
+    assert Path(id_assets.coat).resolve() == (ROOT / "data" / "gerb_id.png").resolve()
+    assert Path(id_assets.stamp).resolve() == (ROOT / "data" / "stamp_id.png").resolve()
+    assert Path(ib_assets.coat) != Path(id_assets.coat)
+    assert Path(ib_assets.stamp) != Path(id_assets.stamp)
+
+    # The finished dossier must embed the exact resized bytes of /IB assets.
+    import base64
+    coat_uri = dossier.coat_data_uri(gov_modes.MODE_IB_REVIEW)
+    stamp_uri = dossier.stamp_data_uri(gov_modes.MODE_IB_REVIEW)
+    assert base64.b64decode(coat_uri.split(",", 1)[1]) == dossier._shrink_png(
+        ib_coat, dossier.IMAGE_MAX_PX)
+    assert base64.b64decode(stamp_uri.split(",", 1)[1]) == dossier._shrink_png(
+        ib_stamp, dossier.IMAGE_MAX_PX)
+
+    main = (ROOT / "main.py").read_text(encoding="utf-8")
+    dossier_source = (ROOT / "dossier.py").read_text(encoding="utf-8")
+    assert "gov_assets.for_ib()" in main
+    assert "assets.for_ib() if modes.is_ib(mode)" in dossier_source
 
 
 def test_redirect_assessment_requires_two_explicit_positive_findings():

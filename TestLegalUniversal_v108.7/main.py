@@ -11894,7 +11894,7 @@ class MainWindow(QMainWindow):
                     doc.doc_number = fixed
             gov_assets = self._document_gov_assets()
             if gmodes.is_ib(getattr(case, "mode", self._gov_mode)):
-                gov_assets = gov_assets.for_department("FIB")
+                gov_assets = gov_assets.for_ib()
             pages = prender.render_document(doc, gov_assets)
             # v61: у этапа 2 несколько шагов — каждый со своей папкой и своим
             # именем PNG («этап-2.3 — допрос»), иначе документы затирали друг

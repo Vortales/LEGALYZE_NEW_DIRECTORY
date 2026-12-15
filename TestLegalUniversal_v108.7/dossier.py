@@ -1609,9 +1609,8 @@ def _image_data_uri(names: tuple, attribute: str = "", mode: str = "",
     try:
         assets = render.DocAssets()
         if attribute:
-            assets = assets.for_gov()
-            if modes.is_ib(mode):
-                assets = assets.for_department("FIB")
+            assets = (assets.for_ib() if modes.is_ib(mode)
+                      else assets.for_gov())
             path = getattr(assets, attribute, None)
         else:
             for folder in render._resource_dirs():
@@ -1662,14 +1661,14 @@ def _shrink_png(path: Path, max_px: int) -> bytes:
 
 def coat_data_uri(mode: str = "") -> str:
     """Heraldic asset for the selected Government/IB dossier mode."""
-    names = (("gerb_id.png", "postanovleniya/gerb_id.png") if modes.is_ib(mode)
+    names = (("gerb_ib.png", "IB/gerb_ib.png") if modes.is_ib(mode)
              else ("gerb_gov.png", "postanovleniya/gerb_gov.png"))
     return _image_data_uri(names, attribute="coat", mode=mode)
 
 
 def stamp_data_uri(mode: str = "") -> str:
     """Seal asset for the selected Government/IB dossier mode."""
-    names = (("stamp_id.png", "postanovleniya/stamp_id.png") if modes.is_ib(mode)
+    names = (("stamp_ib.png", "IB/stamp_ib.png") if modes.is_ib(mode)
              else ("stamp_gov.png", "postanovleniya/stamp_gov.png"))
     return _image_data_uri(names, attribute="stamp", mode=mode)
 

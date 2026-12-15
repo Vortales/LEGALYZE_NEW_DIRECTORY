@@ -125,15 +125,16 @@ $buildArgs = @(
     "--include-module=win32_embed",
     "--include-module=win32_hotkeys",
 
-    # ВСЕ данные разом: fonts/, gerb_lscsd.png, stamp_lscsd.png,
-    # gerb_gov.png, stamp_gov.png, gerb_lspd.png, stamp_lspd.png (v78: герб и
-    # печать LSPD), DejaVuSans.ttf, FONT-LICENSE.txt. Без этого в собранной
-    # программе нет герба с печатью ни у одного ведомства.
+    # Встроенные данные приложения: fonts/, герб/печать Government, LSPD,
+    # LSCSD и ID FIB. Активы Intelligence Branch — отдельная папка /IB в
+    # корне проекта и не заменяются файлами ID; включаем её отдельно ниже.
     # v78: снимка устава в продукте больше нет (папка удалена по решению
     # пользователя) — уставы ведомств лежат в слое 3 файла базы
     # (Memphis.enc -> Memphis.pdf), который прикладывается к заявке, а норму по
     # нему называет ИИ.
     "--include-data-dir=data=data",
+    # Root `/IB` contains Intelligence Branch artwork, distinct from FIB-ID data.
+    "--include-data-dir=../IB=IB",
 
     # websocket.policyserver / websocket.server не парсятся под 3.12 и не нужны клиенту
     "--nofollow-import-to=websocket.policyserver",

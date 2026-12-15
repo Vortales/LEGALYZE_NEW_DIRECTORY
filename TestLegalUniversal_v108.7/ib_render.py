@@ -47,11 +47,11 @@ def render_ib_document(doc: IBDocument, target_dir: str | Path, stem: str,
     target_dir = Path(target_dir)
     target_dir.mkdir(parents=True, exist_ok=True)
     assets = assets or layout.DocAssets(Path(__file__).resolve().parent)
-    assets = assets.for_department("FIB")
+    assets = assets.for_ib()
     if not assets.coat or not Path(assets.coat).is_file():
-        raise FileNotFoundError("Не найден герб FIB (data/gerb_id.png)")
+        raise FileNotFoundError("Не найден герб IB (корень проекта/IB/gerb_ib.png)")
     if not assets.stamp or not Path(assets.stamp).is_file():
-        raise FileNotFoundError("Не найдена печать FIB (data/stamp_id.png)")
+        raise FileNotFoundError("Не найдена печать IB (корень проекта/IB/stamp_ib.png)")
 
     width, height = layout.PAGE_W, layout.PAGE_H
     margin_x = layout.MARGIN_X

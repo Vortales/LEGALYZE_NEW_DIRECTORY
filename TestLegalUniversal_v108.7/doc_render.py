@@ -999,16 +999,55 @@ class DocAssets:
             ["LSPD_Stamp.png", "postanovleniya/LSPD_Stamp.png"],
             ["stamp_lspd.png", "postanovleniya/stamp_lspd.png"],
         ])
-        # v81 (`fib_id_stamp`): герб и печать FIB из файлов пользователя;
-        # печать пришла webp, в `data/` лежит конвертированная копия png,
-        # а webp ищем как запасной вариант (Pillow читает оба).
-        self.coat_fib = find_grouped([
+
+        # ID и Intelligence Branch — разные подразделения с разными активами.
+        # Ветвь FIB отдела ID сохраняет собственные gerb_id/stamp_id из data/.
+        self.coat_id = find_grouped([
             ["gerb_id.png", "postanovleniya/gerb_id.png"],
         ])
-        self.stamp_fib = find_grouped([
+        self.stamp_id = find_grouped([
             ["stamp_id.png", "postanovleniya/stamp_id.png"],
             ["stamp_id.webp", "postanovleniya/stamp_id.webp"],
         ])
+        # Совместимость для старых внутренних вызовов `for_department("FIB")`:
+        # этот профиль означает FIB-ID, а не Intelligence Branch.
+        self.coat_fib = self.coat_id
+        self.stamp_fib = self.stamp_id
+
+        module_dir = Path(__file__).resolve().parent
+        ib_dirs = [base / "IB", base.parent / "IB",
+                   module_dir / "IB", module_dir.parent / "IB"]
+        try:
+            import config as _cfg
+            resource_dir = Path(getattr(_cfg, "RESOURCE_DIR", module_dir))
+            bundle_data = Path(getattr(_cfg, "BUNDLE_DATA_DIR", resource_dir / "data"))
+            ib_dirs.extend([resource_dir / "IB", bundle_data / "IB",
+                            bundle_data.parent / "IB"])
+        except Exception:
+            pass
+        try:
+            ib_dirs.extend([Path(sys.executable).resolve().parent / "IB",
+                            Path.cwd() / "IB"])
+        except Exception:
+            pass
+        unique_ib_dirs = []
+        seen_ib_dirs = set()
+        for folder in ib_dirs:
+            try:
+                marker = str(folder.resolve())
+                if marker not in seen_ib_dirs and folder.is_dir():
+                    seen_ib_dirs.add(marker)
+                    unique_ib_dirs.append(folder)
+            except Exception:
+                continue
+
+        def find_ib_asset(name):
+            return _first_existing([folder / name for folder in unique_ib_dirs])
+
+        # These are intentionally sourced from the repository-root `/IB` folder
+        # (or the bundled sibling `/IB` folder); no ID asset is a fallback.
+        self.coat_ib = find_ib_asset("gerb_ib.png")
+        self.stamp_ib = find_ib_asset("stamp_ib.png")
         self.fonts = Fonts(base, data_dirs=data_dirs)
 
     def for_gov(self) -> "DocAssets":
@@ -1021,13 +1060,36 @@ class DocAssets:
             clone.stamp = Path(self.stamp_gov)
         return clone
 
-    def for_department(self, key) -> "DocAssets":
-        """Копия реквизитов с гербом и печатью ведомства окна IAD (v78).
+    def for_id(self) -> "DocAssets":
+        """FIB Internal Discipline (ID) assets; never use for Intelligence Branch."""
+        clone = DocAssets.__new__(DocAssets)
+        clone.__dict__.update(self.__dict__)
+        clone.coat = (Path(self.coat_id) if self.coat_id and
+                      Path(self.coat_id).is_file() else None)
+        clone.stamp = (Path(self.stamp_id) if self.stamp_id and
+                       Path(self.stamp_id).is_file() else None)
+        return clone
 
-        «LSPD» — герб и печать Департамента полиции Лос-Сантос; «LSCSD» и любое
-        другое значение — прежние герб и печать шерифа (то есть копия не нужна).
-        Если файлов ведомства нет, остаются герб и печать LSCSD: бланк печатается
-        в любом случае, а отсутствие видно в журнале (`documents.assets`).
+    def for_ib(self) -> "DocAssets":
+        """Intelligence Branch assets from repository/bundle `/IB` folder.
+
+        Missing IB files intentionally do not fall back to FIB-ID, Government,
+        LSPD or LSCSD artwork; missing assets remain visible in `describe()`.
+        """
+        clone = DocAssets.__new__(DocAssets)
+        clone.__dict__.update(self.__dict__)
+        clone.coat = (Path(self.coat_ib) if self.coat_ib and
+                      Path(self.coat_ib).is_file() else None)
+        clone.stamp = (Path(self.stamp_ib) if self.stamp_ib and
+                       Path(self.stamp_ib).is_file() else None)
+        return clone
+
+    def for_department(self, key) -> "DocAssets":
+        """Select department artwork; FIB here means its ID department.
+
+        Intelligence Branch must call `for_ib()` explicitly because it has
+        separate artwork under `/IB`. LSPD uses its own files; LSCSD keeps the
+        default artwork.
         """
         try:
             import postanovlenie_data as _pdata
@@ -1036,16 +1098,12 @@ class DocAssets:
             is_fib = profile.key == getattr(_pdata, "DEPARTMENT_FIB", "")
         except Exception:
             return self
-        if not is_lspd and not is_fib:
+        if is_fib:
+            return self.for_id()
+        if not is_lspd:
             return self
         clone = DocAssets.__new__(DocAssets)
         clone.__dict__.update(self.__dict__)
-        if is_fib:
-            if self.coat_fib and Path(self.coat_fib).is_file():
-                clone.coat = Path(self.coat_fib)
-            if self.stamp_fib and Path(self.stamp_fib).is_file():
-                clone.stamp = Path(self.stamp_fib)
-            return clone
         if self.coat_lspd and Path(self.coat_lspd).is_file():
             clone.coat = Path(self.coat_lspd)
         if self.stamp_lspd and Path(self.stamp_lspd).is_file():
@@ -1065,6 +1123,14 @@ class DocAssets:
             "pechat_lspd": (str(self.stamp_lspd)
                             if getattr(self, "stamp_lspd", None)
                             and Path(self.stamp_lspd).is_file() else ""),
+            "gerb_id": (str(self.coat_id) if self.coat_id and
+                        Path(self.coat_id).is_file() else ""),
+            "pechat_id": (str(self.stamp_id) if self.stamp_id and
+                          Path(self.stamp_id).is_file() else ""),
+            "gerb_ib": (str(self.coat_ib) if self.coat_ib and
+                        Path(self.coat_ib).is_file() else ""),
+            "pechat_ib": (str(self.stamp_ib) if self.stamp_ib and
+                          Path(self.stamp_ib).is_file() else ""),
         }
 
 
