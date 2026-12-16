@@ -414,6 +414,16 @@ def operator_role(mode, form: str = "nominative") -> str:
     return forms.get(str(form or "nominative"), forms["nominative"])
 
 
+def gap_unparsed_reason(mode) -> str:
+    """Статус разбора первичного ответа по ситуации в терминах режима."""
+    actor = operator_role(mode, "dative")
+    if is_ib(mode):
+        return (f"в ответе нет ни блока вопросов {actor}, ни распознаваемых "
+                "вариантов цепочки шагов")
+    return (f"в ответе нет ни блока вопросов {actor}, ни вариантов "
+            "цепочки постановлений")
+
+
 def text(mode, key: str, default: str = "") -> str:
     """Строка профиля по ключу."""
     return str(profile(mode).get(key, default))

@@ -9309,8 +9309,8 @@ class MainWindow(QMainWindow):
                 case = store.open_or_create(
                     getattr(self, "_gov_intake_appeal", "")
                     or self._gov_intake_text)
-            reason = ("в ответе нет ни блока вопросов прокурору, ни вариантов "
-                      "цепочки постановлений")
+            reason = gmodes.gap_unparsed_reason(
+                str(getattr(self, "_gov_mode", "") or ""))
             self._gov_answer_reason = reason
             if case is not None:
                 try:

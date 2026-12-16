@@ -10,6 +10,7 @@ import gov_case
 import gov_modes
 import ogp_chain
 import ogp_stages
+import postanovlenie_prokuror_data as pgov
 
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -61,6 +62,39 @@ class ClarificationQuestionSplittingV1089Tests(unittest.TestCase):
                          "прокурору")
         self.assertEqual(gov_modes.operator_role(gov_modes.MODE_IB_SITUATION, "dative"),
                          "сотруднику IB")
+
+
+class UnnumberedSituationChainParsingV1089Tests(unittest.TestCase):
+    """Шаги нумерованного списка не теряются при чтении plain text чата."""
+
+    def test_page_text_without_list_counters_still_yields_chain_options(self):
+        page = """Чат в режиме ИИ
+Ответ режима ИИ на следующие входные данные: 5 файлов
+===ЦЕПОЧКИ ЭТАПА 2===
+===ЦЕПОЧКА A: Полная проверка===
+ЗАЧЕМ: Собирает доказательства и проверяет версию.
+Постановление о возбуждении дела и принятии его к производству IB.
+Постановление об истребовании видеозаписи и сведений из базы.
+===ЦЕПОЧКА B: Быстрая проверка===
+ЗАЧЕМ: Использует уже имеющиеся доказательства.
+Постановление о приобщении видеозаписи к материалам дела.
+Постановление о передаче материалов уполномоченному руководителю.
+===КОНЕЦ ЦЕПОЧЕК===
+===КОНЕЦ ОТВЕТА==="""
+        cleaned = pgov.extract_ai_answer(page, want="intake")
+        chains = ogp_stages.split_chains(cleaned)
+        self.assertEqual([chain["letter"] for chain in chains], ["A", "B"])
+        self.assertEqual([len(chain["steps"]) for chain in chains], [2, 2])
+        self.assertIn("возбуждении дела", chains[0]["steps"][0]["title"])
+
+    def test_error_reason_uses_ib_role_but_keeps_government_role(self):
+        ib_reason = gov_modes.gap_unparsed_reason(gov_modes.MODE_IB_SITUATION)
+        gov_reason = gov_modes.gap_unparsed_reason(gov_modes.MODE_DECREE)
+        self.assertIn("вопросов сотруднику IB", ib_reason)
+        self.assertIn("цепочки шагов", ib_reason)
+        self.assertNotIn("прокурор", ib_reason.lower())
+        self.assertIn("вопросов прокурору", gov_reason)
+        self.assertIn("цепочки постановлений", gov_reason)
 
 
 class CurrentClarificationRoundLabelV1089Tests(unittest.TestCase):

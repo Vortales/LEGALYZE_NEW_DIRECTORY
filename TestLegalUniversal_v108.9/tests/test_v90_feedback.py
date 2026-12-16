@@ -452,8 +452,11 @@ class ReportAndStopTests(unittest.TestCase):
 
     def test_the_reason_is_named_and_remembered(self):
         method = _method(MAIN, WINDOW, "_apply_gov_gap")
-        self.assertIn("в ответе нет ни блока вопросов прокурору, ни вариантов "
-                      "цепочки постановлений", _joined(method))
+        self.assertIn("gmodes.gap_unparsed_reason(", method)
+        self.assertEqual(
+            modes.gap_unparsed_reason(modes.MODE_DECREE),
+            "в ответе нет ни блока вопросов прокурору, ни вариантов "
+            "цепочки постановлений")
         self.assertIn("self._gov_answer_reason = reason", method)
         self.assertIn("reason=reason", method)
 

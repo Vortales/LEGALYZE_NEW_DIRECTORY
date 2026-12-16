@@ -194,6 +194,12 @@ _CHAIN_LINE = re.compile(
 _STEP_LINE = re.compile(r"^\s*(?:шаг\s*)?(\d{1,2})\s*(?:[.)]|[-—–])\s*(.+)$", re.I)
 _STEP_NO_NUMBER = re.compile(
     r"^\s*(?:О|Об)\s+[А-ЯЁA-Zа-яёa-z][^—–]{4,90}\s[—–-]\s*(.+)$")
+#: Plain-text extraction from the browser can drop HTML ordered-list numbers.
+#: Inside a clearly delimited chain, accept full document-action lines such as
+#: "Постановление о возбуждении дела …" as steps; outside the block the
+#: stricter loose-chain rules remain unchanged.
+_STEP_UNNUMBERED_DOCUMENT = re.compile(
+    r"^\s*Постановление\s+(?:о|об|по|для|на)\b", re.IGNORECASE)
 #: v89 (выгрузка «Постановление_89.7z», решение пользователя
 #: `inside_block_loose`): ИИ прислал шаги цепочки БЕЗ номеров и не с предлога
 #: «О/Об», а полным названием постановления — «Постановление о принятии
@@ -297,6 +303,12 @@ def _step_from_line(stripped: str, next_n: int,
                     "activity": activity,
                     "why": why,
                 }
+        # The app's browser plain-text view can omit the visible numbering of
+        # an ordered list while retaining each full document action as its own
+        # line. Normalize only these unnumbered document lines to the same
+        # numbered parser used above; do not loosen parsing outside a chain.
+        if _STEP_UNNUMBERED_DOCUMENT.match(body):
+            return _step_from_line(f"{next_n}. {body}", next_n)
     return None
 
 
