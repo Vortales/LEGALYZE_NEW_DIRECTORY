@@ -195,13 +195,19 @@ _STEP_LINE = re.compile(r"^\s*(?:шаг\s*)?(\d{1,2})\s*(?:[.)]|[-—–])\s*(.+
 _STEP_NO_NUMBER = re.compile(
     r"^\s*(?:О|Об)\s+[А-ЯЁA-Zа-яёa-z][^—–]{4,90}\s[—–-]\s*(.+)$")
 #: Plain-text extraction from the browser can drop HTML ordered-list numbers.
-#: Inside a clearly delimited chain, accept full document-action lines such as
-#: "Вынести постановление о …", "Составить итоговое …" and
-#: "Сформировать обвинительное …" as steps; outside the block the stricter
+#: Inside a clearly delimited chain, accept full document-action lines even
+#: when the chat's plain-text export drops ordered-list numbers. Covers both
+#: infinitive forms ("Вынести постановление о …", "Составить обвинительное …")
+#: and the AI's nominal forms ("Вынесение постановления о …",
+#: "Составление обвинительного заключения"). Outside the block, the stricter
 #: loose-chain rules remain unchanged.
 _STEP_UNNUMBERED_DOCUMENT = re.compile(
-    r"^\s*(?:(?:Вынести\s+)?Постановление\s+(?:о|об|по|для|на)\b|"
-    r"(?:Составить|Сформировать)\s+(?:итоговое|обвинительное)\b)",
+    r"^\s*(?:(?:Вынести|Вынесение)\s+постановления?\s+"
+    r"(?:о|об|по|для|на)\b|"
+    r"(?:Постановление\s+(?:о|об|по|для|на)\b)|"
+    r"(?:(?:Составить|Сформировать)\s+(?:итоговое|обвинительное)\b|"
+    r"(?:Составление|Формирование)\s+(?:итогового|обвинительного)\b|"
+    r"(?:Составление|Формирование)\s+(?:постановления|заключения|дела)\b))",
     re.IGNORECASE)
 #: v89 (выгрузка «Постановление_89.7z», решение пользователя
 #: `inside_block_loose`): ИИ прислал шаги цепочки БЕЗ номеров и не с предлога
