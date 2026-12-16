@@ -196,10 +196,13 @@ _STEP_NO_NUMBER = re.compile(
     r"^\s*(?:О|Об)\s+[А-ЯЁA-Zа-яёa-z][^—–]{4,90}\s[—–-]\s*(.+)$")
 #: Plain-text extraction from the browser can drop HTML ordered-list numbers.
 #: Inside a clearly delimited chain, accept full document-action lines such as
-#: "Постановление о возбуждении дела …" as steps; outside the block the
-#: stricter loose-chain rules remain unchanged.
+#: "Вынести постановление о …", "Составить итоговое …" and
+#: "Сформировать обвинительное …" as steps; outside the block the stricter
+#: loose-chain rules remain unchanged.
 _STEP_UNNUMBERED_DOCUMENT = re.compile(
-    r"^\s*Постановление\s+(?:о|об|по|для|на)\b", re.IGNORECASE)
+    r"^\s*(?:(?:Вынести\s+)?Постановление\s+(?:о|об|по|для|на)\b|"
+    r"(?:Составить|Сформировать)\s+(?:итоговое|обвинительное)\b)",
+    re.IGNORECASE)
 #: v89 (выгрузка «Постановление_89.7z», решение пользователя
 #: `inside_block_loose`): ИИ прислал шаги цепочки БЕЗ номеров и не с предлога
 #: «О/Об», а полным названием постановления — «Постановление о принятии

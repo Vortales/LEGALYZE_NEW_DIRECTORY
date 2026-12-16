@@ -261,6 +261,30 @@ class LooseChainParsingTests(unittest.TestCase):
                 self.assertIsNotNone(
                     stages._step_from_line(line, 2, in_block=True))
 
+    def test_unnumbered_document_action_lines_parse_inside_chain(self):
+        text = ("===ЦЕПОЧКИ ЭТАПА 2===\n"
+                "===ЦЕПОЧКА A: Полный порядок===\n"
+                "ЗАЧЕМ: Проверить и завершить производство.\n"
+                "Вынести постановление о возбуждении уголовного дела.\n"
+                "Вынести постановление об истребовании материалов.\n"
+                "Составить итоговое заключение по материалам.\n"
+                "===ЦЕПОЧКА B: Краткий порядок===\n"
+                "ЗАЧЕМ: Использовать имеющиеся доказательства.\n"
+                "Вынести постановление о возбуждении дела.\n"
+                "Сформировать обвинительное заключение по материалам.\n"
+                "===КОНЕЦ ЦЕПОЧЕК===\n")
+        variants = stages.split_chains(text)
+        self.assertEqual(len(variants), 2)
+        self.assertEqual([len(chain["steps"]) for chain in variants], [3, 2])
+        self.assertTrue(variants[0]["steps"][0]["title"].startswith(
+            "Вынести постановление о возбуждении"))
+        self.assertTrue(variants[0]["steps"][1]["title"].startswith(
+            "Вынести постановление об истребовании"))
+
+    def test_vynesti_document_line_stays_strict_outside_chain_block(self):
+        self.assertIsNone(stages._step_from_line(
+            "Вынести постановление о вызове на допрос", 2))
+
     def test_a_line_without_a_dash_is_not_a_step(self):
         self.assertIsNone(stages._step_from_line(
             "просто строка без разделителя", 2, in_block=True))
