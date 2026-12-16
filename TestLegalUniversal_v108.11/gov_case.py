@@ -676,6 +676,14 @@ class GovCase:
     source_document: str = ""
     ib_route_status: str = "unknown"
     ib_route_answer: str = ""
+    #: Последняя проверка регламента/компетенции IB для узла уточнения.
+    #: Сохраняется до построения окна вопросов; ключевой узел защищает от
+    #: повторного применения проверки к другому шагу.
+    ib_preflight_node: str = ""
+    ib_preflight_report: str = ""
+    ib_preflight_regulation: str = ""
+    ib_preflight_competence: str = ""
+    ib_preflight_approval: str = ""
     transfer_document_number: str = ""
     transfer_case_number: str = ""
     ib_petition_issued: bool = False
@@ -4668,6 +4676,185 @@ def ib_redirect_assessment_confirmed(text: str) -> bool:
     return bool(form and competence)
 
 
+IB_CLARIFY_PREFLIGHT_START = "===ПРОВЕРКА РЕГЛАМЕНТА И КОМПЕТЕНЦИИ IB==="
+IB_CLARIFY_PREFLIGHT_END = "===КОНЕЦ ПРОВЕРКИ IB==="
+
+
+def parse_ib_clarify_preflight(text: str, phase: str = "") -> dict:
+    """Parse one explicit IB preflight stage; absent evidence is never approval."""
+    phase = str(phase or "").strip().lower()
+    value = str(text or "").replace("\r\n", "\n")
+    start = value.find(IB_CLARIFY_PREFLIGHT_START)
+    end = value.find(IB_CLARIFY_PREFLIGHT_END, start + 1) if start >= 0 else -1
+    if start < 0 or end < 0:
+        return {}
+    block = value[start:end + len(IB_CLARIFY_PREFLIGHT_END)]
+
+    def field(label: str) -> str:
+        match = re.search(r"^\s*" + re.escape(label) + r"\s*:\s*(.+?)\s*$",
+                          block, re.IGNORECASE | re.MULTILINE)
+        return re.sub(r"\s+", " ", match.group(1).strip().casefold()) if match else ""
+
+    def has_citation(evidence: str) -> bool:
+        return bool(re.search(
+            r"\b(?:стать[яи]|ст\.?|пункт|п\.|глава|стр\.?|страниц[а-я]*)(?=\s|$|№)",
+            evidence))
+
+    if phase == "regulation":
+        key, label = "regulation", "Статус регламента"
+        allowed = {"подтверждён": "confirmed", "подтвержден": "confirmed",
+                   "не подтверждён": "not_confirmed",
+                   "не подтвержден": "not_confirmed",
+                   "не установлен": "unknown", "не установлено": "unknown"}
+        evidence = field("Источник и требование процедуры")
+        status = allowed.get(field(label), "")
+        if not status or not evidence or evidence.startswith("<"):
+            return {}
+        if status == "confirmed" and (
+                any(marker in evidence for marker in
+                    ("не найден", "не установлено", "не указано"))
+                or not has_citation(evidence)):
+            return {}
+        return {"phase": phase, key: status, "report": block}
+    if phase == "competence":
+        key, label = "competence", "Статус компетенции IB"
+        allowed = {"подтверждена": "confirmed",
+                   "не подтверждена": "not_confirmed",
+                   "не установлена": "unknown", "не установлено": "unknown"}
+        approval_values = {
+            "не требуется": "not_required",
+            "не требуются": "not_required",
+            "подтверждено": "approved",
+            "подтверждены": "approved",
+            "не подтверждено": "not_confirmed",
+            "не подтверждены": "not_confirmed",
+            "не установлено": "unknown",
+            "не установлены": "unknown",
+        }
+        status = allowed.get(field(label), "")
+        approval = approval_values.get(field("Статус обязательных согласований"), "")
+        evidence = field("Основание, обязательные согласования и прямо разрешённые варианты")
+        if not status or not approval or not evidence or evidence.startswith("<"):
+            return {}
+        if status == "confirmed" and (
+                any(marker in evidence for marker in
+                    ("не установлено", "не указано", "не найдено"))
+                or not has_citation(evidence)):
+            return {}
+        if approval in ("approved", "not_required") and not has_citation(evidence):
+            return {}
+        if approval == "approved" and any(
+                marker in evidence for marker in
+                ("не подтверждены", "не подтверждено", "не установлены")):
+            return {}
+        return {"phase": phase, key: status, "approval": approval,
+                "report": block}
+    return {}
+
+
+def ib_clarify_preflight_complete(case, kind: str) -> bool:
+    """Has this IB node received both ordered legal/competence assessments?"""
+    return bool(
+        modes.normalize(getattr(case, "mode", "")) == modes.MODE_IB_SITUATION
+        and str(getattr(case, "ib_preflight_node", "") or "").strip()
+        == str(kind or "").strip()
+        and str(getattr(case, "ib_preflight_report", "") or "").strip()
+        and str(getattr(case, "ib_preflight_regulation", "") or "").strip()
+        and str(getattr(case, "ib_preflight_competence", "") or "").strip()
+        and str(getattr(case, "ib_preflight_approval", "") or "").strip())
+
+
+def ib_clarify_preflight_authorized(case, kind: str) -> bool:
+    """Only explicit positive results from both stages permit an IB action."""
+    return bool(
+        ib_clarify_preflight_complete(case, kind)
+        and str(getattr(case, "ib_preflight_regulation", "") or "") == "confirmed"
+        and str(getattr(case, "ib_preflight_competence", "") or "") == "confirmed"
+        and str(getattr(case, "ib_preflight_approval", "") or "")
+            in ("approved", "not_required"))
+
+
+def ib_clarify_preflight_request(case: GovCase, kind: str, phase: str,
+                                employee: str = "") -> str:
+    """Build one ordered, read-only IB assessment request for a single phase."""
+    if (modes.normalize(case.case_mode()) != modes.MODE_IB_SITUATION
+            or phase not in ("regulation", "competence")):
+        return ""
+    actor_label = modes.operator_role(case.case_mode(), "label")
+    step_number = steps.number_by_case(case, kind)
+    step_title = steps.step_title(case, kind) or _shown(case, kind)
+    activity = steps.step_activity(case, kind)
+    plan_row = next((row for row in case.current_plan() or []
+                     if str(row.get("n") or "") == str(step_number)), {})
+    if phase == "regulation":
+        stage_title = "ЭТАП 1 — ТОЛЬКО ПРОВЕРКА РЕГЛАМЕНТА"
+        instructions_text = (
+            "Найди в актуальной приложенной законодательной базе конкретную "
+            "норму/регламент и процедуру, применимые к следующему действию. "
+            "Укажи точные реквизиты и страницу, обязательные предварительные "
+            "условия и наличие обязательных согласований. Не используй память, "
+            "старые примеры или инструкции как источник права. Не делай вывод "
+            "о компетенции IB: это отдельный следующий этап. Если источник не "
+            "найден или вывода нет, отметь «НЕ УСТАНОВЛЕН».")
+        status_line = "Статус регламента: ПОДТВЕРЖДЁН | НЕ ПОДТВЕРЖДЁН | НЕ УСТАНОВЛЕН"
+        evidence_line = "Источник и требование процедуры: <точные реквизиты/страница; что обязательно/запрещено или почему не установлено>"
+        competence_line = "На этом этапе компетенцию IB НЕ оценивать."
+        approval_line = "Установленное регламентом обязательное согласование: <требуется / не требуется / не установлено>"
+    else:
+        stage_title = "ЭТАП 2 — ТОЛЬКО ПРОВЕРКА КОМПЕТЕНЦИИ И СОГЛАСОВАНИЙ"
+        instructions_text = (
+            "Только после завершённой проверки регламента ниже сопоставь "
+            "установленное правило с фактами дела и конкретным действием: "
+            "входит ли действие в компетенцию/подследственность IB, требуется "
+            "ли согласование или участие другого органа и какие дальнейшие "
+            "варианты прямо разрешены. Не выдумывай полномочия. Неизвестный "
+            "или неподтверждённый маршрут означает паузу, а не разрешение "
+            "продолжать.")
+        status_line = "Статус компетенции IB: ПОДТВЕРЖДЕНА | НЕ ПОДТВЕРЖДЕНА | НЕ УСТАНОВЛЕНА"
+        evidence_line = "Основание, обязательные согласования и прямо разрешённые варианты: <точные реквизиты/страница; либо «не установлено»>"
+        approval_line = "Статус обязательных согласований: НЕ ТРЕБУЮТСЯ | ПОДТВЕРЖДЕНЫ | НЕ ПОДТВЕРЖДЕНЫ | НЕ УСТАНОВЛЕНЫ"
+        competence_line = (
+            "РЕЗУЛЬТАТ ПРЕДЫДУЩЕГО ЭТАПА (не меняй и не повышай его статус):\n"
+            + str(getattr(case, "ib_preflight_report", "") or "")
+            + "\nНеподтверждённый регламент или обязательное согласование — "
+              "самостоятельное основание приостановить шаг.")
+    lines = [
+        f"ЗАЯВКА IB — ПРЕДВАРИТЕЛЬНЫЙ ФИЛЬТР ПЕРЕД УТОЧНЕНИЕМ — {steps.caption_by_case(case, kind)}",
+        f"{actor_label}: {employee}" if employee else "",
+        "",
+        stage_title,
+        instructions_text,
+        "",
+        "Никаких следственных действий, возбуждения/принятия дела, запросов "
+        "доказательств, допросов, ордеров или ходатайств не оформляй. Не "
+        "задавай вопросы сотруднику и не печатай план цепочки. Ходатайство, "
+        "передачу или иной вариант нельзя предлагать, если прямая правовая "
+        "опора и компетенция не подтверждены приложенной базой.",
+        competence_line,
+        "",
+        "ФОРМАТ — один блок, строго с этими строками:",
+        IB_CLARIFY_PREFLIGHT_START,
+        status_line,
+        evidence_line,
+        approval_line,
+        IB_CLARIFY_PREFLIGHT_END,
+        "",
+        "Факты ниже — только факты дела, не источник права. Источник права — "
+        "исключительно приложенная актуальная PDF-база.",
+        str(case.appeal_raw or "").strip(),
+        "",
+        f"ТЕКУЩИЙ ШАГ: {step_number}. {step_title}",
+        f"ДЕЙСТВИЕ ИЗ ПЛАНА: {activity or plan_row.get('activity', '') or step_title}",
+        f"ОБОСНОВАНИЕ ИЗ ПЛАНА: {plan_row.get('why', '')}",
+        ogp_stages.context_block(case, kind),
+    ]
+    if modes.is_ib_appeal(case.case_mode()):
+        lines.extend(["", "МАРШРУТ IB ИЗ ДЕЛА:",
+                      f"Статус: {getattr(case, 'ib_route_status', IB_ROUTE_UNKNOWN)}",
+                      f"Ответ сотрудника: {getattr(case, 'ib_route_answer', '')}"])
+    return "\n".join(line for line in lines if line is not None).rstrip() + "\n"
+
+
 def intake_request(case: GovCase, prosecutor: str = "",
                    mode: str = "", round2: bool = False,
                    redirect_check: bool = False) -> str:
@@ -5934,6 +6121,36 @@ def clarify_request(case: GovCase, kind, prosecutor: str = "") -> str:
         lines.append("Документ в этом ответе НЕ нужен: постановление этого шага "
                      "ещё не вынесено — раунд идёт ПЕРЕД ним (решение "
                      "`clarify_on_step_press`). Нужны только вопросы.")
+    if (modes.normalize(case.case_mode()) == modes.MODE_IB_SITUATION
+            and ib_clarify_preflight_complete(case, kind)):
+        regulation = str(case.ib_preflight_regulation or "")
+        competence = str(case.ib_preflight_competence or "")
+        approval = str(case.ib_preflight_approval or "")
+        lines.extend([
+            "",
+            "ПРЕДВАРИТЕЛЬНЫЙ ФИЛЬТР IB УЖЕ ВЫПОЛНЕН ПЕРЕД ЭТИМ ОКНОМ:",
+            f"Регламент: {regulation}.",
+            f"Компетенция IB: {competence}.",
+            f"Обязательные согласования: {approval}.",
+            "Полные отчёты двух заявок приложены ниже как данные дела. Не "
+            "повторяй проверку и не повышай статус «не подтверждён/не установлен» "
+            "до подтверждённого. Актуальный приложенный PDF остаётся единственным "
+            "источником права.",
+            "Если оба условия подтверждены — задай только недостающие фактические "
+            "вопросы для этого шага.",
+            "Если компетенция, регламент или обязательное согласование не "
+            "подтверждены — не предлагай продолжать расследование. Попроси "
+            "недостающий акт/пункт/страницу либо документ о согласовании и "
+            "предложи только подтверждённые базой законные варианты или паузу. "
+            "Ходатайство/передачу включай "
+            "среди вариантов только если приложенная база прямо разрешает такой "
+            "маршрут; если нет — не предлагай его и не имитируй полномочие.",
+            "Учитывай прямые ответы сотрудника IB и запреты текущей заявки: "
+            "известный факт не спрашивай повторно, а запрещённое действие не "
+            "превращай в вариант ответа.",
+            "ОТЧЁТ ПРЕДВАРИТЕЛЬНОЙ ПРОВЕРКИ:",
+            str(case.ib_preflight_report or ""),
+        ])
     # v88 (решение `in_next_step_round`, пункт 4 блока промта): раунд содержит
     # обе части — «после шага N-1» и «до шага N» — одним окном и одним блоком
     # вопросов со сквозной нумерацией.

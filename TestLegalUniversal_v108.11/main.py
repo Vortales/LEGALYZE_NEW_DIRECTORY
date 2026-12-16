@@ -7271,6 +7271,8 @@ class MainWindow(QMainWindow):
         # разбор нового ответа пропускается.
         self._doc_handled_text = None
         self._doc_last_text = None
+        self._service_handled_text = None
+        self._service_handled_node = ""
         self._doc_settle_text = None
         self._doc_settle_count = 0
         self._doc_warned_text = None
@@ -7934,7 +7936,9 @@ class MainWindow(QMainWindow):
         self._doc_request_mode = ("intake" if record_kind == "intake"
                                   else record_kind
                                   if record_kind in ("clarify", "adaptive",
-                                                     "dossier")
+                                                     "dossier",
+                                                     "ib_preflight_regulation",
+                                                     "ib_preflight_competence")
                                   else "document")
         # v45: после перезапуска браузера окно формы уже закрыто, и режим
         # ожидания знает только запись. Пишем его в журнал: по нему видно,
@@ -9005,6 +9009,13 @@ class MainWindow(QMainWindow):
                                  "Заявка сохранена — нажмите «Повторить "
                                  "отправку»; порядок этапа 2 не изменился.",
                                  "#f59e0b")
+            elif mode in ("ib_preflight_regulation", "ib_preflight_competence"):
+                label = ("регламента" if mode == "ib_preflight_regulation"
+                         else "компетенции IB и согласований")
+                self._set_status(
+                    f"Ответ ИИ на отдельную проверку {label} не пришёл. "
+                    "Расследование приостановлено; заявка сохранена — "
+                    "нажмите «Повторить отправку».", "#f59e0b")
             else:
                 self._set_status("Ответ с постановлением не пришёл. Заявка "
                                  "сохранена — нажмите «Повторить отправку» в "
@@ -9163,6 +9174,9 @@ class MainWindow(QMainWindow):
         # проверки обращения и документа (иначе опрос ждал бы полей документа).
         if mode == "clarify":
             self._apply_gov_clarify(text)
+            return
+        if mode in ("ib_preflight_regulation", "ib_preflight_competence"):
+            self._apply_gov_ib_clarify_preflight(text, mode)
             return
         if mode == "adaptive":
             self._apply_gov_adaptive(text)
@@ -10646,6 +10660,66 @@ class MainWindow(QMainWindow):
             except Exception:
                 diag.exception("gov.step_folder.status")
         return [str(item) for item in dropped]
+
+    def _apply_gov_ib_clarify_preflight(self, text, mode: str) -> bool:
+        """Apply one distinct IB preflight result; never infer missing approval."""
+        phase = ("regulation" if mode == "ib_preflight_regulation"
+                 else "competence")
+        node_kind = str(getattr(self, "_doc_node_kind", "") or "1").strip()
+        # Both ordered requests concern the same workflow node, but a phase-1
+        # reply must not suppress an identical phase-2 reply as a duplicate.
+        ready, answer_text, saved_text = self._gov_service_answer(
+            text, f"{node_kind}:{mode}")
+        if not ready:
+            return False
+        store, case = self._gov_service_case()
+        result = pcases.parse_ib_clarify_preflight(
+            answer_text or saved_text, phase)
+        if case is None:
+            self._pending_answer_received(node_kind)
+            self._set_status("Предварительная проверка IB не привязана к делу; "
+                             "расследование не продолжается.", "#f59e0b")
+            return True
+        folder = store.folder(case.number)
+        label = ("Проверка регламента IB" if phase == "regulation"
+                 else "Проверка компетенции IB")
+        try:
+            (folder / f"{label} (ответ).txt").write_text(
+                saved_text.replace("\r\n", "\n"), encoding="utf-8")
+        except Exception:
+            diag.exception("gov.ib_preflight.save_answer")
+        if not result:
+            reason = ("статус проверки не распознан; он не считается "
+                      "подтверждённым")
+            case.updated_at = time.time()
+            store.save(case)
+            self._gov_answer_reason = reason
+            self._set_status(
+                f"{label}: ответ получен, но результат не подтверждён. "
+                "Расследование приостановлено; проверьте приложенную правовую "
+                "основу и повторите только эту проверку.", "#f59e0b")
+            self._refresh_gov_resend_button()
+            return True
+        self._pending_answer_received(node_kind)
+        dialog = getattr(self, "_gov_dialog", None)
+        callback = getattr(dialog, "_on_ib_clarify_preflight_answer", None)
+        if not callable(callback):
+            self._set_status(
+                f"{label} сохранена, но окно уточнения закрыто. "
+                "Дальнейшее действие приостановлено до повторного открытия.",
+                "#f59e0b")
+            return True
+        try:
+            callback(phase, result)
+        except Exception:
+            diag.exception("gov.ib_preflight.advance")
+            self._set_status(
+                f"{label} сохранена; следующий этап не отправлен. "
+                "Расследование приостановлено.", "#f59e0b")
+        diag.event("gov.ib_preflight.applied", phase=phase,
+                   status=result.get(phase), case=str(case.number))
+        self._fresh_chat_after_processed_answer("gov.ib_preflight")
+        return True
 
     def _apply_gov_clarify(self, text) -> bool:
         """Ответ ИИ на заявку уточнения: вопросы раунда (+ возможно новый план).

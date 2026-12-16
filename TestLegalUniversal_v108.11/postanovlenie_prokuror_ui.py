@@ -1105,6 +1105,27 @@ class PostanovlenieProkuroraDialog(QDialog):
                 and ogp_stages.dossier_step(self.case)):
             self._dossier_build_requested()
             return
+        # Hard gate for every IB investigative/document step: two explicit
+        # positive preflight results for this exact node are required. A
+        # negative/unknown result may only lead to the constrained clarification
+        # request; it cannot fall through to intake, chain generation, or a
+        # document request.
+        if modes.normalize(self.mode) == modes.MODE_IB_SITUATION:
+            ib_kind = str(self._active_node_kind() or "1")
+            if not cases.ib_clarify_preflight_complete(self.case, ib_kind):
+                same_node = (str(self.case.ib_preflight_node or "").strip()
+                             == ib_kind)
+                phase = ("competence" if same_node
+                         and self.case.ib_preflight_regulation else "regulation")
+                self._send_ib_clarify_preflight(ib_kind, phase)
+                return
+            if not cases.ib_clarify_preflight_authorized(self.case, ib_kind):
+                self._send_clarify_request(ib_kind)
+                self.status.setText(
+                    "Расследование приостановлено: регламент и/или компетенция "
+                    "не подтверждены. Запрашиваются только недостающая правовая "
+                    "основа и подтверждённые законные варианты.")
+                return
         # v68: слой уточнения — главный шаг адаптивного дела после документа
         # подэтапа (решение пользователя `optional`: слой не обязателен,
         # «Пропустить уточнение» возвращает прежний ход цепочки).
@@ -2522,13 +2543,24 @@ class PostanovlenieProkuroraDialog(QDialog):
         # `clarify_on_step_press`) — меняется только заявка, которая уходит.
         # Так же поступают «Отправить ответы», «Достаточно» и «Повторить
         # уточнение» этого узла (v81, `one_round_before_chain`).
-        if modes.is_decree(self.mode) and kind == "1":
+        if modes.normalize(self.mode) == modes.MODE_IB_SITUATION:
+            if not cases.ib_clarify_preflight_complete(self.case, kind):
+                same_node = (str(self.case.ib_preflight_node or "").strip()
+                             == str(kind or "").strip())
+                phase = ("competence" if same_node
+                         and self.case.ib_preflight_regulation else "regulation")
+                self._send_ib_clarify_preflight(kind, phase)
+                return
+        elif modes.is_decree(self.mode) and kind == "1":
             if self._decree_situation_answered():
                 self._send_gap_chains_request()
             else:
                 self._intake_check()
             return
-        if not ogp_stages.clarify_ready(self.case, kind):
+        ib_preflight_clarify = (modes.is_ib(self.mode) and kind == "1"
+                                and cases.ib_clarify_preflight_complete(
+                                    self.case, kind))
+        if not ogp_stages.clarify_ready(self.case, kind) and not ib_preflight_clarify:
             QMessageBox.information(
                 self, "Уточнение",
                 ogp_stages.clarify_hint(self.case) or
@@ -2561,6 +2593,8 @@ class PostanovlenieProkuroraDialog(QDialog):
             # постановлением — «Этап 1-Уточнение»: своя заявка (ИИ спрашивает
             # только недостающие сведения) и своё имя файла.
             intake_round = (str(kind) == "1"
+                            and modes.normalize(self.mode)
+                                != modes.MODE_IB_SITUATION
                             and cases.intake_clarify_due(self.case, self.mode))
             if intake_round:
                 request_text = cases.intake_clarify_request(
@@ -2651,6 +2685,115 @@ class PostanovlenieProkuroraDialog(QDialog):
             "when": datetime.now().strftime("%H:%M:%S"),
         }
         self.show_clarify(kind)
+
+    def _send_ib_clarify_preflight(self, kind: str, phase: str) -> None:
+        """Send one visible IB regulation/competence gate before clarification."""
+        phase = str(phase or "").strip().lower()
+        if phase not in ("regulation", "competence"):
+            return
+        if phase == "regulation" and str(self.case.ib_preflight_node or "") != str(kind):
+            self.case.ib_preflight_node = str(kind)
+            self.case.ib_preflight_report = ""
+            self.case.ib_preflight_regulation = ""
+            self.case.ib_preflight_competence = ""
+            self.case.ib_preflight_approval = ""
+        if phase == "competence" and (
+                str(self.case.ib_preflight_node or "") != str(kind)
+                or not str(self.case.ib_preflight_regulation or "")):
+            self.status.setText("Проверка компетенции остановлена: сначала нужна "
+                                "проверка регламента этого же шага.")
+            return
+        request_text = cases.ib_clarify_preflight_request(
+            self.case, kind, phase, self._prosecutor_name())
+        if not request_text:
+            self.status.setText("Не удалось подготовить предварительную проверку IB.")
+            return
+        folder = self.cases.folder(self.case.number)
+        try:
+            label = "Проверка регламента IB" if phase == "regulation" else \
+                    "Проверка компетенции IB"
+            request_path = folder / f"{label} (уточнение {kind}).txt"
+            request_path.write_text(request_text, encoding="utf-8")
+            appeal_path = ai_request.write_appeal_file(
+                folder, str(self.case.appeal_raw or ""), mode=self.mode)
+            record = pending_send.build_record(
+                kind=f"ib_preflight_{phase}",
+                request_text=request_text,
+                message_text=(
+                    f"Выполни только заявку «{request_path.name}» и приложенную "
+                    f"правовую базу по ситуации «{appeal_path.name}». Не задавай "
+                    "вопросы и не начинай расследование."),
+                appeal_path=str(appeal_path),
+                appeal_text=str(self.case.appeal_raw or ""),
+                source_path=str(request_path),
+                case_number=str(self.case.number),
+                stage_kind=cases.stage_kind_for_node(kind),
+                stage_index=self.case.stage_number(
+                    cases.stage_kind_for_node(kind)),
+                document_kind="gov", mode=self.mode,
+                section=instructions.SECTION_IB, node_kind=kind,
+                title=f"{label} · {self._case_ref()}")
+            send_mode, record = pending_send.enqueue(
+                self._documents_root(), record)
+        except Exception as exc:
+            diag.exception("ui.gov.ib_preflight.pending")
+            QMessageBox.warning(self, "Ошибка",
+                                f"Не удалось отправить предварительную проверку: {exc}")
+            return
+        if send_mode != "saved":
+            self._note_deferred(record, send_mode,
+                                "ui.gov.ib_preflight.deferred")
+            return
+        self.case.ib_preflight_node = str(kind)
+        self.cases.save(self.case)
+        visible = ("Проверка регламента по приложенной базе" if phase == "regulation"
+                   else "Проверка компетенции IB и обязательных согласований")
+        visible_status = visible + ": заявка отправлена; уточнение пока закрыто."
+        self.status.setText(visible_status)
+        if hasattr(self, "intake_hint"):
+            self.intake_hint.setText(visible_status)
+            self.intake_hint.setStyleSheet("color: #7c83ff; font-size: 11px;")
+        self.restart_requested.emit(record, str(request_path))
+        self._mark_request_sent(visible)
+
+    def _on_ib_clarify_preflight_answer(self, phase: str, result: dict) -> None:
+        """Persist a preflight report and advance only to the next lawful gate."""
+        phase = str(phase or "").strip().lower()
+        if not result or phase not in ("regulation", "competence"):
+            return
+        report = str(result.get("report") or "").strip()
+        if phase == "regulation":
+            self.case.ib_preflight_regulation = str(result.get("regulation") or "")
+            self.case.ib_preflight_report = report
+            self.cases.save(self.case)
+            summary = ("Предварительная проверка IB — этап 1/2: регламент "
+                       f"{self.case.ib_preflight_regulation}. Полный ответ "
+                       "сохранён в папке дела. Сейчас отдельно выполняется "
+                       "этап 2/2: компетенция и согласования; уточнение закрыто.")
+            self.status.setText(summary)
+            if hasattr(self, "intake_hint"):
+                self.intake_hint.setText(summary)
+                self.intake_hint.setStyleSheet("color: #7c83ff; font-size: 11px;")
+            self._send_ib_clarify_preflight(
+                str(self.case.ib_preflight_node or "1"), "competence")
+            return
+        self.case.ib_preflight_competence = str(result.get("competence") or "")
+        self.case.ib_preflight_approval = str(result.get("approval") or "")
+        self.case.ib_preflight_report = (
+            str(self.case.ib_preflight_report or "").rstrip() + "\n\n" + report)
+        self.cases.save(self.case)
+        summary = ("Проверки IB завершены: регламент "
+                   f"{self.case.ib_preflight_regulation}; компетенция "
+                   f"{self.case.ib_preflight_competence}; согласования "
+                   f"{self.case.ib_preflight_approval}. Оба ответа сохранены "
+                   "в папке дела. Теперь открывается отдельное окно уточнения.")
+        self.status.setText(summary)
+        if hasattr(self, "intake_hint"):
+            self.intake_hint.setText(summary)
+            self.intake_hint.setStyleSheet("color: #7c83ff; font-size: 11px;")
+        if cases.ib_clarify_preflight_complete(
+                self.case, str(self.case.ib_preflight_node or "1")):
+            self._send_clarify_request(str(self.case.ib_preflight_node or "1"))
 
     def _send_adaptive_request(self) -> None:
         """«Адаптировать цепочку»: явная пересборка остатка этапа 2 (v68).
@@ -4070,7 +4213,8 @@ class PostanovlenieProkuroraDialog(QDialog):
         # v81 (`one_round_before_chain`): ответы прокурора на вопросы
         # полноты описания закрывают раунд 1 надзорного режима; следующим
         # запросом идёт заявка цепочки постановлений, а не новое уточнение.
-        if modes.is_decree(self.mode) and str(kind) == "1":
+        if modes.is_decree(self.mode) and not modes.is_ib(self.mode) \
+                and str(kind) == "1":
             self._send_gap_chains_request()
             return
         self._send_clarify_request(kind)
@@ -4118,7 +4262,8 @@ class PostanovlenieProkuroraDialog(QDialog):
                                           self._clarify_waiting_for(kind))
         # v81: повтор раунда полноты надзорного режима — та же заявка
         # проверки полноты (раунд 1), её отправляет `_intake_check`.
-        if modes.is_decree(self.mode) and str(kind) == "1":
+        if modes.is_decree(self.mode) and not modes.is_ib(self.mode) \
+                and str(kind) == "1":
             self._intake_check()
             return
         self._send_clarify_request(kind)
@@ -4133,7 +4278,8 @@ class PostanovlenieProkuroraDialog(QDialog):
         # v81 (`one_round_before_chain`): стоп-кран раунда полноты в
         # надзорном режиме — прокурор сказал «достаточно»: уходит заявка
         # цепочки, окно закрывается, новый раунд не поднимается.
-        if modes.is_decree(self.mode) and str(self._clarify_kind()) == "1":
+        if (modes.is_decree(self.mode) and not modes.is_ib(self.mode)
+                and str(self._clarify_kind()) == "1"):
             self._send_gap_chains_request()
             window = getattr(self, "clarify_window", None)
             if window is not None:
