@@ -16,7 +16,7 @@
 - `gov_case.py`, `ogp_stages.py`, `postanovlenie_prokuror_ui.py`: первичная проверка, ходатайство, кнопка одобрения, собственное производство, Government-цепочки, уточнения и адаптация.
 - `main.py`: ответы узлов, отказ без акта, FIB transfer registration после успешного Government документа.
 - `instructions.py`, `data/instructions/ib.txt`: раздельная рабочая IB инструкция; `id_fib.txt` остаётся инструкцией защищённого «Постановление ID».
-- `postanovlenie_prokuror_data.py`, `doc_render.py`, `dossier.py`, `ib_render.py`: IB-документы и HTML-досье используют отдельные `data/gerb_ib.png` / `data/stamp_ib.png`; активы ID остаются в `data/gerb_id.png` / `data/stamp_id.png`. Вся пара IB находится внутри версии, а не в корневой папке `IB/`.
+- `postanovlenie_prokuror_data.py`, `doc_render.py`, `dossier.py`, `ib_render.py`: оба режима постановлений IB и их HTML-досье используют `data/gerb_ib.png` / `data/stamp_ib.png`; Government сохраняет `data/gerb_gov.png` / `data/stamp_gov.png`, ID — `data/gerb_id.png` / `data/stamp_id.png`. Эти активы раздельны и находятся внутри версии.
 
 РЕГРЕССИИ
 - `tests/test_ib_workflow.py`: старые входящие IB проверки адаптированы к новой передаче.

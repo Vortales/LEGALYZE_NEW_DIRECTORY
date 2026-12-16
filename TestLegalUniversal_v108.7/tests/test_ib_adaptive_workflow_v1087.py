@@ -125,14 +125,28 @@ def test_ib_uses_version_data_artwork_and_keeps_id_artwork_separate():
     assert Path(ib_assets.coat) != Path(id_assets.coat)
     assert Path(ib_assets.stamp) != Path(id_assets.stamp)
 
-    # The finished dossier embeds bytes from this version's data/ assets.
+    # Both IB modes embed bytes from this version's IB assets.
     import base64
-    coat_uri = dossier.coat_data_uri(gov_modes.MODE_IB_REVIEW)
-    stamp_uri = dossier.stamp_data_uri(gov_modes.MODE_IB_REVIEW)
-    assert base64.b64decode(coat_uri.split(",", 1)[1]) == dossier._shrink_png(
-        ib_coat, dossier.IMAGE_MAX_PX)
-    assert base64.b64decode(stamp_uri.split(",", 1)[1]) == dossier._shrink_png(
-        ib_stamp, dossier.IMAGE_MAX_PX)
+    for mode in (gov_modes.MODE_IB_REVIEW, gov_modes.MODE_IB_SITUATION):
+        coat_uri = dossier.coat_data_uri(mode)
+        stamp_uri = dossier.stamp_data_uri(mode)
+        assert base64.b64decode(coat_uri.split(",", 1)[1]) == dossier._shrink_png(
+            ib_coat, dossier.IMAGE_MAX_PX)
+        assert base64.b64decode(stamp_uri.split(",", 1)[1]) == dossier._shrink_png(
+            ib_stamp, dossier.IMAGE_MAX_PX)
+
+    # Government keeps its own artwork and is unaffected by IB selection.
+    gov_assets = doc_render.DocAssets(ROOT).for_gov()
+    gov_coat = ROOT / "data" / "gerb_gov.png"
+    gov_stamp = ROOT / "data" / "stamp_gov.png"
+    assert Path(gov_assets.coat).resolve() == gov_coat.resolve()
+    assert Path(gov_assets.stamp).resolve() == gov_stamp.resolve()
+    gov_coat_uri = dossier.coat_data_uri("")
+    gov_stamp_uri = dossier.stamp_data_uri("")
+    assert base64.b64decode(gov_coat_uri.split(",", 1)[1]) == dossier._shrink_png(
+        gov_coat, dossier.IMAGE_MAX_PX)
+    assert base64.b64decode(gov_stamp_uri.split(",", 1)[1]) == dossier._shrink_png(
+        gov_stamp, dossier.IMAGE_MAX_PX)
 
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     dossier_source = (ROOT / "dossier.py").read_text(encoding="utf-8")
