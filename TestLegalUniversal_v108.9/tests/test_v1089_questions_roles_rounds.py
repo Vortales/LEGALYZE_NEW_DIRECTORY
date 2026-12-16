@@ -87,6 +87,37 @@ class UnnumberedSituationChainParsingV1089Tests(unittest.TestCase):
         self.assertEqual([len(chain["steps"]) for chain in chains], [2, 2])
         self.assertIn("возбуждении дела", chains[0]["steps"][0]["title"])
 
+    def test_ib_situation_nominal_actions_survive_full_answer_route(self):
+        page = """Чат в режиме ИИ
+Вы отправили 5 файлов
+===ЦЕПОЧКИ ЭТАПА 2===
+===ЦЕПОЧКА A: Возбуждение дела и расследование===
+ЗАЧЕМ: Собрать доказательную базу и передать материалы в ОГП.
+Вынесение постановления о возбуждении уголовного дела и принятии его к производству.
+Вынесение постановления об истребовании полной видеофиксации с боди-камеры.
+Вынесение постановления о вызове сотрудника на допрос.
+Вынесение постановления о признании заявителя потерпевшим и вызове на допрос.
+Составление обвинительного заключения, утверждение и направление материалов в ОГП.
+===ЦЕПОЧКА B: Ускоренное производство===
+ЗАЧЕМ: Использовать непосредственную видеофиксацию.
+Вынесение постановления о возбуждении уголовного дела и принятии его к производству.
+Вынесение постановления о вызове сотрудника на допрос с истребованием видеофиксации.
+Составление обвинительного заключения и направление дела в ОГП.
+===КОНЕЦ ЦЕПОЧЕК===
+===КОНЕЦ ОТВЕТА===
+Перейти к предыдущему запросу"""
+        cleaned = pgov.extract_ai_answer(page, want="intake")
+        chains = ogp_stages.split_chains(cleaned)
+        self.assertEqual([chain["letter"] for chain in chains], ["A", "B"])
+        self.assertEqual([len(chain["steps"]) for chain in chains], [5, 3])
+
+        case = gov_case.GovCase(number="1", mode=gov_modes.MODE_IB_SITUATION,
+                                adaptive=True)
+        self.assertEqual(case.apply_chains(chains), 3)  # A, B + adaptive chain
+        self.assertTrue({"A", "B"}.issubset(
+            {chain["letter"] for chain in case.work_chains}))
+        self.assertEqual(len(case.work_plan), 5)
+
     def test_error_reason_uses_ib_role_but_keeps_government_role(self):
         ib_reason = gov_modes.gap_unparsed_reason(gov_modes.MODE_IB_SITUATION)
         gov_reason = gov_modes.gap_unparsed_reason(gov_modes.MODE_DECREE)
