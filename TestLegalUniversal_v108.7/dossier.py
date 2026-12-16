@@ -1661,14 +1661,14 @@ def _shrink_png(path: Path, max_px: int) -> bytes:
 
 def coat_data_uri(mode: str = "") -> str:
     """Heraldic asset for the selected Government/IB dossier mode."""
-    names = (("gerb_ib.png", "IB/gerb_ib.png") if modes.is_ib(mode)
+    names = (("gerb_ib.png", "postanovleniya/gerb_ib.png") if modes.is_ib(mode)
              else ("gerb_gov.png", "postanovleniya/gerb_gov.png"))
     return _image_data_uri(names, attribute="coat", mode=mode)
 
 
 def stamp_data_uri(mode: str = "") -> str:
     """Seal asset for the selected Government/IB dossier mode."""
-    names = (("stamp_ib.png", "IB/stamp_ib.png") if modes.is_ib(mode)
+    names = (("stamp_ib.png", "postanovleniya/stamp_ib.png") if modes.is_ib(mode)
              else ("stamp_gov.png", "postanovleniya/stamp_gov.png"))
     return _image_data_uri(names, attribute="stamp", mode=mode)
 

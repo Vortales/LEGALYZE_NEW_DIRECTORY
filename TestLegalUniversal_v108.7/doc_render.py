@@ -1014,40 +1014,15 @@ class DocAssets:
         self.coat_fib = self.coat_id
         self.stamp_fib = self.stamp_id
 
-        module_dir = Path(__file__).resolve().parent
-        ib_dirs = [base / "IB", base.parent / "IB",
-                   module_dir / "IB", module_dir.parent / "IB"]
-        try:
-            import config as _cfg
-            resource_dir = Path(getattr(_cfg, "RESOURCE_DIR", module_dir))
-            bundle_data = Path(getattr(_cfg, "BUNDLE_DATA_DIR", resource_dir / "data"))
-            ib_dirs.extend([resource_dir / "IB", bundle_data / "IB",
-                            bundle_data.parent / "IB"])
-        except Exception:
-            pass
-        try:
-            ib_dirs.extend([Path(sys.executable).resolve().parent / "IB",
-                            Path.cwd() / "IB"])
-        except Exception:
-            pass
-        unique_ib_dirs = []
-        seen_ib_dirs = set()
-        for folder in ib_dirs:
-            try:
-                marker = str(folder.resolve())
-                if marker not in seen_ib_dirs and folder.is_dir():
-                    seen_ib_dirs.add(marker)
-                    unique_ib_dirs.append(folder)
-            except Exception:
-                continue
-
-        def find_ib_asset(name):
-            return _first_existing([folder / name for folder in unique_ib_dirs])
-
-        # These are intentionally sourced from the repository-root `/IB` folder
-        # (or the bundled sibling `/IB` folder); no ID asset is a fallback.
-        self.coat_ib = find_ib_asset("gerb_ib.png")
-        self.stamp_ib = find_ib_asset("stamp_ib.png")
+        # IB artwork ships inside this version's data/ directory, so a complete
+        # repository download or standalone build has no dependency on a sibling
+        # root-level `/IB` folder. No ID artwork is used as a fallback.
+        self.coat_ib = find_grouped([
+            ["gerb_ib.png", "postanovleniya/gerb_ib.png"],
+        ])
+        self.stamp_ib = find_grouped([
+            ["stamp_ib.png", "postanovleniya/stamp_ib.png"],
+        ])
         self.fonts = Fonts(base, data_dirs=data_dirs)
 
     def for_gov(self) -> "DocAssets":
@@ -1071,7 +1046,7 @@ class DocAssets:
         return clone
 
     def for_ib(self) -> "DocAssets":
-        """Intelligence Branch assets from repository/bundle `/IB` folder.
+        """Intelligence Branch assets bundled in this version's `data/` folder.
 
         Missing IB files intentionally do not fall back to FIB-ID, Government,
         LSPD or LSCSD artwork; missing assets remain visible in `describe()`.
@@ -1087,9 +1062,9 @@ class DocAssets:
     def for_department(self, key) -> "DocAssets":
         """Select department artwork; FIB here means its ID department.
 
-        Intelligence Branch must call `for_ib()` explicitly because it has
-        separate artwork under `/IB`. LSPD uses its own files; LSCSD keeps the
-        default artwork.
+        Intelligence Branch must call `for_ib()` explicitly because its
+        separate artwork lives in this version's `data/`. LSPD uses its own
+        files; LSCSD keeps the default artwork.
         """
         try:
             import postanovlenie_data as _pdata

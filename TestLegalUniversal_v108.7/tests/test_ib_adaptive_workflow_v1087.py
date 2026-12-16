@@ -109,10 +109,12 @@ def test_ib_document_and_final_dossier_use_fib_identity():
     assert "Герб FIB / Intelligence Branch" in rendered
 
 
-def test_ib_uses_root_ib_artwork_and_keeps_id_artwork_separate():
-    ib_coat = ROOT.parent / "IB" / "gerb_ib.png"
-    ib_stamp = ROOT.parent / "IB" / "stamp_ib.png"
+def test_ib_uses_version_data_artwork_and_keeps_id_artwork_separate():
+    ib_coat = ROOT / "data" / "gerb_ib.png"
+    ib_stamp = ROOT / "data" / "stamp_ib.png"
     assert ib_coat.is_file() and ib_stamp.is_file()
+    assert not (ROOT.parent / "IB" / "gerb_ib.png").exists()
+    assert not (ROOT.parent / "IB" / "stamp_ib.png").exists()
 
     ib_assets = doc_render.DocAssets(ROOT).for_ib()
     id_assets = doc_render.DocAssets(ROOT).for_department("FIB")
@@ -123,7 +125,7 @@ def test_ib_uses_root_ib_artwork_and_keeps_id_artwork_separate():
     assert Path(ib_assets.coat) != Path(id_assets.coat)
     assert Path(ib_assets.stamp) != Path(id_assets.stamp)
 
-    # The finished dossier must embed the exact resized bytes of /IB assets.
+    # The finished dossier embeds bytes from this version's data/ assets.
     import base64
     coat_uri = dossier.coat_data_uri(gov_modes.MODE_IB_REVIEW)
     stamp_uri = dossier.stamp_data_uri(gov_modes.MODE_IB_REVIEW)

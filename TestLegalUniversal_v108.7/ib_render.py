@@ -49,9 +49,9 @@ def render_ib_document(doc: IBDocument, target_dir: str | Path, stem: str,
     assets = assets or layout.DocAssets(Path(__file__).resolve().parent)
     assets = assets.for_ib()
     if not assets.coat or not Path(assets.coat).is_file():
-        raise FileNotFoundError("Не найден герб IB (корень проекта/IB/gerb_ib.png)")
+        raise FileNotFoundError("Не найден герб IB (data/gerb_ib.png)")
     if not assets.stamp or not Path(assets.stamp).is_file():
-        raise FileNotFoundError("Не найдена печать IB (корень проекта/IB/stamp_ib.png)")
+        raise FileNotFoundError("Не найдена печать IB (data/stamp_ib.png)")
 
     width, height = layout.PAGE_W, layout.PAGE_H
     margin_x = layout.MARGIN_X
