@@ -3,3 +3,8 @@
 .pytest_cache/
 __pycache__/
 *.py[cod]
+
+# Extra local snapshots and sensitive user-provided source
+Memphis.enc
+TestLegalUniversal_v92/
+TestLegalUniversal_v93/
