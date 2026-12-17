@@ -12074,9 +12074,11 @@ class MainWindow(QMainWindow):
             if getattr(self, "_doc_handled_text", None) == text:
                 return True
             answer = pgov.extract_ai_answer(text, request_text, want="document") or text
+            import ib_documents
             import ib_render
             body = ib_render.extract_petition_text(answer)
-            body_has_decree_fields = bool(body and pgov.parse_gov_answer(body))
+            body_has_decree_fields = bool(
+                body and ib_documents.contains_decree_structure(body))
             if not body or body_has_decree_fields:
                 # Fail closed: malformed petition replies and decree-shaped
                 # replies stay on the petition route, never reach the general
@@ -12125,9 +12127,18 @@ class MainWindow(QMainWindow):
                 "и не подтверждает передачу материала.",
                 THEME["accent"])
             dialog = getattr(self, "_gov_dialog", None)
-            refresh = getattr(dialog, "_refresh_case_view", None)
-            if callable(refresh):
-                refresh()
+            adopt = getattr(dialog, "adopt_case", None)
+            if callable(adopt):
+                # The manual Step 2 path owns the dialog's case instance, but
+                # this automatic answer was applied to the freshly loaded
+                # store copy. Adopt that committed copy before refreshing the
+                # case view/status summary, or the main-window IB row stays
+                # stale and a later form save can overwrite the new node state.
+                adopt(case)
+            else:
+                refresh = getattr(dialog, "_refresh_case_view", None)
+                if callable(refresh):
+                    refresh()
             diag.event("gov.ib.petition.rendered", node=node_kind,
                        case=str(case.number), pages=len(pages),
                        png_names=[path.name for path in pages],

@@ -61,6 +61,26 @@ def _marker_block(text: str, start: str, end: str) -> str:
     return text[start_at:end_at].strip()
 
 
+_DECREE_SECTION_RE = re.compile(
+    r"^\s*(?:={2,}\s*)?(?:"
+    r"ПОСТАНОВЛЕНИЕ[^\n]*"
+    r"|УСТАНОВИЛ(?:А)?|ПОСТАНОВИЛ(?:А)?"
+    r"):?[ \t]*(?:={2,})?\s*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def contains_decree_structure(text: str) -> bool:
+    """Detect decree-shaped section headings without parsing petition prose.
+
+    Generic Government parsing is intentionally not used here: ordinary
+    letters contain labels such as «Дата», «От» and «Подпись», which can
+    populate default decree fields despite the text being a standalone
+    petition. Only explicit decree sections block the IB petition renderer.
+    """
+    return bool(_DECREE_SECTION_RE.search(_clean(text)))
+
+
 def _parse_labels(block: str) -> dict[str, str]:
     rows = block.splitlines()
     values: dict[str, list[str]] = {}

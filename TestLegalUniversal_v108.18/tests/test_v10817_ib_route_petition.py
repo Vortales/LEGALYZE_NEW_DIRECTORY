@@ -78,6 +78,8 @@ def test_petition_dispatch_precedes_decree_field_parsing_and_fails_closed():
     petition = source.split("def _apply_ib_petition_answer", 1)[1].split(
         "@pyqtSlot(str)\n    @diag.trace\n    def _apply_gov_answer", 1)[0]
     assert "if not body or body_has_decree_fields" in petition
+    assert "ib_documents.contains_decree_structure(body)" in petition
+    assert "pgov.parse_gov_answer(body)" not in petition
     assert "return True" in petition
     assert "ib_petition_folder(root, case, node_kind)" in petition
     assert "doc_number=\"\"" in petition

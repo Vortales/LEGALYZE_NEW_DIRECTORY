@@ -3,7 +3,7 @@
 
 НАЗНАЧЕНИЕ И ПРОИСХОЖДЕНИЕ
 - Новая копия собрана из `TestLegalUniversal_v108.17_IB-instructions-revision_source.zip`; v108.17 и приложенный архив диагностики сохранены без изменений.
-- Source package: `TestLegalUniversal_v108.18_source.zip` (273 файла после follow-up IB PNG/status fixes; ZIP integrity OK; SHA-256: `78d62a784d5f7a56b8049cd88b21445ec0c07db264ab19ba5a886f0053d30798`). Состав ограничен файлами продукта и его тестами, без Memphis.enc, среды, кэшей и диагностического входного архива.
+- Source package: `TestLegalUniversal_v108.18_source.zip` (274 файла после follow-up обработки ответа ходатайства; ZIP integrity OK; SHA-256: `bd0978c5e0c656da3a64d6142c7c6a0c17fe91b7937c01c65c21bbbdc6aed0c7`). Состав ограничен файлами продукта и его тестами, без Memphis.enc, среды, кэшей и диагностического входного архива.
 
 ИЗМЕНЁННЫЕ УЗЛЫ
 - `TestLegalUniversal_v108.18/main.py`, метод `MainWindow._gov_service_answer`: `pgov.extract_ai_answer()` вызывается до вычисления условия `exact_enough_marker`; `ogp_chain.is_enough_line()` допускает точный маркер и его вариант с одной конечной точкой.
@@ -33,3 +33,11 @@ FOLLOW-UP — УТОЧНЕНИЕ МАРШРУТА IB, ШАГ 1
 АУДИТ И СТРУКТУРА
 - `ПАПКА ПРОЕКТА/АУДИТ_IB_v108.18.md` — доказательства traceback, точный diff, результаты проверок и непроверенные GUI-ограничения.
 - `ПАПКА ПРОЕКТА/СТРУКТУРА_v108.18.txt` — карта новой копии и границы изменений.
+
+FOLLOW-UP — ПОВТОРНЫЙ ОТКАЗ ХОДАТАЙСТВА (архив `Постановление_108.19.7z`)
+- В `postanovlenie_prokuror_data.py` complete exact IB petition markers rank as a document answer region, so current standalone petition is selected ahead of prior Government-decree regions in a captured chat page.
+- `ib_documents.py` now distinguishes explicit decree section headings from ordinary letter fields; the generic Government parser had falsely treated the archived petition as a decree because it includes normal `Дата`/`Подпись` labels.
+- In `main.py::_apply_ib_petition_answer`, after the separately loaded case copy is saved, the dialog adopts that exact case before refreshing. This aligns manual-form and automatic-answer state and prevents stale UI state overwriting saved node status.
+- Regression: `tests/test_v10819_ib_petition_answer_selection.py`; selection/petition/status suites: 18 passed (`pytest` installed only into ignored `.work/test-deps`). `compileall` and `git diff --check` passed. Windows/Chrome GUI smoke test unavailable.
+- Instructions checked: `data/instructions/ib_common.txt`, `ib_review.txt`, `ib_decree.txt` already define exact standalone petition markers. No prompt, `/data/instructions`, routing or attachment change needed.
+- Audit detail: `TestLegalUniversal_v108.18/AUDIT_IB_v108.18.md`; source archive rebuilt (274 files, ZIP integrity verified).

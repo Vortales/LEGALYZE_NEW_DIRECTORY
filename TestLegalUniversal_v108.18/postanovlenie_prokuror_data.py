@@ -4951,6 +4951,13 @@ def _answer_regions(raw: str) -> list:
 def _region_score(chunk: str, want: str) -> int:
     """Насколько участок похож на нужный ответ: 2 — он, 1 — ответ, 0 — эхо."""
     if want == "document":
+        # IB→OGP petitions are standalone documents, not Government decrees.
+        # Their exact markers must nevertheless rank as the current document
+        # answer; otherwise a preceding decree in the same captured chat page
+        # wins and the petition parser receives unrelated text.
+        if ("===IB-ЗАПРОС ОГП===" in chunk
+                and "===КОНЕЦ IB-ЗАПРОСА ОГП===" in chunk):
+            return 2
         if _DOCUMENT_ANCHOR.search(chunk) and base.has_document_trigger(chunk):
             return 2
     elif want == "intake":
