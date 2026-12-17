@@ -734,8 +734,14 @@ def _is_nonquestion_enough_text(line: str) -> bool:
 
 
 def is_enough_line(line: str) -> bool:
-    """Recognize only the exact mandatory clarification-complete marker."""
-    return str(line or "").strip() == _CLARIFY_ENOUGH_MARKER
+    """Recognize the exact mandatory marker, with an optional final period.
+
+    The chat may render the required sentence as a normal punctuated sentence.
+    Only the exact marker with no punctuation or one terminal full stop closes
+    clarification; paraphrases and extra commentary remain non-matching.
+    """
+    candidate = str(line or "").strip()
+    return candidate in (_CLARIFY_ENOUGH_MARKER, _CLARIFY_ENOUGH_MARKER + ".")
 
 
 def clarify_enough(text: str) -> bool:

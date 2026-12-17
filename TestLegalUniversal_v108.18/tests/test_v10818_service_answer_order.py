@@ -5,6 +5,8 @@ import ast
 from pathlib import Path
 from types import SimpleNamespace
 
+import ogp_chain
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -24,9 +26,9 @@ def _load_service_answer():
 
     namespace = {
         "gmodes": SimpleNamespace(is_ib=lambda mode: mode == "ib-review"),
-        "ogp_chain": SimpleNamespace(clarify_enough=lambda text: True),
+        "ogp_chain": ogp_chain,
         "pgov": SimpleNamespace(
-            extract_ai_answer=lambda saved, request: "Ответ уточнения"
+            extract_ai_answer=lambda saved, request: saved
         ),
         "SERVICE_SETTLE_POLLS": 8,
         "ANSWER_REASON_NONE": "",
@@ -63,13 +65,21 @@ class _WindowStub:
 
 def test_ib_sufficient_marker_extracts_body_before_marker_check():
     handle = _load_service_answer()
-    window = _WindowStub()
+    marker = "Сведений достаточно: уточнение не требуется"
 
-    ready, answer, raw = handle(
-        window, "Сведений достаточно: уточнение не требуется", "1"
-    )
+    for response in (marker, marker + "."):
+        window = _WindowStub()
+        ready, answer, raw = handle(window, response, "1")
 
-    assert ready is True
-    assert answer == "Ответ уточнения"
-    assert raw == "Сведений достаточно: уточнение не требуется"
-    assert window._doc_watch_timer.stopped is True
+        assert ready is True
+        assert answer == response
+        assert raw == response
+        assert window._doc_watch_timer.stopped is True
+
+
+def test_only_exact_sufficiency_marker_may_have_one_final_period():
+    marker = "Сведений достаточно: уточнение не требуется"
+    assert ogp_chain.clarify_enough(marker)
+    assert ogp_chain.clarify_enough(marker + ".")
+    assert not ogp_chain.clarify_enough(marker + ". Все вопросы закрыты.")
+    assert not ogp_chain.clarify_enough(marker + "!")

@@ -3,23 +3,23 @@
 
 НАЗНАЧЕНИЕ И ПРОИСХОЖДЕНИЕ
 - Новая копия собрана из `TestLegalUniversal_v108.17_IB-instructions-revision_source.zip`; v108.17 и приложенный архив диагностики сохранены без изменений.
-- Source package: `TestLegalUniversal_v108.18_source.zip` (270 файлов; ZIP integrity OK; SHA-256: `b171f1c3d4a6f5f3bb65011e9a086af6152e714b5cf4e0895f24e099d68f0a1a`). Состав ограничен файлами продукта и его тестами, без Memphis.enc, среды, кэшей и диагностического входного архива.
+- Source package: `TestLegalUniversal_v108.18_source.zip` (270 файлов; ZIP integrity OK; SHA-256: `62cfe9130e6501efa9256fc6641deeb21fc82d86b3c898f8cc7684c14b7a86a4`). Состав ограничен файлами продукта и его тестами, без Memphis.enc, среды, кэшей и диагностического входного архива.
 
 ИЗМЕНЁННЫЕ УЗЛЫ
-- `TestLegalUniversal_v108.18/main.py`, метод `MainWindow._gov_service_answer`: `pgov.extract_ai_answer()` вызывается до вычисления условия `exact_enough_marker`.
-- `TestLegalUniversal_v108.18/tests/test_v10818_service_answer_order.py`: исполняемая регрессия метода на IB-маркере достаточности.
+- `TestLegalUniversal_v108.18/main.py`, метод `MainWindow._gov_service_answer`: `pgov.extract_ai_answer()` вызывается до вычисления условия `exact_enough_marker`; `ogp_chain.is_enough_line()` допускает точный маркер и его вариант с одной конечной точкой.
+- `TestLegalUniversal_v108.18/tests/test_v10818_service_answer_order.py` и `tests/test_v10816_ib_task_regressions.py`: регрессии для маркера с/без точки, сохранения строгого совпадения и закрытия IB-уточнения.
 - `config.py`, `build_nuitka_standalone.ps1`, `СБОРКА_NUITKA.txt`: версия `2.51.7` / `2.51.7.0`; дата выпуска `2026-12-11`, срок — 14 дней.
 - `CHANGELOG_v108.18.md`, `AUDIT_IB_v108.18.md`, README — описание исправления, проверки и границ.
 
 НЕИЗМЕНЁННЫЕ ГРАНИЦЫ
-- `data/instructions/gov_*.txt` не изменялись. IB-инструкции также не требуют изменения для исправления порядка вычислений.
+- `data/instructions/gov_*.txt` не изменялись. IB-инструкции также не менялись: исправление касается только распознавания одной завершающей точки в обязательном маркере.
 - Не изменялись алгоритм отправки, проверки Send, вложения, IAD/ID send-путь, формат ходатайства и диагностические тестовые материалы.
 - История в v108.17 сохранена; новая запись и архив отдельные.
 
 ПРОВЕРКА
 - Целевая команда: `python -m pytest -q tests/test_v10818_service_answer_order.py` из новой копии.
 - Статический синтаксис: `python -m compileall -q .`.
-- Тест метода не требует PyQt/GUI. Windows/Chrome smoke test не входит в подтверждённые проверки. Целевые наборы: 71 + 105 passed (см. `AUDIT_IB_v108.18.md`).
+- Тест метода не требует PyQt/GUI. Windows/Chrome smoke test не входит в подтверждённые проверки. Целевой объединённый набор: 178 passed; `compileall` OK (см. `AUDIT_IB_v108.18.md`).
 
 
 АУДИТ И СТРУКТУРА

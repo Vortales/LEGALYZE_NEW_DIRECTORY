@@ -78,6 +78,19 @@ def test_non_exact_sufficiency_response_does_not_close_clarification():
     assert not ogp_chain.clarify_enough(response)
 
 
+def test_ib_clarification_accepts_exact_marker_with_terminal_period():
+    case = _ib_case()
+    response = """===УТОЧНЕНИЕ ЭТАПА===
+Сведений достаточно: уточнение не требуется.
+===КОНЕЦ УТОЧНЕНИЯ===
+===КОНЕЦ ОТВЕТА==="""
+    case.apply_clarify_answer("1", response, raw=response)
+    clarify = case.work_node("1")["clarify"]
+    assert clarify["enough_ai"] is True
+    assert clarify["closed"] is True
+    assert ogp_chain.clarify_enough(response)
+
+
 def test_formal_ib_step_is_completed_without_document_or_ai_request():
     case = _ib_case()
     state = ogp_stages.node_state(case, "2.1")
