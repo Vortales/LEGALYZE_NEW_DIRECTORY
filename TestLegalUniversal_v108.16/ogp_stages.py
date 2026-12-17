@@ -950,6 +950,27 @@ def dossier_skipped(case) -> bool:
     return str(row.get("need", "") or "").strip().lower() == "no"
 
 
+def step_requires_document(step: dict) -> bool:
+    """Whether a chain step produces a formal document.
+
+    IB can contain procedural/formal actions that are completed without an
+    order. Recognize explicit no-document wording from the plan so the UI can
+    complete that step locally instead of asking the model to draft an order.
+    Ordinary steps remain document-producing by default.
+    """
+    row = step if isinstance(step, dict) else {}
+    kind = str(row.get("kind", "") or "").casefold()
+    text = " ".join(str(row.get(key, "") or "")
+                     for key in ("title", "activity", "why")).casefold()
+    text = text.replace("ё", "е")
+    no_document = bool(re.search(
+        r"(?:формальн\w*\s+(?:шаг|действи)|без\s+(?:оформлени\w*\s+)?"
+        r"(?:постановлени\w*|документ\w*)|постановлени\w*\s+не\s+"
+        r"(?:выносится|оформляется|требуется)|документ\w*\s+не\s+"
+        r"(?:нужен|требуется|оформляется))", text))
+    return kind not in {"formal", "no_document", "administrative_no_document"} and not no_document
+
+
 def node_state(case, kind) -> dict:
     """Что известно про узел: ответ ИИ, поле прокурора, PNG, устаревание.
 
@@ -1066,12 +1087,21 @@ def node_state(case, kind) -> dict:
             state["hint"] = f"«{shown}» не найден в выбранной цепочке."
             return state
         blocked = _blocked_reason(case, step)
+        document_required = not (
+            modes.is_ib_appeal(getattr(case, "mode", ""))
+            and not step_requires_document(step_info))
+        state["document_required"] = document_required
         state["can_run"] = not blocked
-        state["can_save"] = bool(answer) and not step_info.get("needs_rerun", False)
+        state["can_save"] = (bool(answer) and not step_info.get("needs_rerun", False)
+                             if document_required else False)
         state["hint"] = blocked or (
-            f"«{shown}»: введите, что стало известно, и нажмите «{shown}» — "
-            "первое нажатие откроет раунд уточнения, следующее отправит "
-            "заявку постановления.")
+            f"«{shown}»: " + (
+                "это формальный шаг без постановления. Нажмите кнопку, чтобы "
+                "отметить его выполненным; заявка документа не отправляется."
+                if not document_required else
+                "введите, что стало известно, и нажмите кнопку: первое "
+                "нажатие откроет раунд уточнения, следующее отправит "
+                "заявку постановления."))
         return state
     # Этап 3
     if decree:
@@ -1126,6 +1156,11 @@ def _blocked_reason(case, number: int) -> str:
         prev_genitive = (steps.caption_genitive_of(
             steps.number_by_case(case, f"2.{prev}")) or prev_shown)
         node = case.work_node(f"2.{prev}")
+        previous_step = _step_by_number(case, prev)
+        if (modes.is_ib_appeal(getattr(case, "mode", ""))
+                and previous_step and not step_requires_document(previous_step)
+                and previous_step.get("done")):
+            continue
         if not str(node.get("answer", "") or "").strip():
             return (f"Сначала пройдите «{prev_shown}»: шаги идут "
                     "строго по порядку.")
@@ -1179,7 +1214,11 @@ def close_reason(case) -> str:
 
 
 def _node_answered(case, number: int) -> bool:
-    """Шаг этапа 2 отработан: ответ ИИ есть и не устарел."""
+    """Шаг отработан: есть ответ ИИ или IB формальный шаг отмечен без документа."""
+    step = _step_by_number(case, number)
+    if (modes.is_ib_appeal(getattr(case, "mode", ""))
+            and step and not step_requires_document(step) and step.get("done")):
+        return True
     node = case.work_node("2." + str(int(number or 0)))
     return bool(str(node.get("answer", "") or "").strip()) and not node.get("stale")
 
@@ -1357,6 +1396,9 @@ def _row(case, kind, node: dict, extra: dict = None) -> dict:
     activity = steps.clean_title(mode, str(step.get("activity") or "")) or \
         steps.step_activity(case, kind)
     answered = bool(str(node.get("answer", "") or "").strip())
+    formal_done = bool(
+        modes.is_ib_appeal(mode) and step
+        and not step_requires_document(step) and step.get("done"))
     rounds = len(clarify_rounds(case, kind))
     ready = clarify_ready(case, kind)
     open_round = bool(clarify_open_round(case, kind))
@@ -1369,6 +1411,8 @@ def _row(case, kind, node: dict, extra: dict = None) -> dict:
         state.append("PNG сформирован")
     elif answered:
         state.append("ответ ИИ получен, PNG не сформирован")
+    if formal_done:
+        state.append("формальный шаг выполнен без документа")
     if node.get("stale"):
         state.append("ввод изменён — прогоните снова")
     if rounds:
@@ -1389,7 +1433,7 @@ def _row(case, kind, node: dict, extra: dict = None) -> dict:
         "press": press,
         "state": state,
         "enabled": bool(state) or True,
-        "done": bool(answered and node.get("done")),
+        "done": bool(formal_done or (answered and node.get("done"))),
         "answered": answered,
     }
 

@@ -165,7 +165,7 @@ def test_ib_intake_after_preflight_keeps_registration_distinct_from_action_autho
     request = gov_case.intake_request(case, "Сотрудник IB")
     assert "функциональное продолжение работы" in request.lower()
     assert "не блокирует функциональное прохождение" in request.lower()
-    assert "Регламент: Не установлен" in request
+    assert "Регламент: Не подтверждено" in request
     assert "Компетенция IB: Не подтверждено по приложенной базе" in request
     assert "отдельный файл не требуй" in request.lower()
     # The source document is not available in this synthetic test; the saved
@@ -182,7 +182,7 @@ def test_preflight_summary_shows_separate_plain_statuses_and_is_not_a_gate():
     case.ib_preflight_competence = "not_confirmed"
     case.ib_preflight_approval = "approved"
     summary = gov_case.ib_clarify_preflight_summary(case)
-    assert "Регламент: Не установлено по приложенной базе" in summary
+    assert "Регламент: Не подтверждено по приложенной базе" in summary
     assert "Компетенция IB: Не подтверждено по приложенной базе" in summary
     assert "Согласования: Согласование подтверждено" in summary
     assert "Следом откроется «Уточнение»" in summary
@@ -203,8 +203,8 @@ def test_unestablished_preflight_result_is_still_a_completed_non_authorizing_sta
 Статус обязательных согласований: НЕ УСТАНОВЛЕНЫ
 ===КОНЕЦ ПРОВЕРКИ IB===""",
         "competence")
-    assert regulation["regulation"] == "unknown"
-    assert competence["competence"] == "unknown"
+    assert regulation["regulation"] == "not_confirmed"
+    assert competence["competence"] == "not_confirmed"
     case = _case(gov_modes.MODE_IB_REVIEW)
     case.ib_preflight_node = "1"
     case.ib_preflight_report = regulation["report"] + "\n" + competence["report"]
@@ -235,7 +235,7 @@ def test_ib_preflight_response_survives_echo_cleanup_and_closes_immediately():
     assert end in extracted
     assert "Перейти к предыдущему запросу" not in extracted
     parsed = gov_case.parse_ib_clarify_preflight(extracted, "regulation")
-    assert parsed["regulation"] == "unknown"
+    assert parsed["regulation"] == "not_confirmed"
     assert gov_case.ib_clarify_preflight_answer_complete(response)
     assert not gov_case.ib_clarify_preflight_answer_complete(marker + "\nнезавершённый ответ")
 

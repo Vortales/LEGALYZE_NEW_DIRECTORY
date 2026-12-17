@@ -1498,10 +1498,24 @@ class GovCase:
                 # a separate registration/factual item: retain it whole so no
                 # potentially mandatory fact is lost. Simple questions about
                 # fixed petition metadata are suppressed below.
-                asks_other_required_fact = bool(re.search(
+                question_text = str(question.get("text") or "").casefold()
+                # The citizen's appeal has no registration number or attached
+                # source document in this workflow. Never turn absent metadata
+                # into an intake question; retain only genuinely separate facts.
+                asks_absent_appeal_metadata = bool(re.search(
                     r"регистрационн\w*\s+номер|номер\s+(?:дела|обращен|заявлен)|"
-                    r"обязательн\w*\s+(?:реквизит|сведен)|основани\w*\s+для\s+обращен",
-                    str(question.get("text") or "").casefold()))
+                    r"ссылк\w*\s+(?:на\s+)?(?:тему|публикац)|"
+                    r"(?:назван|наименован|заголовок).{0,40}(?:обращ|материал|ходатайств)|"
+                    r"(?:обращ|материал|ходатайств).{0,40}(?:назван|наименован|заголовок)|"
+                    r"реквизит\w*\s+(?:документ|основани)|"
+                    r"основани\w*\s+(?:ходатайств|для\s+обращен)",
+                    question_text))
+                asks_other_required_fact = bool(re.search(
+                    r"обязательн\w*\s+(?:реквизит|сведен)|"
+                    r"фактическ\w*\s+(?:обстоятельств|сведен)",
+                    question_text))
+                if asks_absent_appeal_metadata and not asks_other_required_fact:
+                    continue
                 if slots and not asks_other_required_fact:
                     fixed_default_questions.append({
                         "n": int(question.get("n") or 0),
@@ -2472,7 +2486,7 @@ class GovCase:
 
     def mark_work_step(self, number: int, doc_number: str = "", png: str = "",
                        note: str = "", verdict: str = "") -> None:
-        """Шаг этапа 2 выполнен: запоминает номер постановления и PNG."""
+        """Завершить шаг, с документом или как формальное действие без него."""
         for step in self.work_plan:
             if step.get("n") == number:
                 step.update({"done": True,
@@ -2481,6 +2495,17 @@ class GovCase:
                              "note": _clean(note),
                              "verdict": _clean(verdict) or step.get("verdict", ""),
                              "when": datetime.now().strftime("%d.%m.%Y %H:%M")})
+                if self.work_chains:
+                    active = self.active_chain()
+                    for chain_step in active.get("steps") or []:
+                        if int(chain_step.get("n") or 0) == int(number):
+                            chain_step.update({"done": True,
+                                               "doc_number": _clean(doc_number),
+                                               "png": png,
+                                               "note": _clean(note),
+                                               "verdict": _clean(verdict) or chain_step.get("verdict", ""),
+                                               "when": step["when"]})
+                            break
                 # Шаг выполнен — форма переходит к следующему невыполненному:
                 # иначе «Сформировать» снова собирал бы уже вынесенное
                 # постановление (замечание v60 о цепочке этапа 2).
@@ -2692,6 +2717,10 @@ class GovCase:
             number = int(step.get("n") or 0)
             node = self.work_node(f"2.{number}") if self.work_chains else {}
             if node:
+                if (modes.is_ib_appeal(self.case_mode())
+                        and not ogp_stages.step_requires_document(step)
+                        and step.get("done")):
+                    continue
                 if not str(node.get("answer", "") or "").strip() or node.get("stale"):
                     return number
                 continue
@@ -4856,7 +4885,11 @@ def parse_ib_clarify_preflight(text: str, phase: str = "") -> dict:
         allowed = {"подтверждён": "confirmed", "подтвержден": "confirmed",
                    "не подтверждён": "not_confirmed",
                    "не подтвержден": "not_confirmed",
-                   "не установлен": "unknown", "не установлено": "unknown"}
+                   # Legacy answers with an indeterminate label are kept
+                   # parseable, but represented as a negative finding so the
+                   # operator-facing conclusion stays strictly binary.
+                   "не установлен": "not_confirmed",
+                   "не установлено": "not_confirmed"}
         evidence = field("Источник и требование процедуры")
         status = allowed.get(field(label), "")
         if not status or not evidence or evidence.startswith("<"):
@@ -4871,7 +4904,8 @@ def parse_ib_clarify_preflight(text: str, phase: str = "") -> dict:
         key, label = "competence", "Статус компетенции IB"
         allowed = {"подтверждена": "confirmed",
                    "не подтверждена": "not_confirmed",
-                   "не установлена": "unknown", "не установлено": "unknown"}
+                   "не установлена": "not_confirmed",
+                   "не установлено": "not_confirmed"}
         approval_values = {
             "не требуется": "not_required",
             "не требуются": "not_required",
@@ -4934,7 +4968,7 @@ def ib_preflight_status_label(value: str) -> str:
     return {
         "confirmed": "Подтверждено по приложенной базе",
         "not_confirmed": "Не подтверждено по приложенной базе",
-        "unknown": "Не установлено по приложенной базе",
+        "unknown": "Не подтверждено по приложенной базе",
         "approved": "Согласование подтверждено",
         "not_required": "Согласование не требуется",
         "not_approved": "Согласование не подтверждено",
@@ -5062,6 +5096,10 @@ def ib_petition_default_slots(question) -> set[str]:
                  r"огп.{0,35}(?:адрес|направ)|(?:генеральн\w*\s+прокурор).{0,35}"
                  r"(?:адрес|направ|кому)", text):
         slots.add("ogp_recipient")
+    if re.search(r"(?:назван|наименован|заголовок).{0,40}(?:обращ|материал|ходатайств)|"
+                 r"(?:обращ|материал|ходатайств).{0,40}(?:назван|наименован|заголовок)|"
+                 r"как\s+(?:назвать|обозначить).{0,35}(?:обращ|материал)", text):
+        slots.add("appeal_title")
     return slots
 
 
@@ -5075,8 +5113,9 @@ def ib_petition_defaults_text(case, kind="1") -> str:
         f"Дата исходящего документа: {current_date} (текущая дата при формировании этой заявки).",
         "Адресат: Офис Генерального прокурора штата San-Andreas; не выбирай и не спрашивай конкретного должностного лица.",
         "Разрешение руководства FIB/IB считается полученным; не спрашивай о нём и не запрашивай отдельное подтверждение. Не добавляй фиктивные реквизиты согласования в документ.",
+        "Наименование материала: «обращение в ОГП от гражданина Имя_Фамилия»; подставь только фактические имя и фамилию заявителя. Форма обращения номера не имеет: не спрашивай и не выдумывай номер, ссылку или реквизиты отсутствующего документа.",
+        "Адресуй ходатайство в ОГП как органу; не выбирай конкретного Генерального прокурора, заместителя или иное должностное лицо.",
         "Эти условия относятся только к подготовке ходатайства. Они не означают, что ОГП уже одобрил или выполнил переадресацию: решение о передаче остаётся за ОГП.",
-        "Регистрационный номер обращения ОГП используй только если он уже предоставлен или прямо обязателен по приложенной норме; иначе не запрашивай и не выдумывай его.",
     ))
 
 
@@ -5103,9 +5142,11 @@ def ib_clarify_preflight_request(case: GovCase, kind: str, phase: str,
             "планируются; прежнее принятие/одобрение отметь как факт, но не "
             "считай его доказательством соблюдения регламента. Не используй "
             "память, старые примеры или инструкции как источник права. Не делай вывод "
-            "о компетенции IB: это отдельный следующий этап. Если источник не "
-            "найден или вывода нет, отметь «НЕ УСТАНОВЛЕН».")
-        status_line = "Статус регламента: ПОДТВЕРЖДЁН | НЕ ПОДТВЕРЖДЁН | НЕ УСТАНОВЛЕН"
+            "о компетенции IB: это отдельный следующий этап. Вывод всегда "
+            "бинарный: «ПОДТВЕРЖДЁН» только при найденной применимой норме и "
+            "процедуре, иначе «НЕ ПОДТВЕРЖДЁН»; отсутствие данных объясни в "
+            "строке источника, но не используй статус «не установлен».")
+        status_line = "Статус регламента: ПОДТВЕРЖДЁН | НЕ ПОДТВЕРЖДЁН"
         evidence_line = "Источник и требование процедуры: <точные реквизиты/страница; что обязательно/запрещено или почему не установлено>"
         competence_line = "На этом этапе компетенцию IB НЕ оценивать."
         approval_line = "Установленное регламентом обязательное согласование: <требуется / не требуется / не установлено>"
@@ -5119,8 +5160,12 @@ def ib_clarify_preflight_request(case: GovCase, kind: str, phase: str,
             "полномочием на конкретное действие. Последнее, требуемые условия, "
             "согласование либо участие другого органа проверь отдельно. Не "
             "выдумывай полномочия. Неизвестный маршрут не отменяет уточнение и "
-            "сам по себе не является разрешением на отдельные действия.")
-        status_line = "Статус компетенции IB: ПОДТВЕРЖДЕНА | НЕ ПОДТВЕРЖДЕНА | НЕ УСТАНОВЛЕНА"
+            "сам по себе не является разрешением на отдельные действия. Вывод "
+            "о предметной компетенции бинарный: «ПОДТВЕРЖДЕНА» только если "
+            "закон разрешает действовать в отношении субъекта жалобы; иначе "
+            "«НЕ ПОДТВЕРЖДЕНА». Недостаток сведений объясни в основании, не "
+            "используй промежуточный статус.")
+        status_line = "Статус компетенции IB: ПОДТВЕРЖДЕНА | НЕ ПОДТВЕРЖДЕНА"
         evidence_line = "Основание, обязательные согласования и прямо разрешённые варианты: <точные реквизиты/страница; либо «не установлено»>"
         approval_line = "Статус обязательных согласований: НЕ ТРЕБУЮТСЯ | ПОДТВЕРЖДЕНЫ | НЕ ПОДТВЕРЖДЕНЫ | НЕ УСТАНОВЛЕНЫ"
         competence_line = (
@@ -5540,6 +5585,11 @@ def node_request(case: GovCase, kind, prosecutor: str = "") -> str:
         # рассмотрения обращения (`intake_request` уходит в `gap_request`
         # только по явному режиму).
         return intake_request(case, prosecutor, case.case_mode())
+    if (etap == 2 and modes.is_ib_appeal(case.case_mode())
+            and not ogp_stages.step_requires_document(
+                next((row for row in case.current_plan()
+                      if int(row.get("n") or 0) == step), {}))):
+        return ""
     # v87 (`request_first_line_decree`, решение пользователя `new_line`):
     # первая строка заявки — в языке режима: в надзорном режиме обращения нет,
     # поэтому «ЗАЯВКА НА ПОСТАНОВЛЕНИЕ ПРОКУРОРА (этап 1.1)», а номер этапа —
@@ -5568,6 +5618,10 @@ def node_request(case: GovCase, kind, prosecutor: str = "") -> str:
                 current = item
                 break
         total = len(case.work_plan or [])
+        petition_step = bool(
+            modes.is_ib_appeal(case.case_mode()) and current
+            and GovCase._ib_is_petition_step(current))
+        route_confirmed = str(case.ib_route_status or "") == IB_ROUTE_TRANSFERRED
         if petition_step:
             lines.append("ЗАДАЧА: подготовь только ходатайство ОГП о передаче "
                          "обращения в IB как отдельный шаг цепочки. Это не "
@@ -5895,6 +5949,9 @@ def node_document_request(case: GovCase, kind, prosecutor: str = "") -> str:
     etap, step = parsed["etap"], parsed["step"]
     current_step = next((item for item in case.current_plan()
                          if int(item.get("n") or 0) == step), {}) if etap == 2 else {}
+    if (etap == 2 and modes.is_ib_appeal(case.case_mode())
+            and current_step and not ogp_stages.step_requires_document(current_step)):
+        return ""
     petition_step = bool(modes.is_ib_appeal(case.case_mode())
                          and current_step and GovCase._ib_is_petition_step(current_step))
     node = case.work_node(kind)

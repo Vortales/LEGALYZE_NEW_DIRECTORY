@@ -66,15 +66,21 @@ def test_fixed_questions_are_suppressed_but_other_required_facts_survive():
         "Нужно ли согласование руководства для подготовки ходатайства?",
         "Кому адресовать запрос о передаче материалов?",
         "Какой регистрационный номер обращения уже присвоен ОГП?",
+        "Как назвать обращение в ОГП в ходатайстве?",
+        "Какое основание ходатайства нужно указать?",
     )
     result = case.apply_clarify_answer("1", response)
-    assert [question["text"] for question in result["questions"]] == [
-        "Какой регистрационный номер обращения уже присвоен ОГП?"
-    ]
+    assert result["questions"] == []
     node = case.work_node("1")["clarify"]
-    assert node["rounds"][0]["defaults_suppressed"]
-    assert set(node["rounds"][0]["defaults_suppressed"][0]["slots"]) == {
-        "document_date"}
+    suppressed = (node["rounds"][0]["defaults_suppressed"]
+                  if node.get("rounds") else node.get("petition_defaults_questions"))
+    assert suppressed
+    assert {slot for item in suppressed for slot in item["slots"]} == {
+        "document_date", "leadership_approval", "ogp_recipient", "appeal_title"}
+    defaults = gov_case.ib_petition_defaults_text(case, "1")
+    assert "обращение в ОГП от гражданина Имя_Фамилия" in defaults
+    assert "не спрашивай и не выдумывай номер" in defaults
+    assert "не выбирай и не спрашивай конкретного должностного лица" in defaults
     # The route clarification is no longer a request for a draft document.
     # Internal approval is treated as received, and the pending petition is a
     # separate editable chain step rather than a hard gate.

@@ -1214,6 +1214,20 @@ class PostanovlenieProkuroraDialog(QDialog):
                                     or "Этот этап ещё нельзя выносить.")
             return
         if kind.startswith("2."):
+            step_number = int(kind.split(".")[-1] or 0)
+            step_info = next((row for row in self.case.current_plan()
+                              if int(row.get("n") or 0) == step_number), {})
+            if (modes.is_ib_appeal(self.mode) and step_info
+                    and not ogp_stages.step_requires_document(step_info)):
+                self.case.mark_work_step(
+                    step_number, note="Формальный шаг выполнен без документа")
+                self.cases.save(self.case)
+                self._refresh_case_view()
+                self.status.setText(
+                    f"Шаг {step_number} отмечен выполненным без постановления; "
+                    "заявка ИИ не отправлялась.")
+                return
+        if kind.startswith("2."):
             self.case.work_step = int(kind.split(".")[-1] or 0)
         stage_kind = cases.stage_kind_for_node(kind)
         stage_index = self.case.stage_number(stage_kind)
@@ -1680,8 +1694,9 @@ class PostanovlenieProkuroraDialog(QDialog):
         self.step_save = QPushButton("Пересобрать")
         self.step_save.setToolTip(
             "Повторно отправить ИИ заявку на документ выбранного шага. "
-            "Новая версия заменит действующие файлы этого шага, а прежний "
-            "комплект останется в архиве версий.")
+            "Формальный шаг без документа отмечается выполненным без отправки "
+            "заявки. Новая версия документа заменит действующие файлы шага, "
+            "прежний комплект останется в архиве версий.")
         self.step_save.clicked.connect(
             lambda _c=False: self._save_current_step())
         step_save.addWidget(self.step_save)
@@ -2232,8 +2247,21 @@ class PostanovlenieProkuroraDialog(QDialog):
             getattr(self, "stage3_png", None),
             ogp_stages.node_state(case, "3"),
             ogp_stages.save_caption_for(case, "3"))
+        step_info = (next((row for row in case.current_plan()
+                           if int(row.get("n") or 0)
+                           == int(selected_kind.split(".")[-1] or 0)), {})
+                     if selected_kind.startswith("2.") else {})
+        ib_formal_step = bool(
+            modes.is_ib_appeal(self.mode) and step_info
+            and not ogp_stages.step_requires_document(step_info))
         if hasattr(self, "step_save_caption") and selected_kind:
-            self.step_save_caption.setText(self._node_caption(selected_kind))
+            self.step_save_caption.setText(
+                "Формальный шаг — без документа" if ib_formal_step
+                else self._node_caption(selected_kind))
+        if hasattr(self, "step_save"):
+            self.step_save.setText(
+                "Отметить выполненным (без документа)"
+                if ib_formal_step else "Пересобрать")
         if hasattr(self, "order_btn"):
             self.order_btn.setEnabled(bool(case.work_chains or case.work_plan))
         # v83 (пункт 5 «Дополнение.txt», решение пользователя
@@ -2259,11 +2287,14 @@ class PostanovlenieProkuroraDialog(QDialog):
                               "заявка сохранится в .txt и уйдёт вложением; "
                               ".png печатается по ответу ИИ"))
         if indicator is not None:
+            indicator.setWordWrap(True)
+            indicator.setMinimumWidth(130)
+            indicator.setMaximumWidth(190)
             if state.get("png"):
                 indicator.setText("PNG сформирован")
                 indicator.setStyleSheet("color: #34d399; font-size: 11px;")
             elif state.get("answer"):
-                indicator.setText("PNG не сформирован")
+                indicator.setText("PNG: не сформирован")
                 indicator.setStyleSheet("color: #f59e0b; font-size: 11px;")
             elif state.get("stale"):
                 indicator.setText("Ввод изменён — прогоните этап снова")
@@ -4698,9 +4729,8 @@ class PostanovlenieProkuroraDialog(QDialog):
             text = "Ввод изменён после ответа ИИ — прогоните этот этап снова."
             color = "#f59e0b"
         elif node.get("answer"):
-            text = ("Ответ ИИ получен" +
-                    ("; PNG сформирован" if node.get("png")
-                     else "; PNG не сформирован"))
+            text = ("Ответ ИИ получен · PNG сформирован" if node.get("png")
+                    else "Ответ ИИ получен · PNG: не сформирован")
             color = "#34d399"
         else:
             state = ogp_stages.node_state(self.case, kind)
@@ -4928,10 +4958,21 @@ class PostanovlenieProkuroraDialog(QDialog):
                 # каком состоянии дела. Раньше условие не смотрело на режим, и
                 # новое дело (статус «новое») возвращало обе кнопки на экран
                 # вопреки v81 (`no_intake_gap_round`).
+                is_ib = modes.is_ib(self.mode)
                 button.setVisible(
-                    not modes.is_decree(self.mode)
-                    and (self.case.refused() or self.case.status in
-                         (cases.STATUS_NEW, cases.STATUS_CLOSED)))
+                    (not is_ib and not modes.is_decree(self.mode)
+                     and (self.case.refused() or self.case.status in
+                          (cases.STATUS_NEW, cases.STATUS_CLOSED)))
+                    or (is_ib and name == "recheck_btn"
+                        and self.case.status in (cases.STATUS_NEW,
+                                                 cases.STATUS_PRELIMINARY,
+                                                 cases.STATUS_REFUSED,
+                                                 cases.STATUS_CLOSED)))
+                if is_ib and name == "recheck_btn":
+                    button.setText("Повторить проверку IB")
+                    button.setToolTip(
+                        "Заново проверить регламент и предметную компетенцию IB; "
+                        "после этого снова откроется уточнение маршрута.")
         # v61: доступность и подпись главной кнопки целиком определяет
         # `_refresh_main_action()` — прежняя проверка «Проверка ИИ сделана»
         # больше не нужна (она и была причиной двух кнопок).
@@ -5334,8 +5375,19 @@ class PostanovlenieProkuroraDialog(QDialog):
             self._refresh_clarify_window()
 
     def _intake_recheck(self) -> None:
-        """Повторная проверка: ИИ анализирует обращение ещё раз (v42)."""
+        """Repeat the mode-appropriate review rather than using Gov intake in IB."""
         if not self.texts["appeal_raw"].toPlainText().strip():
+            return
+        if modes.is_ib(self.mode):
+            self.case.ib_preflight_node = ""
+            self.case.ib_preflight_report = ""
+            self.case.ib_preflight_regulation = ""
+            self.case.ib_preflight_competence = ""
+            self.case.ib_preflight_approval = ""
+            self.cases.save(self.case)
+            self._intake_check()
+            self.recheck_count.setText(
+                "Отправлена повторная проверка IB: регламент и компетенция.")
             return
         self.case.intake_checks = int(getattr(self.case, "intake_checks", 0) or 0)
         self._intake_check()
@@ -5368,6 +5420,14 @@ class PostanovlenieProkuroraDialog(QDialog):
         двойную обёртку — и отметку выполненного этапа приёма, которого в этом
         режиме нет.
         """
+        if modes.is_ib(self.mode):
+            diag.event("ui.ib.force_accept_ignored",
+                       case=str(self.case.number or ""))
+            self.intake_hint.setText(
+                "В IB нет кнопки принятия вопреки проверке Government: "
+                "сначала завершите проверку IB и уточните маршрут обращения.")
+            self.intake_hint.setStyleSheet("color: #f59e0b; font-size: 11px;")
+            return
         if modes.is_decree(self.mode):
             diag.event("ui.gov.force_accept_ignored",
                        case=str(self.case.number or ""))
