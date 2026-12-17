@@ -104,9 +104,9 @@ def test_unconfirmed_preflight_still_leads_to_one_simple_route_question():
     assert "ОГП уже официально передал материал в IB" in request
     assert "передачи ещё нет; сотрудник IB хочет ходатайствовать" in request
     assert "Не запрашивай реквизиты" in request
-    assert "не переспрашивай ту же норму другими словами" in request
+    assert "не спрашивай сотрудника, какая норма разрешает подачу" not in request
+    assert "не спрашивай повторно норму о подаче ходатайства" in request.casefold()
     assert "Попроси недостающий акт/пункт/страницу" not in request
-    assert "прямой нормы и процедуры" in request
 
 
 def test_known_official_route_is_not_asked_again_even_if_preflight_is_unknown():

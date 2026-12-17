@@ -475,16 +475,13 @@ class ClarifyAutoCloseTests(unittest.TestCase):
         self.assertIn("ui.gov.clarify.autoclose", body)
         self.assertIn('self._clarify_opened_kind = ""', body)
 
-    def test_auto_close_reasons(self):
+    def test_auto_close_requires_the_exact_ai_marker(self):
         body = _method(UI, DIALOG, "_maybe_close_clarify_window")
-        for reason in ("уточнение больше не предлагается",
-                       "уточнение перешло на этап ",
-                       " выполнен",
-                       " вопросов не осталось"):
-            self.assertIn(reason, body)
-        # на том же узле с вопросами окно остаётся открытым
-        self.assertIn("if not reason:", body)
-        self.assertIn("return", body)
+        self.assertIn('bool(clarify.get("enough_ai"))', body)
+        self.assertIn("ogp_chain.clarify_enough", body)
+        self.assertIn("if not exact_completion or not window.isVisible():", body)
+        self.assertNotIn("node.get(\"done\")", body)
+        self.assertNotIn("not questions and not rounds", body)
 
     def test_opened_node_is_remembered_when_the_window_is_shown(self):
         body = _method(UI, DIALOG, "show_clarify")
@@ -492,10 +489,11 @@ class ClarifyAutoCloseTests(unittest.TestCase):
         init = _method(UI, DIALOG, "__init__")
         self.assertIn('self._clarify_opened_kind = ""', init)
 
-    def test_node_done_is_read_from_the_case(self):
+    def test_node_transition_alone_cannot_autoclose(self):
         body = _method(UI, DIALOG, "_maybe_close_clarify_window")
-        self.assertIn("self.case.work_nodes", body)
-        self.assertIn('node.get("done")', body)
+        self.assertIn("ogp_chain.clarify_enough", body)
+        self.assertNotIn("node.get(\"done\")", body)
+        self.assertNotIn('if not kind:', body)
 
 
 # --------------------------------------------------------------------------- #

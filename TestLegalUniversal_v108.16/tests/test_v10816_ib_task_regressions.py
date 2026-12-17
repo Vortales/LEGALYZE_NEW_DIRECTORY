@@ -3,6 +3,7 @@ from pathlib import Path
 
 import gov_case
 import gov_modes
+import ogp_chain
 import ogp_stages
 
 
@@ -54,7 +55,7 @@ def test_markered_clarification_questions_parse_and_reopen_closed_node():
 def test_markered_enough_response_closes_clarification_without_bare_line():
     case = _ib_case()
     response = """===УТОЧНЕНИЕ ЭТАПА===
-Сведений достаточно: уточнение не требуется.
+Сведений достаточно: уточнение не требуется
 ===КОНЕЦ УТОЧНЕНИЯ===
 ===КОНЕЦ ОТВЕТА==="""
     case.apply_clarify_answer("1", response, raw=response)
@@ -62,6 +63,19 @@ def test_markered_enough_response_closes_clarification_without_bare_line():
     assert clarify["enough_ai"] is True
     assert clarify["closed"] is True
     assert "Сведений достаточно" in clarify["enough_text"]
+
+
+def test_non_exact_sufficiency_response_does_not_close_clarification():
+    case = _ib_case()
+    response = """===УТОЧНЕНИЕ ЭТАПА===
+Сведений достаточно. Все факты уже установлены.
+===КОНЕЦ УТОЧНЕНИЯ===
+"""
+    case.apply_clarify_answer("1", response, raw=response)
+    clarify = case.work_node("1")["clarify"]
+    assert clarify["enough_ai"] is False
+    assert not clarify.get("closed")
+    assert not ogp_chain.clarify_enough(response)
 
 
 def test_formal_ib_step_is_completed_without_document_or_ai_request():

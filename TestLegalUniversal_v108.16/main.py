@@ -10863,7 +10863,8 @@ class MainWindow(QMainWindow):
         # v71 (решение пользователя `close_enough`): ИИ сам сказал, что
         # сведений достаточно. Отличаем этот случай от «блока нет вовсе» по
         # признаку `enough_ai`, который ставит `apply_clarify_answer`.
-        enough_ai = bool(clarify_data.get("enough_ai")) and not questions
+        enough_ai = (bool(clarify_data.get("enough_ai")) and not questions
+                     and ogp_chain.clarify_enough(saved_text))
         repeated_only = bool(clarify_data.get("repeated_only"))
         petition_defaults_only = bool(clarify_data.get("petition_defaults_only"))
         if questions:
@@ -10985,8 +10986,10 @@ class MainWindow(QMainWindow):
                 "заявку ещё раз, «Достаточно» — пойдёт дальше по цепочке",
                 "#f59e0b")
         else:
-            self._set_status("ИИ: сведений достаточно — можно идти дальше по "
-                             "цепочке", "#34d399")
+            self._set_status(
+                "ИИ не вернул вопросы или точный маркер «Сведений достаточно: "
+                "уточнение не требуется». Окно «Уточнение» оставлено открытым; "
+                "при необходимости повторите запрос.", "#f59e0b")
         dialog = getattr(self, "_gov_dialog", None)
         if dialog is not None:
             try:
@@ -10999,10 +11002,10 @@ class MainWindow(QMainWindow):
                                and dialog.clarify_window.isVisible())
                 if questions and hasattr(dialog, "show_clarify"):
                     dialog.show_clarify(node_kind)
-                elif (enough_ai or repeated_only or petition_defaults_only) and hasattr(
-                        dialog, "close_clarify_window"):
-                    # Вопросы закончились: либо ИИ сообщил, что сведений
-                    # достаточно, либо все повторы уже отвечены (v94).
+                elif enough_ai and hasattr(dialog, "close_clarify_window"):
+                    # Автозакрытие разрешено только точным обязательным
+                    # маркером ИИ; отсутствие новых вопросов само по себе
+                    # не закрывает окно уточнения.
                     dialog.close_clarify_window(node_kind)
                 elif visible:
                     dialog._refresh_clarify_window()

@@ -716,47 +716,42 @@ MAX_CLARIFY_ROUNDS = 5
 #: прокурору «вопрос» «Сведений достаточно: уточнение не требуется. Все
 #: фактические обстоятельства … установлены …», а закрывать окно пришлось
 #: руками (`ui.gov.clarify.skip rounds=4`). Констатация вопросом не является.
-_ENOUGH_LINE = re.compile(
-    r"^[\s\-*•·>]*(?:"
-    r"(?:сведений|информации|данных|материалов|фактов)\s+"
-    r"(?:для[\w\s]{0,40}?)?достаточно"
-    r"|(?:дополнительн\w*\s+)?(?:уточнени\w+|вопрос\w*)\s+не\s+"
-    r"(?:требу\w+|нужн\w+)"
-    r"|нет\s+(?:необходимости\s+)?в\s+(?:дополнительн\w+\s+)?уточнени\w+"
-    r"|уточнять\s+нечего"
-    r")", re.I)
+_CLARIFY_ENOUGH_MARKER = "Сведений достаточно: уточнение не требуется"
+# Informational phrases may be ignored as question text, but never authorize
+# autoclosure unless they equal the exact marker above.
+_NONQUESTION_ENOUGH_LINE = re.compile(
+    r"^[\s\-*•·>]*(?:сведений|информации|данных|материалов|фактов)\s+"
+    r"(?:для[\w\s]{0,40}?)?достаточно|"
+    r"^[\s\-*•·>]*(?:дополнительн\w*\s+)?(?:уточнени\w+|вопрос\w*)\s+"
+    r"не\s+(?:требу\w+|нужн\w+)|"
+    r"^[\s\-*•·>]*нет\s+(?:необходимости\s+)?в\s+"
+    r"(?:дополнительн\w*\s+)?уточнени\w+|"
+    r"^[\s\-*•·>]*уточнять\s+нечего", re.I)
+
+
+def _is_nonquestion_enough_text(line: str) -> bool:
+    return bool(_NONQUESTION_ENOUGH_LINE.match(str(line or "").strip()))
 
 
 def is_enough_line(line: str) -> bool:
-    """Строка — констатация «сведений достаточно, уточнение не требуется» (v71).
-
-    Проверяется только НАЧАЛО строки: «…однако сведений недостаточно» и вопрос
-    «Достаточно ли сведений для …?» констатацией не считаются.
-    """
-    return bool(_ENOUGH_LINE.match(str(line or "").strip()))
+    """Recognize only the exact mandatory clarification-complete marker."""
+    return str(line or "").strip() == _CLARIFY_ENOUGH_MARKER
 
 
 def clarify_enough(text: str) -> bool:
     """ИИ сообщил, что сведений достаточно: раунд уточнения не нужен.
 
-    Констатация может прийти как внутри блока уточнения, так и отдельной
-    строкой без маркеров (такой формат прямо допускается заявками). В обоих
-    случаях она закрывает уточнение, но фраза после уже заданных вопросов не
-    должна отменять эти вопросы.
+    Маркер может находиться отдельной строкой в ответе или внутри блока.
+    Только точное совпадение; синоним, пояснение и обычный немаркированный
+    ответ не закрывают окно.
     """
     raw = str(text or "")
+    if parse_questions(raw):
+        return False
     lines = clarify_lines(raw)
     if not lines:
         lines = raw.splitlines()
-    for line in lines:
-        stripped = str(line or "").strip()
-        if not stripped:
-            continue
-        if is_enough_line(stripped):
-            return True
-        if _QUESTION_LINE.match(stripped) or _looks_like_question(stripped):
-            return False
-    return False
+    return any(is_enough_line(str(line or "").strip()) for line in lines)
 
 
 def declared_type(title: str) -> str:
@@ -957,7 +952,7 @@ def parse_questions(text: str) -> list:
     """
     found: list = []
     current: dict | None = None
-    enough = False
+    enough_explanation = False
 
     def _start(body: str, number: int) -> dict:
         row = {"n": int(number), "raw": body, "text": question_text(body),
@@ -969,9 +964,13 @@ def parse_questions(text: str) -> list:
         stripped = line.strip()
         if not stripped:
             continue
-        if not enough and not found and is_enough_line(stripped):
-            # v71: «Сведений достаточно: уточнение не требуется» — не вопрос.
-            enough = True
+        if not found and is_enough_line(stripped):
+            enough_explanation = True
+            continue
+        if not found and _is_nonquestion_enough_text(stripped):
+            # Similar wording is informational, not a user question. It does
+            # not set enough_ai or authorize closing the clarification window.
+            enough_explanation = True
             continue
         match = _QUESTION_LINE.match(stripped)
         if match and (not found
@@ -992,8 +991,8 @@ def parse_questions(text: str) -> list:
                 continue
             if match or _OPTION_LINE.match(stripped):
                 continue            # мусор до первого вопроса
-            if enough and not _looks_like_question(stripped):
-                continue            # пояснение к «сведений достаточно»
+            if enough_explanation and not _looks_like_question(stripped):
+                continue            # пояснение, но не сигнал закрытия
             current = _start(stripped, 1)
             continue
         option = _OPTION_LINE.match(stripped)

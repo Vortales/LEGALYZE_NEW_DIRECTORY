@@ -64,11 +64,7 @@ RENDER = "doc_render.py"
 #: «Уточнение 2.2-5 (ИИ-ответ).txt», узел 2.2, раунд 4, 17:03. ИИ написал
 #: констатацию ВНУТРИ блока — v70 сделал из неё вопрос `free` n=1.
 REAL_ENOUGH_ANSWER = """===УТОЧНЕНИЕ ЭТАПА===
-Сведений достаточно: уточнение не требуется. Все фактические обстоятельства, \
-правовая квалификация действий должностных лиц, факты неисполнения \
-постановлений № 0001-2 и № 0001-3, факт оплаты незаконного уголовного штрафа \
-и достаточность имеющихся доказательств для возбуждения уголовного дела без \
-проведения допросов установлены ответами прокурора в предыдущих раундах.
+Сведений достаточно: уточнение не требуется
 ===КОНЕЦ УТОЧНЕНИЯ===
 ===КОНЕЦ ОТВЕТА===
 """
@@ -131,15 +127,17 @@ class EnoughIsNotAQuestionTests(unittest.TestCase):
     def test_real_answer_declares_enough(self):
         self.assertTrue(ogp_chain.clarify_enough(REAL_ENOUGH_ANSWER))
 
-    def test_enough_line_is_recognised(self):
-        for line in ("Сведений достаточно: уточнение не требуется",
-                     "Сведений достаточно.",
+    def test_only_exact_enough_line_is_recognised(self):
+        self.assertTrue(ogp_chain.is_enough_line(
+            "Сведений достаточно: уточнение не требуется"))
+        for line in ("Сведений достаточно.",
+                     "Сведений достаточно: уточнение не требуется.",
+                     "Сведений достаточно: уточнение не требуется — все факты установлены",
                      "Дополнительные уточнения не требуются",
-                     "Уточнений не требуется",
-                     "уточнение не нужно",
+                     "Уточнений не требуется", "уточнение не нужно",
                      "- Сведений достаточно: уточнение не требуется",
                      "Информации для постановления достаточно"):
-            self.assertTrue(ogp_chain.is_enough_line(line), line)
+            self.assertFalse(ogp_chain.is_enough_line(line), line)
 
     def test_similar_lines_are_not_enough(self):
         for line in ("1. Сведений достаточно для вынесения постановления?",
@@ -150,7 +148,7 @@ class EnoughIsNotAQuestionTests(unittest.TestCase):
 
     def test_explanation_after_enough_is_not_a_question(self):
         answer = (ogp_chain.CLARIFY_START + "\n"
-                  "Сведений достаточно: уточнение не требуется.\n"
+                  "Сведений достаточно: уточнение не требуется\n"
                   "Все обстоятельства подтверждены ответами прокурора.\n"
                   + ogp_chain.CLARIFY_END)
         self.assertEqual(ogp_chain.parse_questions(answer), [])
@@ -160,11 +158,28 @@ class EnoughIsNotAQuestionTests(unittest.TestCase):
         answer = (ogp_chain.CLARIFY_START + "\n"
                   "1. Какой документ подтверждает полномочия? "
                   "[тип: свободный ответ]\n"
-                  "Сведений достаточно: уточнение не требуется.\n"
+                  "Сведений достаточно: уточнение не требуется\n"
                   + ogp_chain.CLARIFY_END)
         rows = ogp_chain.parse_questions(answer)
         self.assertEqual(len(rows), 1)
         self.assertFalse(ogp_chain.clarify_enough(answer))
+
+    def test_question_after_exact_marker_still_requires_an_open_round(self):
+        answer = (ogp_chain.CLARIFY_START + "\n"
+                  "Сведений достаточно: уточнение не требуется\n"
+                  "1. Какой документ подтверждает полномочия? "
+                  "[тип: свободный ответ]\n" + ogp_chain.CLARIFY_END)
+        self.assertEqual(len(ogp_chain.parse_questions(answer)), 1)
+        self.assertFalse(ogp_chain.clarify_enough(answer))
+
+    def test_near_match_does_not_close_but_is_not_parsed_as_a_question(self):
+        answer = (ogp_chain.CLARIFY_START + "\n"
+                  "Сведений достаточно. Все факты уже установлены.\n"
+                  + ogp_chain.CLARIFY_END)
+        self.assertEqual(ogp_chain.parse_questions(answer), [])
+        self.assertFalse(ogp_chain.clarify_enough(answer))
+        self.assertFalse(ogp_chain.clarify_enough(
+            "Сведений достаточно: уточнение не требуется."))
 
     def test_enough_without_block_is_not_enough(self):
         self.assertFalse(ogp_chain.clarify_enough("Ответ ИИ ещё печатается."))

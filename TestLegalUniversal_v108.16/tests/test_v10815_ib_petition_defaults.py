@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from pathlib import Path
 
 import gov_case
 import gov_modes
@@ -68,6 +69,7 @@ def test_fixed_questions_are_suppressed_but_other_required_facts_survive():
         "Какой регистрационный номер обращения уже присвоен ОГП?",
         "Как назвать обращение в ОГП в ходатайстве?",
         "Какое основание ходатайства нужно указать?",
+        "Какая норма разрешает сотруднику IB подать ходатайство в ОГП?",
     )
     result = case.apply_clarify_answer("1", response)
     assert result["questions"] == []
@@ -90,7 +92,7 @@ def test_fixed_questions_are_suppressed_but_other_required_facts_survive():
     assert "разрешение руководства fib/ib считается полученным" in request.casefold()
 
 
-def test_only_fixed_metadata_questions_close_without_fabricating_transfer():
+def test_fixed_metadata_questions_do_not_close_or_fabricate_transfer():
     case = _case()
     response = _block(
         "Получено ли согласование руководства IB / руководства FIB на "
@@ -103,7 +105,8 @@ def test_only_fixed_metadata_questions_close_without_fabricating_transfer():
     assert result["questions"] == []
     assert result["petition_defaults_only"] is True
     node = case.work_node("1")["clarify"]
-    assert node["closed"] is True
+    assert not node.get("closed")
+    assert node["enough_ai"] is False
     assert node["petition_defaults_only"]
     assert gov_case.ib_petition_route_pending(case, "1")
     assert case.ib_route_status == gov_case.IB_ROUTE_PENDING
@@ -116,6 +119,26 @@ def test_route_gate_keeps_same_questions_when_no_petition_is_pending():
     result = case.apply_clarify_answer("1", response)
     assert len(result["questions"]) == 1
     assert not result.get("petition_defaults_only")
+
+
+def test_petition_route_never_reasks_which_norm_allows_the_filing():
+    case = _case()
+    case.apply_chains([{
+        "letter": "A", "title": "Маршрут обращения", "steps": [
+            {"title": "Подготовить ходатайство ОГП о передаче обращения в IB",
+             "kind": "request"},
+            {"title": "Рассмотрение обращения", "kind": "request"},
+        ],
+    }])
+    clarify_request = gov_case.clarify_request(case, "1", "Сотрудник IB")
+    document_request = gov_case.node_document_request(case, "2.1", "Сотрудник IB")
+    instructions = (Path(gov_modes.__file__).parent /
+                    "data/instructions/ib_review.txt").read_text(encoding="utf-8")
+    for text in (clarify_request, document_request, instructions):
+        assert "не спрашивай" in text.casefold()
+        assert "норм" in text.casefold()
+    assert "подготовь текст отдельного ходатайства" in clarify_request.casefold()
+    assert "подготовь ходатайство по обращению гражданина" in document_request.casefold()
 
 
 def test_question_about_event_date_is_not_mistaken_for_document_date():

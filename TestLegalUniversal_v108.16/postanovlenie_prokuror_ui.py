@@ -3616,11 +3616,18 @@ class PostanovlenieProkuroraDialog(QDialog):
                     + " «Повторить уточнение» отправит ту же заявку ещё "
                       "раз (она теперь содержит дословный образец блока), а "
                       "«Достаточно» — продолжит порядок цепочки.")
+        if data.get("petition_defaults_only") and not rounds:
+            return ("Вопросы о фиксированных реквизитах ходатайства пропущены. "
+                    "Окно оставлено открытым: автоматическое закрытие возможно "
+                    "только по точному маркеру ИИ.")
+        if data.get("repeated_only") and not rounds:
+            return ("Новых вопросов нет: повторы пропущены, но точного маркера "
+                    "завершения ИИ не прислал. Окно оставлено открытым. "
+                    + self._clarify_answer_file_note(kind))
         if data.get("enough") and not rounds:
-            return ("Вопросов в этом раунде нет: ИИ сообщил, что сведений "
-                    "достаточно (" + str(data.get("enough", "")) + "). "
-                    + self._clarify_answer_file_note(kind)
-                    + " Можно «Повторить уточнение» или «Достаточно».")
+            return ("ИИ не вернул точный маркер «Сведений достаточно: уточнение "
+                    "не требуется». Окно оставлено открытым; проверьте полный "
+                    "ответ: " + self._clarify_answer_file_note(kind))
         archived = (self.case.archived_clarification(kind)
                     if kind and hasattr(self.case, "archived_clarification")
                     else {})
@@ -3873,45 +3880,28 @@ class PostanovlenieProkuroraDialog(QDialog):
 
     def _maybe_close_clarify_window(self, kind: str, rounds: list,
                                     questions: list, waiting: dict) -> None:
-        """Закрыть окно «Уточнение», когда случился переход (v85, п.3).
-
-        Пункт 3 «Обратная связь.docx»: «дополнительно при ответе на все
-        вопросы, если в текущем этапе/подэтапе вопросы закончились и случился
-        переход — закрыть окно „Уточнение“». Решение пользователя
-        `node_or_substage`: повод — смена узла уточнения, выполненный подэтап
-        или отсутствие вопросов, когда новый раунд уже не предлагается. На том
-        же узле с новыми вопросами окно остаётся открытым: прокурор отвечает
-        дальше, не открывая его заново. Пока заявка раунда в полёте (`waiting`)
-        окно не закрывается — оно показывает плашку ожидания.
-        """
+        """Close only after the exact AI completion marker is stored."""
         window = getattr(self, "clarify_window", None)
         if window is None or waiting:
             return
         try:
-            if not window.isVisible():
-                self._clarify_opened_kind = ""
+            kind = str(kind or "")
+            node = dict((self.case.work_nodes or {}).get(kind) or {}) if kind else {}
+            clarify = dict(node.get("clarify") or {})
+            exact_completion = (
+                bool(clarify.get("enough_ai"))
+                and ogp_chain.clarify_enough(str(clarify.get("text") or "")))
+            if not exact_completion or not window.isVisible():
                 return
             opened = str(getattr(self, "_clarify_opened_kind", "") or "")
-            kind = str(kind or "")
-            reason = ""
-            if not kind:
-                reason = "уточнение больше не предлагается"
-            elif opened and opened != kind:
-                reason = "уточнение перешло на этап " + kind
-            else:
-                node = dict((self.case.work_nodes or {}).get(kind) or {})
-                if node.get("done"):
-                    reason = "подэтап " + kind + " выполнен"
-                elif not questions and not rounds:
-                    reason = "по этапу " + kind + " вопросов не осталось"
-            if not reason:
-                return
             self._clarify_opened_kind = ""
             window.hide()
             diag.event("ui.gov.clarify.autoclose", node=kind, opened=opened,
-                       reason=reason)
+                       reason="ИИ вернул точный маркер достаточности")
             if hasattr(self, "status"):
-                self.status.setText("Окно «Уточнение» закрыто: " + reason)
+                self.status.setText(
+                    "Окно «Уточнение» закрыто: получен точный маркер ИИ о "
+                    "достаточности сведений")
         except Exception:
             diag.exception("ui.gov.clarify.autoclose")
 
@@ -3955,8 +3945,8 @@ class PostanovlenieProkuroraDialog(QDialog):
         note.setText(
             f"Заявка в полёте: прошло {seconds} с после отправки "
             f"(в {waiting.get('when', '')}). Как только ответ ИИ придёт, "
-            "вопросы появятся в слое 1, а если ИИ сочтёт сведения "
-            "достаточными — окно закроется само.")
+            "вопросы появятся в слое 1, а окно закроется само только при "
+            "точной фразе «Сведений достаточно: уточнение не требуется».")
 
     def _clarify_status_text(self, kind: str, data: dict, rounds: list,
                              waiting: dict | None = None) -> str:
@@ -3965,7 +3955,8 @@ class PostanovlenieProkuroraDialog(QDialog):
         if waiting:
             return (f"Заявка «Уточнение {waiting.get('label', '')}» отправлена "
                     f"в {waiting.get('when', '')} — ждём ответ ИИ. Окно "
-                    "обновится само: вопросы появятся в слое 1. До ответа "
+                    "обновится само: вопросы появятся в слое 1. Окно закроется "
+                    "только при точном маркере «Сведений достаточно: уточнение не требуется». До ответа "
                     "«Отправить ответы» и «Повторить уточнение» заблокированы, "
                     "а идти дальше по цепочке можно и сейчас — главная кнопка "
                     "этапа или стоп-кран «Достаточно».")
@@ -3980,10 +3971,16 @@ class PostanovlenieProkuroraDialog(QDialog):
                         self._clarify_answer_file_note(kind) +
                         " «Повторить уточнение» — та же заявка ещё раз, "
                         "«Достаточно» — идти дальше по цепочке.")
+            if data.get("petition_defaults_only"):
+                return ("Реквизиты ходатайства подставляются автоматически; "
+                        "точного маркера завершения ИИ нет, окно оставлено открытым.")
+            if data.get("repeated_only"):
+                return ("Повторные вопросы пропущены, но точного маркера "
+                        "завершения ИИ нет — окно оставлено открытым.")
             if data.get("enough"):
-                return ("ИИ сообщил, что сведений достаточно (" +
-                        str(data.get("enough", "")) + "). Можно идти дальше по "
-                        "цепочке или задать уточнение повторно.")
+                return ("ИИ не вернул точный маркер «Сведений достаточно: "
+                        "уточнение не требуется». Окно оставлено открытым. "
+                        + self._clarify_answer_file_note(kind))
             archived = (self.case.archived_clarification(kind)
                         if kind and hasattr(self.case, "archived_clarification")
                         else {})
@@ -4011,9 +4008,8 @@ class PostanovlenieProkuroraDialog(QDialog):
                     ". Ждём ответ ИИ или нажмите «Достаточно», чтобы идти "
                     "дальше по цепочке.")
         if data.get("enough"):
-            return ("ИИ сообщил, что сведений достаточно (" +
-                    str(data.get("enough", "")) + "). Можно идти дальше по "
-                    "цепочке или задать уточнение повторно.")
+            return ("ИИ не вернул точный маркер «Сведений достаточно: уточнение "
+                    "не требуется». Окно оставлено открытым.")
         return "Ответьте на вопросы и нажмите «Отправить ответы»."
 
     def _option_box(self, option: str, inner, chosen: list,
