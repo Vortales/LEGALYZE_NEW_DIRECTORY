@@ -29,3 +29,26 @@
 ## Версия и неизменённые границы
 
 Остаётся `TestLegalUniversal_v108.18`, версия приложения `2.51.7`, `RELEASE_DATE=2026-12-11`, `TRIAL_DAYS=14`. Правки инструкций и маршрутизации не понадобились. Не менялись `gov_*.txt`, IB-инструкции, порядок/состав вложений, алгоритм Send, проверки кнопки Send, IAD/ID send-путь, формат/рендер ходатайства и исходные тестовые материалы.
+
+## Follow-up: IB route clarification re-entry and missing petition PNG
+
+### Evidence from diagnostic archive `20261217-195223-6740-e31677`
+
+- `ib_preflight_competence` was sent and answered once. A separate `clarify` request was queued after the competence result; it is not a second competence check.
+- The preflight callback called `_send_clarify_request()` before that method set `_clarify_waiting`. An intervening UI refresh therefore displayed the stale “first issue a decree” state while the first route-clarification request was already queued.
+- At 16:53:34 the first clarification response displayed the route question. At 16:53:51 another `clarify` was queued before an answer was recorded; its 545-character response contained the same question. At 16:54:11 the UI log records the explicit “Нет, передачи ещё нет…” choice and a subsequent clarification request. The journal does not record the clicked control for the 16:53:51 request, so attribution to a specific button is not claimed.
+- No `gov.ib.petition.rendered` event or resulting petition PNG is present in this diagnostic record. The user reports that the PNG was not created and the chat reset; therefore the exact cause of the missing image cannot be confirmed from this archive.
+
+### Change — was → now
+
+- **Was:** the IB step-1 clarification window could refresh before its waiting state was registered, briefly showing a stale “issue a decree” hint; while a route question remained unanswered, the main step action could queue another empty clarification request.
+- **Now:** only for IB appeal step 1, the waiting state is registered before send/refresh signals, and the main action brings the existing question window forward rather than sending another clarification while its latest question is unanswered. The explicit “Повторить уточнение” action remains the intentional retry path.
+- Added `gov_case.ib_clarify_has_unanswered_questions()` and focused UI/model regression coverage. Regulation/competence prompts, IB instructions, route rules, all other modes, document/send handling, and IAD/ID scenarios were not changed.
+- Formatting remains unmodified: `ib_render.extract_petition_text()` preserves line breaks and the PNG renderer processes `splitlines()`/blank lines. Since no PNG was created and the diagnostic has no raw petition response or saved petition text, it is not possible to distinguish an AI-generated one-line answer from a display/copy issue. No prompt or `/data/instructions` change is justified by current evidence.
+
+### Verification limits
+
+- New regression and current IB preflight/petition/route/service suites: 40 passed. Six focused tests of the existing waiting/re-entry behavior also passed. `compileall` and `git diff --check` succeeded.
+- A broader run of six legacy feedback files was not a clean acceptance baseline: 329 passed, 71 failed, 4 errors, 26 skipped, 161 subtests passed. Failures include stale references to absent `promt 1.44.txt`, missing old release artifacts/paths and a `2.48.0` version expectation; one legacy assertion expects a `note_clarify_answer` call no longer used by the current answer application flow. No such legacy test was altered.
+- The source archive is rebuilt and integrity-checked; exact file count, exclusions and SHA-256 are recorded in `ПАПКА ПРОЕКТА/СТРУКТУРА_v108.18.txt`.
+- Windows/Chrome GUI smoke test was not available in this Linux environment. The new behavior still requires confirmation in a working build.

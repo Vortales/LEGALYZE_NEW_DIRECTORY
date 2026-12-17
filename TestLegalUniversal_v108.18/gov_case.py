@@ -5158,6 +5158,18 @@ def ib_petition_route_pending(case, kind="1") -> bool:
     return route == IB_ROUTE_PENDING
 
 
+def ib_clarify_has_unanswered_questions(case, kind="1") -> bool:
+    """IB appeal step 1 has questions in its latest round not answered yet."""
+    if not modes.is_ib_appeal(case.case_mode()) or str(kind) != "1":
+        return False
+    rounds = ogp_stages.clarify_rounds(case, kind)
+    if not rounds:
+        return False
+    latest = rounds[-1]
+    return bool(latest.get("questions")) and not str(
+        latest.get("answered") or "").strip()
+
+
 def ib_petition_default_slots(question) -> set[str]:
     """Fields fixed for an IB→OGP petition; these are not clarification facts."""
     text = str((question or {}).get("text") if isinstance(question, dict)

@@ -1,4 +1,4 @@
-КАРТА ПРОЕКТА — снимки TestLegalUniversal_v92 и рабочая версия TestLegalUniversal_v93
+﻿КАРТА ПРОЕКТА — снимки TestLegalUniversal_v92 и рабочая версия TestLegalUniversal_v93
 Обновлено: правки сценариев повторных уточнений и финального дела (v93).
 
 1. КОРЕНЬ РЕПОЗИТОРИЯ
@@ -145,3 +145,5 @@
 - Срок и дата релиза сохранены из v108.17 (`14` дней, `2026-12-11`); фактическая публикация новой сборки не заявляется.
 - Целевые проверки после исправления папок/инструкции: результат и границы — в аудите. Тексты status bar при отправке возвращены к исходным; алгоритм, Send-проверки, вложения и IAD/ID-send не менялись. GUI/Windows smoke test не выполнялся.
 - Каноническая инструкция проекта одна: `ПАПКА ПРОЕКТА/ИНСТРУКЦИЯ ПРОЕКТА.txt`; содержимое правила 21 из `ИНСТРУКЦИЯ ПРОЕКТА_v108.8.txt` объединено, дубликат удалён.
+
+- **Follow-up `TestLegalUniversal_v108.18` (IB clarification step 1):** the diagnostic confirmed one competence check followed by a distinct route-clarification request, a stale interim UI state before waiting registration, and one additional clarify before the route question was answered. The scoped fix reopens the unanswered question on main-step re-entry and registers waiting before UI signals. Petition formatting was not changed: no PNG/raw petition reply existed in the diagnostic. 40 target suites + 6 focused waiting regressions passed; GUI validation is pending. Details: `TestLegalUniversal_v108.18/AUDIT_IB_v108.18.md`; source archive: `TestLegalUniversal_v108.18_source.zip` (271 files, SHA-256 `71f229152af7d6eccfaf738af6277b86bd1c7b5507f69867c0c8375d43bdd677`).

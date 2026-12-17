@@ -1,15 +1,23 @@
-СТРУКТУРА НОВОЙ ВЕРСИИ — TestLegalUniversal_v108.18
+﻿СТРУКТУРА НОВОЙ ВЕРСИИ — TestLegalUniversal_v108.18
 Дата: 2026-12-11 UTC
 
 НАЗНАЧЕНИЕ И ПРОИСХОЖДЕНИЕ
 - Новая копия собрана из `TestLegalUniversal_v108.17_IB-instructions-revision_source.zip`; v108.17 и приложенный архив диагностики сохранены без изменений.
-- Source package: `TestLegalUniversal_v108.18_source.zip` (270 файлов; ZIP integrity OK; SHA-256: `62cfe9130e6501efa9256fc6641deeb21fc82d86b3c898f8cc7684c14b7a86a4`). Состав ограничен файлами продукта и его тестами, без Memphis.enc, среды, кэшей и диагностического входного архива.
+- Source package: `TestLegalUniversal_v108.18_source.zip` (271 файлов после follow-up IB шага 1; ZIP integrity OK; SHA-256: `71f229152af7d6eccfaf738af6277b86bd1c7b5507f69867c0c8375d43bdd677`). Состав ограничен файлами продукта и его тестами, без Memphis.enc, среды, кэшей и диагностического входного архива.
 
 ИЗМЕНЁННЫЕ УЗЛЫ
 - `TestLegalUniversal_v108.18/main.py`, метод `MainWindow._gov_service_answer`: `pgov.extract_ai_answer()` вызывается до вычисления условия `exact_enough_marker`; `ogp_chain.is_enough_line()` допускает точный маркер и его вариант с одной конечной точкой.
 - `TestLegalUniversal_v108.18/tests/test_v10818_service_answer_order.py` и `tests/test_v10816_ib_task_regressions.py`: регрессии для маркера с/без точки, сохранения строгого совпадения и закрытия IB-уточнения.
 - `config.py`, `build_nuitka_standalone.ps1`, `СБОРКА_NUITKA.txt`: версия `2.51.7` / `2.51.7.0`; дата выпуска `2026-12-11`, срок — 14 дней.
 - `CHANGELOG_v108.18.md`, `AUDIT_IB_v108.18.md`, README — описание исправления, проверки и границ.
+
+FOLLOW-UP — УТОЧНЕНИЕ МАРШРУТА IB, ШАГ 1
+- По diagnostic archive `20261217-195223-6740-e31677` competence-preflight отправлялся один раз; отдельный `clarify` после него возвращал маршрутный вопрос. Перед первым `clarify` окно кратковременно обновлялось до старого статуса, так как waiting-state задавался после UI-сигналов; позднее допускался новый `clarify` ещё до ответа на показанный вопрос.
+- В `postanovlenie_prokuror_ui.py` waiting-state для IB appeal step 1 задаётся до send/refresh signals. Повторное нажатие основной кнопки при незакрытом вопросе возвращает существующее окно вместо пустого запроса. Явный retry сохранён.
+- В `gov_case.py` добавлен `ib_clarify_has_unanswered_questions`; новая регрессия `tests/test_v10818_ib_clarify_reentry.py` покрывает helper, scope-гейт и порядок установки waiting-state.
+- Текст/рендер ходатайства не менялись: пользователь сообщил, что PNG в сеансе не появился, а исходного ответа/текста в diagnostic archive нет. Причина отсутствия PNG и предполагаемой склейки не подтверждена.
+- Инструкции, промпты, маршрутизация, вложения, Send, IAD/ID не менялись. Целевые IB regression/preflight/petition/route/service suites: 40 passed; ещё 6 focused tests passed; compileall и `git diff --check` OK; GUI smoke test не выполнен.
+- Подробные выводы и границы: `TestLegalUniversal_v108.18/AUDIT_IB_v108.18.md`.
 
 НЕИЗМЕНЁННЫЕ ГРАНИЦЫ
 - `data/instructions/gov_*.txt` не изменялись. IB-инструкции также не менялись: исправление касается только распознавания одной завершающей точки в обязательном маркере.

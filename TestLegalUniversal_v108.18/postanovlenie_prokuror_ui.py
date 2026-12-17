@@ -1137,6 +1137,20 @@ class PostanovlenieProkuroraDialog(QDialog):
                     f"Заявка уточнения {clarify} уже отправлена — ждём ответ "
                     "ИИ (окно «Уточнение» показывает ожидание)")
                 return
+            # IB appeal step 1: the current question must be answered in the
+            # clarification window; pressing the main step button again must
+            # not silently issue an empty request that merely repeats it.
+            if (modes.is_ib_appeal(self.mode) and str(clarify) == "1"
+                    and cases.ib_clarify_has_unanswered_questions(
+                        self.case, clarify)):
+                self.show_clarify(clarify)
+                self.status.setText(
+                    "Сначала ответьте на текущий вопрос маршрута в окне "
+                    "«Уточнение». Для явной повторной отправки используйте "
+                    "«Повторить уточнение».")
+                diag.event("ui.ib.clarify.duplicate_blocked", node=clarify,
+                           case=str(self.case.number))
+                return
             self._send_clarify_request(clarify)
             return
         kind = self._active_node_kind()
@@ -2698,8 +2712,23 @@ class PostanovlenieProkuroraDialog(QDialog):
             return
         # Уточнение тоже идёт в чистый диалог: память дела заявка несёт в
         # разделе «СВЕДЕНИЯ ПО ДЕЛУ», поэтому ИИ ничего не «забудет».
+        # У IB шага 1 сначала ставим состояние ожидания и только затем
+        # запускаем сигналы отправки/обновления UI: иначе промежуточный refresh
+        # видит старое пустое состояние и ошибочно пишет «сначала вынесите
+        # постановление», хотя clarify уже поставлен в очередь.
+        waiting_state = {
+            "kind": kind,
+            "label": label,
+            "sent_at": time.time(),
+            "when": datetime.now().strftime("%H:%M:%S"),
+        }
+        ib_route_clarify = modes.is_ib_appeal(self.mode) and kind == "1"
+        if ib_route_clarify:
+            self._clarify_waiting = waiting_state
         self.restart_requested.emit(record, str(request_path))
         self._mark_request_sent(f"Уточнение {label}")
+        if not ib_route_clarify:
+            self._clarify_waiting = waiting_state
         # v69 (решение пользователя `send_banner`): окно открывается сразу, но
         # НЕ пустым. В v68 оно поднималось с пустым слоем вопросов и подписью
         # «Нажмите главную кнопку «Этап 2.1-2 (уточнение)»» — то есть звало
@@ -2707,12 +2736,6 @@ class PostanovlenieProkuroraDialog(QDialog):
         # секунд до ответа ИИ (выгрузка 68: заявка ушла в 17:02:35, ответ
         # пришёл в 17:02:59). Теперь до ответа в окне плашка ожидания, а кнопки
         # «Отправить ответы» и «Повторить уточнение» заблокированы.
-        self._clarify_waiting = {
-            "kind": kind,
-            "label": label,
-            "sent_at": time.time(),
-            "when": datetime.now().strftime("%H:%M:%S"),
-        }
         self.show_clarify(kind)
 
     def _send_ib_clarify_preflight(self, kind: str, phase: str) -> None:
