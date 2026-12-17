@@ -1,9 +1,9 @@
-﻿СТРУКТУРА НОВОЙ ВЕРСИИ — TestLegalUniversal_v108.18
+СТРУКТУРА НОВОЙ ВЕРСИИ — TestLegalUniversal_v108.18
 Дата: 2026-12-11 UTC
 
 НАЗНАЧЕНИЕ И ПРОИСХОЖДЕНИЕ
 - Новая копия собрана из `TestLegalUniversal_v108.17_IB-instructions-revision_source.zip`; v108.17 и приложенный архив диагностики сохранены без изменений.
-- Source package: `TestLegalUniversal_v108.18_source.zip` (271 файлов после follow-up IB шага 1; ZIP integrity OK; SHA-256: `71f229152af7d6eccfaf738af6277b86bd1c7b5507f69867c0c8375d43bdd677`). Состав ограничен файлами продукта и его тестами, без Memphis.enc, среды, кэшей и диагностического входного архива.
+- Source package: `TestLegalUniversal_v108.18_source.zip` (273 файла после follow-up IB PNG/status fixes; ZIP integrity OK; SHA-256: `78d62a784d5f7a56b8049cd88b21445ec0c07db264ab19ba5a886f0053d30798`). Состав ограничен файлами продукта и его тестами, без Memphis.enc, среды, кэшей и диагностического входного архива.
 
 ИЗМЕНЁННЫЕ УЗЛЫ
 - `TestLegalUniversal_v108.18/main.py`, метод `MainWindow._gov_service_answer`: `pgov.extract_ai_answer()` вызывается до вычисления условия `exact_enough_marker`; `ogp_chain.is_enough_line()` допускает точный маркер и его вариант с одной конечной точкой.

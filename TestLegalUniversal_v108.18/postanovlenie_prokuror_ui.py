@@ -5026,6 +5026,12 @@ class PostanovlenieProkuroraDialog(QDialog):
         # v67 (п.4): если окно «Постановления» открыто — список перечитывается,
         # но только когда на диске что-то изменилось (см. `_refresh_docs_window`).
         self._refresh_docs_window(defer_if_busy=True)
+        # Keep the main-window IB summary in sync with the selected case and
+        # route changes, without changing the form's own status badge.
+        parent = self.parent()
+        refresh_status = getattr(parent, "_refresh_active_ib_main_status", None)
+        if callable(refresh_status):
+            refresh_status()
 
     def _on_appeal_changed(self) -> None:
         """Подсказка у поля «Обращение» (v37, v42, v49).

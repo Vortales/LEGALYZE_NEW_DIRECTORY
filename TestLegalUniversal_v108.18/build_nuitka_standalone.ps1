@@ -123,6 +123,7 @@ $buildArgs = @(
     "--include-module=postanovlenie_prokuror_ui",
     "--include-module=doc_render",
     "--include-module=workflow_core",
+    "--include-module=ib_status",
     "--include-module=win32_embed",
     "--include-module=win32_hotkeys",
 

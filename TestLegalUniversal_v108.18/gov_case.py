@@ -6223,7 +6223,11 @@ def node_document_request(case: GovCase, kind, prosecutor: str = "") -> str:
         # остаётся прежним (как в v67), а пересобрать его можно кнопкой
         # «Адаптировать цепочку».
         reason = ogp_stages.adaptive_reason(case)
-        if reason:
+        # A petition is a standalone marked letter: its machine contract in
+        # ib_common forbids any trailing plan/explanation. Keep the pending
+        # adaptive reason in case state so the next separate request can rebuild
+        # the remaining chain without contaminating the petition response.
+        if reason and not petition_step:
             lines.append("АДАПТАЦИЯ ЦЕПОЧКИ (повод: " + reason + "). Сначала "
                          "верни постановление этого шага, а затем — если по "
                          f"сведениям дела остаток {_chain_of(case)} нужно "

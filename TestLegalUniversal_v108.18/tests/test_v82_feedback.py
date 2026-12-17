@@ -798,7 +798,7 @@ class FeedbackLabelTests(unittest.TestCase):
         setter = _method("main.py", "MainWindow", "_set_status")
         self.assertIn("self._update_feedback_label()", setter)
         self.assertLess(setter.index("self._update_feedback_label()"),
-                        setter.index("self._elided_status(text)"))
+                        setter.index("self._elided_status(display_text)"))
 
     def test_status_room_counts_the_label_only_when_visible(self):
         room = _method("main.py", "MainWindow", "_status_room")

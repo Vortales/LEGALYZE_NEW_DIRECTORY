@@ -94,6 +94,7 @@ import ogp_stages
 import postanovlenie_prokuror_data as pgov
 import gov_case as pcases
 import ib_case
+import ib_status
 import doc_layout as dl
 import dossier               # v72: итоговое «Дело» после этапа 3 (PNG + HTML)
 import warrant_law           # v72: справочник ордеров (ст. 6 Закона «О системе ордеров»)
@@ -5332,6 +5333,30 @@ class MainWindow(QMainWindow):
             == FEEDBACK_STATUS_READY
         label.setVisible(bool(ready))
 
+    def _active_ib_main_status(self):
+        """Краткое состояние активного IB-дела для нижней строки GUI."""
+        dialog = getattr(self, "_gov_dialog", None)
+        case = getattr(dialog, "case", None) if dialog is not None else None
+        if case is None:
+            return None
+        mode = gmodes.normalize(getattr(dialog, "mode", "") or
+                                getattr(self, "_gov_mode", ""))
+        summary = ib_status.main_window_status(case, mode)
+        if not summary:
+            return None
+        label, semantic_color = summary
+        color = {
+            ib_status.WARNING: "#f59e0b",
+            ib_status.SUCCESS: THEME["ok"],
+            ib_status.NEUTRAL: THEME["muted"],
+        }.get(semantic_color, THEME["muted"])
+        return f"IB: {label}", color
+
+    def _refresh_active_ib_main_status(self):
+        """Refresh only the technical-ready line; never overwrite an alert."""
+        if getattr(self, "_status_text", "") == FEEDBACK_STATUS_READY:
+            self._set_status(FEEDBACK_STATUS_READY, THEME["ok"])
+
     def _set_status(self, text: str, color: str = None):
         """Строка состояния внизу главного окна (v76).
 
@@ -5341,13 +5366,23 @@ class MainWindow(QMainWindow):
         меняй размер окна ни в коем случае, браузер не двигай»).
         """
         text = str(text or "")
+        # Keep the original status token for the feedback-label contract; the
+        # visible/tooltip string may add the active IB case summary below.
         self._status_text = text
+        display_text = text
+        display_color = color or THEME["muted"]
+        if text == FEEDBACK_STATUS_READY:
+            ib_status_row = self._active_ib_main_status()
+            if ib_status_row:
+                ib_label, ib_color = ib_status_row
+                display_text = f"{text} · {ib_label}"
+                display_color = ib_color
         self.status_label.setStyleSheet(
-            f"color: {color or THEME['muted']}; font-size: 9px; border: none;"
+            f"color: {display_color}; font-size: 9px; border: none;"
         )
-        self.status_label.setToolTip(text)
+        self.status_label.setToolTip(display_text)
         self._update_feedback_label()
-        self.status_label.setText(self._elided_status(text))
+        self.status_label.setText(self._elided_status(display_text))
 
     def _status_room(self) -> int:
         """Сколько пикселей внизу слева свободно под текст статуса (v76)."""
@@ -7049,6 +7084,7 @@ class MainWindow(QMainWindow):
             # перезагружается с чистым чатом.
             dlg.case_closed.connect(self._on_gov_case_closed)
             self._gov_dialog = dlg
+            self._refresh_active_ib_main_status()
             # v49 (замечание пользователя): «окна и кнопки „Проверка ИИ“,
             # „Сформировать“ и схожие не должны закрывать окно „Постановление
             # Обращение №“ — форма должна обновляться по отправленному запросу
@@ -7090,6 +7126,8 @@ class MainWindow(QMainWindow):
     def _on_gov_dialog_finished(self, _result=0):
         """Форма «Постановление» закрыта пользователем (v49)."""
         self._gov_dialog = None
+        if getattr(self, "_status_text", "") == FEEDBACK_STATUS_READY:
+            self._set_status(FEEDBACK_STATUS_READY, THEME["ok"])
 
     # ─────────────────────────── v60: «Обращение в ОГП» ──────────────────
 
@@ -12083,9 +12121,9 @@ class MainWindow(QMainWindow):
             store.save(case)
             self._pending_answer_received(node_kind)
             self._set_status(
-                "Ходатайство IB сформировано отдельным документом (не постановление). "
-                "Это не подтверждает его подачу или передачу материала ОГП.",
-                THEME["ok"])
+                "Ходатайство IB сформировано, но не отправлено в ОГП "
+                "и не подтверждает передачу материала.",
+                THEME["accent"])
             dialog = getattr(self, "_gov_dialog", None)
             refresh = getattr(dialog, "_refresh_case_view", None)
             if callable(refresh):

@@ -88,7 +88,7 @@ def test_petition_renderer_is_separate_and_ib_branded():
     renderer = (ROOT / "ib_render.py").read_text(encoding="utf-8")
     assert "_apply_ib_petition_answer(text)" in source
     assert "render_ib_petition_text(" in source
-    assert "Ходатайство IB сформировано отдельным документом (не постановление)" in source
+    assert "Ходатайство IB сформировано, но не отправлено в ОГП" in source
     petition_renderer = renderer.split("def render_ib_petition_text", 1)[1]
     assert "assets = assets.for_ib()" in petition_renderer
     assert "ПОСТАНОВИЛ:" not in petition_renderer
@@ -130,6 +130,32 @@ def test_petition_renderer_writes_descriptive_folder_and_actual_png_name(tmp_pat
     assert {path.name for path in folder.iterdir()} == {
         "Ходатайство IB.txt", "ИИ-ответ.txt", stem + " — стр. 1.png"}
     assert paths[0].is_file() and paths[0].stat().st_size > 1000
+
+
+def test_petition_response_stays_marker_only_and_adaptation_waits_for_next_request():
+    case = gov_case.GovCase(
+        number="IB-ADAPT", mode=gov_modes.MODE_IB_REVIEW,
+        ib_route_status=gov_case.IB_ROUTE_PENDING, adaptive=True)
+    case.apply_chains([{
+        "letter": "Z", "title": "Адаптивный вариант", "steps": [
+            {"title": "Об истребовании видео", "kind": "request",
+             "activity": "Запрос материалов"},
+        ],
+    }])
+    case.work_adapt_pending = True
+
+    petition_request = gov_case.node_document_request(case, "2.1", "Сотрудник IB")
+    assert "===IB-ЗАПРОС ОГП===" in petition_request
+    assert "===КОНЕЦ IB-ЗАПРОСА ОГП===" in petition_request
+    assert "не добавляй цепочку или пояснения" in petition_request
+    assert "АДАПТАЦИЯ ЦЕПОЧКИ" not in petition_request
+    assert case.work_adapt_pending  # defer; do not consume/reset the pending plan reason
+
+    # The chain remains eligible for adaptation in the next separate node request.
+    case.mark_work_step(1, doc_number="", png="", verdict="")
+    next_request = gov_case.node_document_request(case, "2.2", "Сотрудник IB")
+    assert "АДАПТАЦИЯ ЦЕПОЧКИ (повод:" in next_request
+    assert "===IB-ЗАПРОС ОГП===" not in next_request
 
 
 def test_ib_petition_and_internal_preflight_do_not_consume_official_ordinals():
