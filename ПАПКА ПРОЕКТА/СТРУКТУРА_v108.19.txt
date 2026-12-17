@@ -1,0 +1,29 @@
+СТРУКТУРА НОВОЙ ВЕРСИИ — TestLegalUniversal_v108.19
+Дата фиксации: 2026-12-11 UTC
+Основа: `TestLegalUniversal_v108.18` на текущей PR-ветке. v108.18 остаётся исторической копией; в v108.19 создаётся новая тестовая папка.
+
+КОРЕНЬ И ПОСТАВКА
+- `TestLegalUniversal_v108.19/` — приложение и встроенные данные IB/Government.
+- `TestLegalUniversal_v108.19_source.zip` — source package, 115 файлов, integrity OK; SHA-256 `1157ffb568637442e9df6b3d8513ad4aced2b8ee15e6e0b4205b1f51579bfa5e`.
+- Только актуальная регрессия находится в `TestLegalUniversal_v108.19/tests/test_v10819_ib_petition_png.py`. Старые тесты в новую папку не переносились и не запускались; прежняя v108.18 с историческими тестами не удалялась.
+
+ИЗМЕНЁННЫЕ УЗЛЫ
+- `main.py::_apply_ib_petition_answer`: добавлены размеры/наличие маркеров в rejection event без логирования тела ответа; проверяется непустой PNG перед сохранением done-state; при renderer exception сохраняются каталог, тип/текст ошибки и длины ответа/тела, а статус показывает конкретную ошибку.
+- `postanovlenie_prokuror_data.py::_region_score`: точный законченный блок IB-маркеров — высокий приоритет при `want="document"`, последнее равнозначное окно побеждает.
+- `ib_documents.py::contains_decree_structure`: ложный Government parser не используется для письма; блокируются только явные секции постановления.
+- `ib_render.py`: IB-only petition renderer и bundled IB coat/stamp проверены интеграционно; сами его стили/алгоритм в этом follow-up не менялись.
+- `config.py`: `CURRENT_VERSION=2.51.8`, `RELEASE_DATE=2026-12-11`, `TRIAL_DAYS=14`; `build_nuitka_standalone.ps1`/`СБОРКА_NUITKA.txt`: `2.51.8.0`.
+
+РЕГРЕССИОННЫЙ ТЕСТ
+- Дословный ответ пользователя с маркерами и пробелами, предыдущий decree-регион в captured chat, выбор latest IB-region, извлечение, точная проверка структуры, реальный PNG через `pgov.gov_assets(ROOT).for_ib()`, повторная проверка формата `PNG` через Pillow.
+- Результат: 2 passed. `compileall`, `git diff --check`, ZIP integrity проходят.
+- Полный Windows/Nuitka executable и GUI smoke test не выполнялись в Linux.
+
+ИНСТРУКЦИИ И ГРАНИЦЫ
+- Проверены `data/instructions/ib_common.txt`, `ib_review.txt`, `ib_decree.txt`, `ПРОМТ ИНСТРУКЦИЯ/promt 1.59.txt`: точные маркеры и body-only contract уже совпадают с кодом; дополнительное изменение не требуется.
+- Не менялись маршруты, вложения/Send, Memphis.enc, документы IB по ситуации, Government-маршруты и protected IAD/ID.
+
+АУДИТЫ
+- `TestLegalUniversal_v108.19/AUDIT_IB_v108.19.md` — доказательства/границы live trace и test simulation.
+- `TestLegalUniversal_v108.19/CHANGELOG_v108.19.md` — краткое изменение версии.
+- `ПАПКА ПРОЕКТА/АУДИТ_IB_PETITION_PNG_v108.19.md` — сводка случая и текущего успешного прогона.

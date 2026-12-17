@@ -1,4 +1,4 @@
-﻿КАРТА ПРОЕКТА — снимки TestLegalUniversal_v92 и рабочая версия TestLegalUniversal_v93
+КАРТА ПРОЕКТА — снимки TestLegalUniversal_v92 и рабочая версия TestLegalUniversal_v93
 Обновлено: правки сценариев повторных уточнений и финального дела (v93).
 
 1. КОРЕНЬ РЕПОЗИТОРИЯ
@@ -147,3 +147,9 @@
 - Каноническая инструкция проекта одна: `ПАПКА ПРОЕКТА/ИНСТРУКЦИЯ ПРОЕКТА.txt`; содержимое правила 21 из `ИНСТРУКЦИЯ ПРОЕКТА_v108.8.txt` объединено, дубликат удалён.
 
 - **Follow-up `TestLegalUniversal_v108.18` (IB clarification step 1):** the diagnostic confirmed one competence check followed by a distinct route-clarification request, a stale interim UI state before waiting registration, and one additional clarify before the route question was answered. The scoped fix reopens the unanswered question on main-step re-entry and registers waiting before UI signals. Petition formatting was not changed: no PNG/raw petition reply existed in the diagnostic. 40 target suites + 6 focused waiting regressions passed; GUI validation is pending. Details: `TestLegalUniversal_v108.18/AUDIT_IB_v108.18.md`; source archive: `TestLegalUniversal_v108.18_source.zip` (271 files, SHA-256 `71f229152af7d6eccfaf738af6277b86bd1c7b5507f69867c0c8375d43bdd677`).
+
+АКТУАЛЬНОЕ ПРОДОЛЖЕНИЕ — TestLegalUniversal_v108.19, PNG ходатайства IB
+- `TestLegalUniversal_v108.19/` собран как новая копия текущей v108.18. В новой версии в `tests/` оставлен только актуальный точный регрессионный тест `test_v10819_ib_petition_png.py`; историческая v108.18 и её тесты не удалялись и в этом прогоне не запускались.
+- Точный скопированный пользователем ответ проходит выбор ответа, маркерное извлечение и реальный IB PNG renderer с проверкой PNG-файла. В `main.py` добавлена проверка наличия/непустоты файла и диагностика renderer failure/reject без записи текста пользователя.
+- Версия приложения `2.51.8`, `RELEASE_DATE=2026-12-11`, 14 дней. Исходный пакет `TestLegalUniversal_v108.19_source.zip`; отчёт: `ПАПКА ПРОЕКТА/АУДИТ_IB_PETITION_PNG_v108.19.md`; подробная карта: `ПАПКА ПРОЕКТА/СТРУКТУРА_v108.19.txt`.
+- Проверены `ib_common.txt`, `ib_review.txt`, `ib_decree.txt` и `promt 1.59.txt`; изменений не требуется. Windows/Nuitka GUI smoke test ожидает сборку/проверку на Windows.
