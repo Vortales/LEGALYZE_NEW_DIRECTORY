@@ -186,7 +186,12 @@ def extract_petition_text(text: str) -> str:
 
 def render_ib_petition_text(text: str, target_dir: str | Path, stem: str,
                             assets=None) -> list[Path]:
-    """Render a request/letter, not a decree, using only IB visual assets."""
+    """Render a standalone IB petition using the decree page's typography.
+
+    The petition's wording/order stays untouched. Only visual hierarchy,
+    alignment, paragraph indentation, justification and signature/seal placement
+    mirror the established Government decree template.
+    """
     body = extract_petition_text(text)
     if not body:
         raise ValueError("Не найден текст ходатайства IB")
@@ -201,65 +206,173 @@ def render_ib_petition_text(text: str, target_dir: str | Path, stem: str,
 
     width, height = layout.PAGE_W, layout.PAGE_H
     margin = layout.MARGIN_X
+    center = width // 2
+    right = width - margin
+    max_width = width - margin * 2
     top = layout.MARGIN_TOP
-    bottom = height - layout.MARGIN_BOTTOM - 180
-    font = assets.fonts.get(27, "body")
-    font_small = assets.fonts.get(21, "body")
-    font_head = assets.fonts.get(28, "bold")
-    line_height = 41
-    pages: list[Image.Image] = []
-    page = Image.new("RGB", (width, height), WHITE)
+    line_h = 44
+    bottom_limit = height - layout.MARGIN_BOTTOM - 120
+    font_body = assets.fonts.get(28, "body")
+    font_recipient = assets.fonts.get(26, "body")
+    font_subtitle = assets.fonts.get(28, "italic")
+    font_section = assets.fonts.get(30, "body")
+    font_title = assets.fonts.get(40, "bold")
+    font_dept = assets.fonts.get(32, "bold")
+    font_unit = assets.fonts.get(25, "body")
+    font_footer = assets.fonts.get(22, "sans")
+
+    lines = body.replace("\r\n", "\n").replace("\r", "\n").splitlines()
+    title_index = next((i for i, line in enumerate(lines)
+                        if re.match(r"^\s*ХОДАТАЙСТВО\b", line, re.IGNORECASE)), -1)
+    if title_index < 0:
+        raise ValueError("В тексте IB не найден заголовок «Ходатайство»")
+    recipient_lines = [line.strip() for line in lines[:title_index] if line.strip()]
+    title_line = lines[title_index].strip()
+    subtitle_line = ""
+    content_start = title_index + 1
+    while content_start < len(lines) and not lines[content_start].strip():
+        content_start += 1
+    if content_start < len(lines) and re.match(r"^\s*о\s+", lines[content_start], re.IGNORECASE):
+        subtitle_line = lines[content_start].strip()
+        content_start += 1
+    content_lines = lines[content_start:]
+    footer_lines = [line.strip() for line in content_lines
+                    if re.match(r"^(?:Дата|Подпись)\s*:", line.strip(), re.IGNORECASE)]
+    content_lines = [line for line in content_lines
+                     if not re.match(r"^(?:Дата|Подпись)\s*:",
+                                     line.strip(), re.IGNORECASE)]
+
+    page = layout._new_page(assets)
     draw = ImageDraw.Draw(page)
+    pages: list[Image.Image] = []
 
-    def header() -> None:
-        nonlocal draw
-        crest = Image.open(assets.coat).convert("RGBA")
-        crest.thumbnail((185, 185), Image.Resampling.LANCZOS)
-        page.paste(crest, (margin, top), crest)
-        draw.text((width // 2 + 55, top + 16),
-                  "ФЕДЕРАЛЬНОЕ РАССЛЕДОВАТЕЛЬСКОЕ БЮРО",
-                  font=font_head, fill=ACCENT, anchor="ma")
-        draw.text((width // 2 + 55, top + 63), "INTELLIGENCE BRANCH (IB)",
-                  font=font_small, fill=MUTED, anchor="ma")
-        draw.line((margin, top + 205, width - margin, top + 205),
-                  fill=LINE, width=2)
+    def letterhead(cont: bool = False) -> int:
+        """Use the same centered IB crest/department hierarchy as decrees."""
+        y = top
+        logo_bottom = layout._paste_logo(page, assets.coat, 260, center, y)
+        y = (logo_bottom + 18) if logo_bottom > y else (y + 8)
+        draw.text((center, y), "ФЕДЕРАЛЬНОЕ РАССЛЕДОВАТЕЛЬСКОЕ БЮРО",
+                  font=font_dept, fill=ACCENT, anchor="ma")
+        y += 42
+        draw.text((center, y), "INTELLIGENCE BRANCH (IB)",
+                  font=font_unit, fill=MUTED, anchor="ma")
+        y += 42
+        draw.line((margin, y, width - margin, y), fill=LINE, width=2)
+        y += 34
+        if cont:
+            draw.text((center, y), title_line.upper(),
+                      font=assets.fonts.get(26, "bold"), fill=MUTED, anchor="ma")
+            y += 54
+        return y
 
-    header()
-    y = top + 232
-    text_width = width - margin * 2
+    y = letterhead()
 
     def new_page() -> None:
         nonlocal page, draw, y
         pages.append(page)
-        page = Image.new("RGB", (width, height), WHITE)
+        page = layout._new_page(assets)
         draw = ImageDraw.Draw(page)
-        header()
-        y = top + 232
+        y = letterhead(cont=True)
 
-    for paragraph_text in body.splitlines():
-        if not paragraph_text.strip():
-            y += line_height // 2
-            continue
-        wrapped = _wrap(draw, paragraph_text, font, text_width)
-        for line in wrapped:
-            if y + line_height > bottom:
+    def ensure_space(lines_needed: int = 1, *, reserve_footer: bool = True) -> None:
+        nonlocal y
+        limit = bottom_limit if reserve_footer else height - 140
+        if y + line_h * lines_needed > limit:
+            new_page()
+
+    # Recipient and sender retain their original order, styled as a right-side
+    # address block like the metadata on the established decree form.
+    address_width = int(max_width * 0.76)
+    for item in recipient_lines:
+        wrapped = _wrap(draw, item, font_recipient, address_width)
+        for row in wrapped:
+            ensure_space()
+            draw.text((right, y), row, font=font_recipient, fill=INK, anchor="ra")
+            y += 38
+    if recipient_lines:
+        y += 24
+
+    # The original title and its subtitle are not rewritten or reordered.
+    ensure_space(3)
+    draw.text((center, y), title_line.upper(), font=font_title,
+              fill=INK, anchor="ma")
+    y += 58
+    if subtitle_line:
+        subtitle_rows = _wrap(draw, subtitle_line, font_subtitle, max_width)
+        for row in subtitle_rows:
+            ensure_space()
+            draw.text((center, y), row, font=font_subtitle,
+                      fill=INK, anchor="ma")
+            y += 42
+    y += 24
+
+    def justified_paragraph(value: str, indent: int, gap: int) -> None:
+        nonlocal y
+        rows = layout._wrap_rows(draw, value, font_body, max_width,
+                                 first_width=max_width - indent)
+        printed = 0
+        while printed < len(rows):
+            room = int((bottom_limit - y) // line_h)
+            if room <= 0:
                 new_page()
-            draw.text((margin, y), line, font=font, fill=INK)
-            y += line_height
-    # An IB seal belongs on the request form. Do not borrow Government artwork.
-    stamp = Image.open(assets.stamp).convert("RGBA")
-    stamp.thumbnail((280, 280), Image.Resampling.LANCZOS)
-    page.paste(stamp, (width - margin - stamp.width, height - margin - stamp.height), stamp)
-    pages.append(page)
+                room = int((bottom_limit - y) // line_h)
+            if room <= 0:
+                raise ValueError("Не хватает места для строки ходатайства")
+            chunk = rows[printed:printed + room]
+            y = layout.draw_rows(
+                draw, chunk, font_body, margin, y, max_width, line_h, INK,
+                first_indent=(indent if printed == 0 else 0))
+            printed += len(chunk)
+            if printed < len(rows):
+                new_page()
+        y += gap
 
+    for raw in content_lines:
+        value = raw.strip()
+        if not value:
+            y += 20
+            continue
+        if re.match(r"^ПРОШУ(?:\s|:|$)", value, re.IGNORECASE):
+            ensure_space(2)
+            y += 10
+            draw.text((center, y), value, font=font_section,
+                      fill=ACCENT, anchor="ma")
+            y += 54
+            continue
+        if re.match(r"^\d+[.)]\s*", value):
+            justified_paragraph(value, layout.RED_LINE_POINTS_PX, 12)
+        else:
+            justified_paragraph(value, layout.RED_LINE_PX, 16)
+
+    text_bottom = y
+    # The seal/signature zone follows the same geometry as the decree footer;
+    # the supplied date/signature text above remains in its original sequence.
+    stamp_top = text_bottom + 20
+    if assets.stamp and Path(assets.stamp).is_file():
+        stamp_size, stamp_top, stamp_center = layout.stamp_geometry(
+            text_bottom, government=False)
+        layout._paste_logo(page, assets.stamp, stamp_size, stamp_center,
+                           stamp_top, opacity=0.92, tilt=layout.stamp_tilt())
+    # Date and signer remain the final textual elements, like the decree's
+    # signature block; align them right beside the IB seal instead of leaving
+    # them stranded at the bottom-left of the body.
+    signature_y = max(text_bottom + 14, stamp_top + 8)
+    for value in footer_lines:
+        draw.text((right, signature_y), value, font=font_recipient,
+                  fill=INK, anchor="ra")
+        signature_y += 40
+
+    pages.append(page)
     paths: list[Path] = []
     total = len(pages)
     for index, image in enumerate(pages, 1):
         foot = ImageDraw.Draw(image)
         foot.line((margin, height - 115, width - margin, height - 115),
                   fill=LINE, width=1)
-        foot.text((width // 2, height - 84), f"{index} / {total}",
-                  font=font_small, fill=MUTED, anchor="mm")
+        foot.text((center, height - 84), f"стр. {index} из {total}",
+                  font=font_footer, fill=MUTED, anchor="ma")
+        foot.text((margin, height - 84), "INTELLIGENCE BRANCH (IB)",
+                  font=font_footer, fill=MUTED, anchor="la")
         path = target_dir / f"{stem} — стр. {index}.png"
         image.save(path, "PNG", dpi=(layout.DPI, layout.DPI))
         paths.append(path)

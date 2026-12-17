@@ -44,7 +44,8 @@ for _line in (
     USER_ANSWER = USER_ANSWER.replace(_line + "\n", _line + "  \n", 1)
 
 
-def test_exact_user_reply_becomes_standalone_petition_png_even_with_chat_history(tmp_path):
+def test_exact_user_reply_becomes_standalone_petition_png_even_with_chat_history(
+        tmp_path, monkeypatch):
     old_decree = (
         "Ответ в режиме ИИ\n"
         "===ПОСТАНОВЛЕНИЕ===\nУСТАНОВИЛ:\nСтарый Government-ответ.\n"
@@ -82,11 +83,40 @@ def test_exact_user_reply_becomes_standalone_petition_png_even_with_chat_history
         captured_page, "", want="document") or captured_page
     assert answer == selected
 
+    draw_calls = []
+    original_draw = ib_render.ImageDraw.Draw
+
+    class DrawRecorder:
+        def __init__(self, image):
+            self.delegate = original_draw(image)
+
+        def text(self, xy, value, *args, **kwargs):
+            draw_calls.append((str(value), xy, kwargs.get("anchor")))
+            return self.delegate.text(xy, value, *args, **kwargs)
+
+        def __getattr__(self, name):
+            return getattr(self.delegate, name)
+
+    monkeypatch.setattr(ib_render.ImageDraw, "Draw", DrawRecorder)
     pages = ib_render.render_ib_petition_text(
         answer, tmp_path, "Ходатайство в ОГП о передаче обращения",
         assets=pgov.gov_assets(ROOT).for_ib(),
     )
     assert len(pages) == 1
+    page_center = ib_render.layout.PAGE_W // 2
+    page_right = ib_render.layout.PAGE_W - ib_render.layout.MARGIN_X
+    assert any(value == "ФЕДЕРАЛЬНОЕ РАССЛЕДОВАТЕЛЬСКОЕ БЮРО"
+               and xy[0] == page_center and anchor == "ma"
+               for value, xy, anchor in draw_calls)
+    assert any(value == "ХОДАТАЙСТВО" and xy[0] == page_center and anchor == "ma"
+               for value, xy, anchor in draw_calls)
+    assert any(value == "ПРОШУ:" and xy[0] == page_center and anchor == "ma"
+               for value, xy, anchor in draw_calls)
+    assert any(value.startswith("В Офис Генерального прокурора")
+               and xy[0] == page_right and anchor == "ra"
+               for value, xy, anchor in draw_calls)
+    assert any(value.startswith("Подпись:") and xy[0] == page_right
+               and anchor == "ra" for value, xy, anchor in draw_calls)
     assert pages[0].is_file() and pages[0].stat().st_size > 0
     with Image.open(pages[0]) as image:
         assert image.format == "PNG"
