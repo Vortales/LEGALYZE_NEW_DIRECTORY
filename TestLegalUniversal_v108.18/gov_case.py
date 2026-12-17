@@ -347,6 +347,17 @@ def node_folder(root, case: "GovCase", kind, doc_type: str = "",
                         step_number=step, doc_type=doc_type, create=create)
 
 
+def ib_petition_folder(root, case: "GovCase", kind) -> Path:
+    """Descriptive-only folder for the standalone IB→OGP petition.
+
+    Keep it beside the chain's step folders, but do not use an ordinal or the
+    official decree naming scheme for the petition itself.
+    """
+    title = "Ходатайство ОГП о передаче обращения в IB"
+    step_folder = node_folder(root, case, kind, title, create=False)
+    return step_folder.parent / title
+
+
 def node_folder_guess(root, case: "GovCase", kind, doc_number: str = ""):
     """Папка узла ДО разбора ответа ИИ (v67, находка 2).
 
@@ -726,6 +737,34 @@ class GovCase:
         if not base:
             return ""
         key = str(kind or "").strip()
+        if modes.is_ib_appeal(self.case_mode()):
+            # The preliminary IB review and the OGP petition are not official
+            # decrees. While transfer is unconfirmed every node is internal
+            # except the standalone petition, which is rendered without a
+            # number by main.py. Once transfer is confirmed, assign official
+            # decree ordinals by the order in which they are first requested,
+            # not by their positions in the chain. Existing frozen ordinals
+            # remain stable.
+            try:
+                step_number = int(key.split(".", 1)[1]) if key.startswith("2.") else 0
+            except (IndexError, ValueError):
+                step_number = 0
+            petition_node = bool(step_number and any(
+                int(step.get("n") or 0) == step_number
+                and self._ib_is_petition_step(step)
+                for step in self.current_plan()))
+            if petition_node or self.ib_route_status != IB_ROUTE_TRANSFERRED:
+                self.doc_index.pop(key, None)
+                return ""
+            index = int(self.doc_index.get(key) or 0)
+            if not index:
+                used = {int(value) for value in (self.doc_index or {}).values()
+                        if int(value or 0) > 0}
+                index = 1
+                while index in used:
+                    index += 1
+                self.doc_index[key] = index
+            return dl.document_number(base, index)
         # v87 (`first_doc_index_one`): у проверки ситуации надзорного режима
         # своего постановления НЕТ — узел «1» не должен занимать первый
         # номер, иначе первое постановление цепочки печатается «0001-2»

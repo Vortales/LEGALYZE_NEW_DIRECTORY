@@ -643,7 +643,8 @@ class QueueTests(unittest.TestCase):
         main = _src("main.py")
         index = main.index("def _apply_gov_answer")
         before = main[:index].rstrip()
-        self.assertTrue(before.endswith("@pyqtSlot(str)"),
+        self.assertTrue(before.endswith("@pyqtSlot(str)\n    @diag.trace")
+                        or before.endswith("@pyqtSlot(str)"),
                         before[-80:])
         for name in ("def _gov_answer_folder", "def _auto_document_request",
                      "def _drain_pending_queue"):

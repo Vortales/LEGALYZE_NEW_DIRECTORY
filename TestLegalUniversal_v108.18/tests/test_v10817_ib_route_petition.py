@@ -1,6 +1,8 @@
 from pathlib import Path
 
 import doc_render
+import doc_layout
+import diagnostics
 import gov_case
 import gov_modes
 import ib_render
@@ -54,7 +56,31 @@ def test_petition_marker_parser_excludes_chain_and_rejects_nonpetition():
     extracted = ib_render.extract_petition_text(response)
     assert "ХОДАТАЙСТВО" in extracted
     assert "Истребовать видео" not in extracted
+    mixed_response = (
+        "===IB-ЗАПРОС ОГП===\nХОДАТАЙСТВО о передаче обращения\n"
+        "Прошу передать материал.\n===КОНЕЦ IB-ЗАПРОСА ОГП===\n"
+        "ПОСТАНОВЛЕНИЕ № 1\nНомер: 1\nПОСТАНОВИЛ:\n1. Передать обращение."
+    )
+    petition_only = ib_render.extract_petition_text(mixed_response)
+    assert "Прошу передать материал" in petition_only
+    assert "ПОСТАНОВИЛ" not in petition_only
+    assert "Номер: 1" not in petition_only
     assert ib_render.extract_petition_text("===IB-ЗАПРОС ОГП===\nпостановление\n") == ""
+
+
+def test_petition_dispatch_precedes_decree_field_parsing_and_fails_closed():
+    source = (ROOT / "main.py").read_text(encoding="utf-8")
+    handler = source.split("def _apply_gov_answer", 1)[1]
+    route_call = handler.index("_apply_ib_petition_answer(text)")
+    field_parse = handler.index("pgov.parse_gov_answer(text)")
+    assert route_call < field_parse
+    assert "if not has_fields and self._apply_ib_petition_answer" not in handler
+    petition = source.split("def _apply_ib_petition_answer", 1)[1].split(
+        "@pyqtSlot(str)\n    @diag.trace\n    def _apply_gov_answer", 1)[0]
+    assert "if not body or body_has_decree_fields" in petition
+    assert "return True" in petition
+    assert "ib_petition_folder(root, case, node_kind)" in petition
+    assert "doc_number=\"\"" in petition
 
 
 def test_petition_renderer_is_separate_and_ib_branded():
@@ -74,15 +100,72 @@ def test_petition_renderer_is_separate_and_ib_branded():
     assert "Ходатайство остаётся отдельным шагом" in ui
 
 
-def test_petition_renderer_writes_a_standalone_png(tmp_path):
+def test_petition_renderer_writes_descriptive_folder_and_actual_png_name(tmp_path):
     assets = doc_render.DocAssets(ROOT)
     response = (
         "===IB-ЗАПРОС ОГП===\nХОДАТАЙСТВО о передаче обращения\n"
         "Прошу передать материал.\n===КОНЕЦ IB-ЗАПРОСА ОГП==="
     )
-    paths = ib_render.render_ib_petition_text(response, tmp_path, "Ходатайство", assets)
+    case = gov_case.GovCase(
+        number="1", mode=gov_modes.MODE_IB_REVIEW,
+        ib_route_status=gov_case.IB_ROUTE_PENDING)
+    case.numbering = doc_layout.NEW_NUMBERING
+    case.doc_base = "0001"
+    case.apply_chains([{
+        "letter": "A", "title": "Основной путь", "steps": [
+            {"title": "Истребовать видеозапись", "kind": "request"},
+        ],
+    }])
+    folder = gov_case.ib_petition_folder(tmp_path, case, "2.1")
+    assert folder.name == "Ходатайство ОГП о передаче обращения в IB"
+    assert "0001-1" not in str(folder)
+    folder.mkdir(parents=True)
+    (folder / "Ходатайство IB.txt").write_text("Ходатайство", encoding="utf-8")
+    (folder / "ИИ-ответ.txt").write_text("Ходатайство", encoding="utf-8")
+    stem = "Ходатайство ОГП о передаче обращения в IB"
+    paths = ib_render.render_ib_petition_text(response, folder, stem, assets)
     assert len(paths) == 1
+    assert paths[0].name == stem + " — стр. 1.png"
+    assert not paths[0].name.startswith("0001-")
+    assert {path.name for path in folder.iterdir()} == {
+        "Ходатайство IB.txt", "ИИ-ответ.txt", stem + " — стр. 1.png"}
     assert paths[0].is_file() and paths[0].stat().st_size > 1000
+
+
+def test_ib_petition_and_internal_preflight_do_not_consume_official_ordinals():
+    case = gov_case.GovCase(
+        number="1", mode=gov_modes.MODE_IB_REVIEW,
+        ib_route_status=gov_case.IB_ROUTE_PENDING)
+    case.numbering = doc_layout.NEW_NUMBERING
+    case.doc_base = "0001"
+    case.apply_chains([{
+        "letter": "A", "title": "Основной путь", "steps": [
+            {"title": "Истребовать видеозапись", "kind": "request"},
+            {"title": "Получить объяснения", "kind": "request"},
+        ],
+    }])
+    case.doc_index["2.1"] = 1  # simulate an ordinal reserved by the old bug
+    assert case.doc_number_for("1") == ""
+    assert case.doc_number_for("2.1") == ""
+    assert "2.1" not in case.doc_index
+
+    case.ib_route_status = gov_case.IB_ROUTE_TRANSFERRED
+    case.sync_ib_route_steps()
+    # Sequence follows actual decree generation, not the step position.
+    assert case.doc_number_for("2.2") == "0001-1"
+    assert case.doc_number_for("2.1") == "0001-2"
+    assert case.doc_number_for("2.2") == "0001-1"
+
+
+def test_native_crash_metadata_is_minimal_and_contains_the_exception_code():
+    row = diagnostics._native_exception_payload(
+        0xCFFFFFFF, 1, 0x1234, 900, 27, "MainWindow._apply_gov_answer", 1.5)
+    assert row["event"] == "windows.native_exception"
+    assert row["exception_code"] == "0xCFFFFFFF"
+    assert row["exception_flags"] == "0x00000001"
+    assert row["exception_address"] == "0x1234"
+    assert row["active_operation"] == "MainWindow._apply_gov_answer"
+    assert not ({"memory", "dump", "screenshot", "response_text"} & set(row))
 
 
 def test_exact_sufficient_marker_ends_ib_service_wait_early():

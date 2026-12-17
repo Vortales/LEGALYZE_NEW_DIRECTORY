@@ -96,7 +96,7 @@ def test_appeal_mode_internal_approval_not_a_user_question_and_situation_adapts(
 def test_pretransfer_internal_handler_fails_closed_before_any_render():
     main = (ROOT / "main.py").read_text(encoding="utf-8")
     handler = main.split("def _apply_ib_unpublished_workflow_answer", 1)[1].split(
-        "@pyqtSlot(str)\n    def _apply_gov_answer", 1)[0]
+        "@pyqtSlot(str)\n    @diag.trace\n    def _apply_gov_answer", 1)[0]
     assert "case.ib_can_publish_document(node_kind)" in handler
     assert "Постановление не сформировано и не сохранено" in handler
     assert "done=True" in handler

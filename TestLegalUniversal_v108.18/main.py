@@ -11995,6 +11995,7 @@ class MainWindow(QMainWindow):
                 "#f59e0b")
             return True
 
+    @diag.trace
     def _apply_ib_petition_answer(self, text: str) -> bool:
         """Render an active IB→OGP petition as its own form, never as a decree."""
         mode = gmodes.normalize(self._gov_answer_mode())
@@ -12008,14 +12009,21 @@ class MainWindow(QMainWindow):
             number = (str(getattr(self, "_doc_case_number", "") or "").strip()
                       or str(getattr(self, "_gov_intake_case", "") or "").strip())
             case = store.find(number) if number else None
-            if (case is None
-                    or case.ib_route_status != pcases.IB_ROUTE_PENDING):
+            if case is None:
                 return False
             step_number = int(node_kind.split(".", 1)[1])
             step = next((row for row in case.current_plan()
                          if int(row.get("n") or 0) == step_number), {})
             if not case._ib_is_petition_step(step):
                 return False
+            # Once a node is identified as the OGP petition it must never fall
+            # through to the general decree renderer, even if the route changed
+            # while an old response was still visible in the chat.
+            if case.ib_route_status != pcases.IB_ROUTE_PENDING:
+                diag.event("gov.ib.petition.ignored", node=node_kind,
+                           route=str(case.ib_route_status))
+                self._pending_answer_received(node_kind)
+                return True
             request_text = str(getattr(self, "_doc_request_text", "") or "")
             if request_text and pdoc.is_own_request(text, request_text):
                 return True
@@ -12030,18 +12038,29 @@ class MainWindow(QMainWindow):
             answer = pgov.extract_ai_answer(text, request_text, want="document") or text
             import ib_render
             body = ib_render.extract_petition_text(answer)
-            if not body:
-                return False
+            body_has_decree_fields = bool(body and pgov.parse_gov_answer(body))
+            if not body or body_has_decree_fields:
+                # Fail closed: malformed petition replies and decree-shaped
+                # replies stay on the petition route, never reach the general
+                # renderer, and do not create a numbered document.
+                self._doc_handled_text = text
+                self._doc_watch_timer.stop()
+                self._pending_answer_received(node_kind)
+                diag.event("gov.ib.petition.rejected", node=node_kind,
+                           has_petition_text=bool(body),
+                           has_decree_fields=body_has_decree_fields)
+                self._set_status(
+                    "Ответ не содержит отдельного текста ходатайства IB. "
+                    "Постановление не сформировано; запросите ответ ходатайства повторно.",
+                    "#f59e0b")
+                return True
             self._doc_handled_text = text
             self._doc_watch_timer.stop()
             root = self._documents_root()
-            doc_number = pcases.node_doc_number(case, node_kind, "")
-            folder = pcases.node_folder(
-                root, case, node_kind, "Ходатайство о передаче обращения в IB",
-                doc_number=doc_number)
+            descriptive_title = "Ходатайство ОГП о передаче обращения в IB"
+            folder = pcases.ib_petition_folder(root, case, node_kind)
             folder.mkdir(parents=True, exist_ok=True)
-            stem = pcases.node_stem(case, node_kind, doc_number,
-                                    "Ходатайство о передаче обращения в IB")
+            stem = descriptive_title
             (folder / "Ходатайство IB.txt").write_text(body, encoding="utf-8")
             (folder / "ИИ-ответ.txt").write_text(
                 str(text).replace("\r\n", "\n"), encoding="utf-8")
@@ -12050,12 +12069,15 @@ class MainWindow(QMainWindow):
                 body, folder, stem, assets=assets)
             first_png = str(pages[0]) if pages else ""
             verdict = ogp_stages.verdict_of(body)
+            # Purge any pre-fix ordinal that may have been reserved for this
+            # petition node. The petition is descriptive-only, not a decree.
+            case.doc_index.pop(node_kind, None)
             case.set_work_node(
                 node_kind, answer=body, stale=False, done=True,
-                doc_number=doc_number, png=first_png,
+                doc_number="", png=first_png,
                 when=datetime.now().strftime("%d.%m.%Y %H:%M"),
                 verdict=verdict)
-            case.mark_work_step(step_number, doc_number=doc_number,
+            case.mark_work_step(step_number, doc_number="",
                                 png=first_png, verdict=verdict)
             case.sync_work_state()
             store.save(case)
@@ -12070,6 +12092,9 @@ class MainWindow(QMainWindow):
                 refresh()
             diag.event("gov.ib.petition.rendered", node=node_kind,
                        case=str(case.number), pages=len(pages),
+                       png_names=[path.name for path in pages],
+                       text_names=["Ходатайство IB.txt", "ИИ-ответ.txt"],
+                       folder_name=folder.name,
                        published=False, transfer_confirmed=False)
             self._fresh_chat_after_processed_answer("gov.ib.petition")
             return True
@@ -12081,6 +12106,7 @@ class MainWindow(QMainWindow):
             return True
 
     @pyqtSlot(str)
+    @diag.trace
     def _apply_gov_answer(self, text):
         """Документы прокурора: ответ ИИ → ИИ-ответ.txt → PNG."""
         self._doc_answer_busy = False
@@ -12089,13 +12115,20 @@ class MainWindow(QMainWindow):
             return
         if self._apply_ib_unpublished_workflow_answer(text):
             return
+        # Route active OGP-petition nodes before parsing decree fields. The
+        # dedicated handler fails closed for malformed replies; it never lets a
+        # decree-shaped response fall through to render_document().
+        if self._apply_ib_petition_answer(text):
+            return
         request_text = getattr(self, "_doc_request_text", "") or ""
         if request_text and pdoc.is_own_request(text, request_text):
             diag.event("gov.skip_own_request", chars=len(text))
             return
         has_fields = bool(pgov.parse_gov_answer(text))
-        if not has_fields and self._apply_ib_petition_answer(text):
-            return
+        diag.event("gov.answer.generic_dispatch", node=str(
+                       getattr(self, "_doc_node_kind", "") or ""),
+                   mode=gmodes.normalize(self._gov_answer_mode()),
+                   has_decree_fields=has_fields)
         if not has_fields:
             unchanged = (getattr(self, "_doc_last_text", None) == text)
             self._doc_last_text = text

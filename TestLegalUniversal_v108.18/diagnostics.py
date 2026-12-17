@@ -48,6 +48,11 @@ _dropped = 0
 _queue = None
 _writer = None
 _lock = threading.RLock()
+# Updated by @trace without storing user data. A native Windows exception can
+# then record which instrumented operation was active at the time of failure.
+_active_trace = ""
+_native_exception_filter_callback = None
+_native_exception_filter_previous = None
 _sanitizer = re.compile(r'(?i)(token|password|secret|api[_-]?key|authorization|hwid|cookie|bearer)')
 
 #: Максимум символов в строковом поле: логи должны читаться, а не тонуть в тексте.
@@ -251,8 +256,11 @@ def trace(fn):
 
     @functools.wraps(fn)
     def traced(*args, **kwargs):
+        global _active_trace
         name = fn.__qualname__
         started = time.monotonic()
+        previous = _active_trace
+        _active_trace = name
         event('trace.begin', name=name, args=len(args), kwargs=len(kwargs))
         try:
             result = fn(*args, **kwargs)
@@ -260,8 +268,11 @@ def trace(fn):
             event('trace.fail', name=name, type=sys.exc_info()[0].__name__,
                   seconds=round(time.monotonic() - started, 3))
             raise
-        event('trace.end', name=name, seconds=round(time.monotonic() - started, 3))
-        return result
+        else:
+            event('trace.end', name=name, seconds=round(time.monotonic() - started, 3))
+            return result
+        finally:
+            _active_trace = previous
     return traced
 
 
@@ -406,6 +417,98 @@ def _rotate_sessions(base, max_age_seconds=MAX_LOG_AGE_SECONDS):
         pass
 
 
+def _native_exception_payload(code, flags, address, pid, thread_id,
+                              operation="", timestamp=None):
+    """Safe metadata for an unhandled Windows exception; never include memory."""
+    return {
+        'time_unix': round(float(timestamp if timestamp is not None else time.time()), 3),
+        'event': 'windows.native_exception',
+        'exception_code': '0x%08X' % (int(code) & 0xFFFFFFFF),
+        'exception_flags': '0x%08X' % (int(flags) & 0xFFFFFFFF),
+        'exception_address': '0x%X' % (int(address or 0) & ((1 << 64) - 1)),
+        'pid': int(pid),
+        'thread_id': int(thread_id),
+        'active_operation': str(operation or '')[:160],
+    }
+
+
+def _install_windows_native_exception_filter():
+    """Persist minimal SEH metadata synchronously before an unhandled exit.
+
+    No screenshot, memory dump, exception parameters, document text or paths are
+    captured. The record is written directly because the async diagnostics
+    writer may not get a chance to drain its queue after a native crash.
+    """
+    global _native_exception_filter_callback, _native_exception_filter_previous
+    if sys.platform != 'win32' or not LOG_DIR:
+        return False
+    try:
+        class _ExceptionRecord(ctypes.Structure):
+            _fields_ = [
+                ('code', ctypes.c_ulong),
+                ('flags', ctypes.c_ulong),
+                ('record', ctypes.c_void_p),
+                ('address', ctypes.c_void_p),
+                ('parameter_count', ctypes.c_ulong),
+                ('information', ctypes.c_size_t * 15),
+            ]
+
+        class _ExceptionPointers(ctypes.Structure):
+            _fields_ = [
+                ('record', ctypes.POINTER(_ExceptionRecord)),
+                ('context', ctypes.c_void_p),
+            ]
+
+        callback_type = ctypes.WINFUNCTYPE(
+            ctypes.c_long, ctypes.POINTER(_ExceptionPointers))
+        kernel32 = ctypes.windll.kernel32
+        kernel32.SetUnhandledExceptionFilter.argtypes = [callback_type]
+        kernel32.SetUnhandledExceptionFilter.restype = ctypes.c_void_p
+
+        def write_record(info):
+            try:
+                record = info.contents.record.contents
+                payload = _native_exception_payload(
+                    record.code, record.flags, record.address or 0,
+                    os.getpid(), kernel32.GetCurrentThreadId(), _active_trace)
+                line = (json.dumps(payload, separators=(',', ':')) + '\n').encode('ascii')
+                path = Path(LOG_DIR) / 'native-crash.jsonl'
+                fd = os.open(str(path), os.O_APPEND | os.O_CREAT | os.O_WRONLY
+                             | getattr(os, 'O_BINARY', 0), 0o600)
+                try:
+                    os.write(fd, line)
+                finally:
+                    os.close(fd)
+            except BaseException:
+                pass
+
+        def unhandled(info):
+            write_record(info)
+            previous = _native_exception_filter_previous
+            if previous:
+                try:
+                    return int(previous(info))
+                except BaseException:
+                    pass
+            # EXCEPTION_CONTINUE_SEARCH: do not swallow/change the native fault.
+            return 0
+
+        _native_exception_filter_callback = callback_type(unhandled)
+        previous_address = kernel32.SetUnhandledExceptionFilter(
+            _native_exception_filter_callback)
+        if previous_address:
+            previous_value = getattr(previous_address, 'value', previous_address)
+            if previous_value:
+                _native_exception_filter_previous = callback_type(int(previous_value))
+        event('windows.native_exception_filter.installed',
+              previous_handler=bool(previous_address),
+              output='native-crash.jsonl')
+        return True
+    except Exception:
+        exception('diagnostics.native_exception_filter')
+        return False
+
+
 def setup():
     global LOG_DIR, FAULT_FILE, _started, _queue, _writer
     if _started:
@@ -427,6 +530,7 @@ def setup():
     _writer = _Writer(LOG_DIR)
     _writer.start()
     FAULT_FILE = open(LOG_DIR / 'stacks.log', 'a', encoding='utf-8')
+    _install_windows_native_exception_filter()
     faulthandler.enable(FAULT_FILE, all_threads=True)
     # Разовая страховка: если процесс залип намертво, через FAULT_TIMEOUT в
     # stacks.log лягут стеки всех потоков. Раньше было 60 с — из-за этого в
