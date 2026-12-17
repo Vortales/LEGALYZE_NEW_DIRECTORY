@@ -1,0 +1,68 @@
+2026-12-10T19:26:45.730986+00:00 [MainThread] thread="MainThread" event="gov.chain_mode" mode="decree" stages="measure"
+2026-12-10T19:26:45.752927+00:00 [MainThread] thread="MainThread" event="gov.case_not_saved_empty" number="1"
+2026-12-10T19:27:02.440381+00:00 [MainThread] thread="MainThread" event="gov.case_created_on_text" number="1" doc_base="0001"
+2026-12-10T19:27:28.488497+00:00 [MainThread] thread="MainThread" event="ui.gov.clarify_geometry" width=1689 height=880 left=435 top=260 form_width=1240 screen_width=2560
+2026-12-10T19:27:44.415075+00:00 [MainThread] thread="MainThread" event="ui.gov.clarify.autoclose" node="1" opened="1" reason="по этапу 1 вопросов не осталось"
+2026-12-10T19:27:44.423053+00:00 [MainThread] thread="MainThread" event="gov.clarify.applied" node="" round=1 label="-2" questions=5 plan=0 chars=3216 raw_used=false
+2026-12-10T19:27:44.428040+00:00 [MainThread] thread="MainThread" event="ui.gov.clarify_geometry" width=1689 height=880 left=435 top=260 form_width=1240 screen_width=2560
+2026-12-10T19:29:35.754166+00:00 [MainThread] thread="MainThread" event="gov.chain_mode" mode="review" stages="intake,measure,close"
+2026-12-10T19:29:35.768128+00:00 [MainThread] thread="MainThread" event="gov.case_not_saved_empty" number="1"
+2026-12-10T19:30:00.379460+00:00 [MainThread] thread="MainThread" event="gov.case_created_on_text" number="1" doc_base="0001"
+2026-12-10T19:30:20.676388+00:00 [MainThread] thread="MainThread" event="gov.intake.unparsed" chars=1628
+2026-12-10T19:30:23.157395+00:00 [MainThread] thread="MainThread" event="gov.intake.unparsed" chars=1628
+2026-12-10T19:30:25.655558+00:00 [MainThread] thread="MainThread" event="gov.intake.result" case="1" state="Отказано" status="refused"
+2026-12-10T19:30:25.665532+00:00 [MainThread] thread="MainThread" event="gov.intake.kept_in_chat" case="1"
+2026-12-10T19:30:25.673510+00:00 [MainThread] thread="MainThread" event="gov.auto_document.queued" node="1" mode="saved" chars=9535 queue=0
+2026-12-10T19:30:44.903931+00:00 [MainThread] thread="MainThread" event="gov.auto_document.done" node="1" role="auto_document"
+2026-12-10T19:30:44.903931+00:00 [MainThread] thread="MainThread" event="gov.state.synced" node="1" work_adapt_pending=false
+2026-12-10T19:30:44.904897+00:00 [MainThread] thread="MainThread" event="gov.rendered" pngs=2 issues=0 stage="intake" stage_index=1
+2026-12-10T19:30:46.103149+00:00 [MainThread] thread="MainThread" event="gov.answer.kept_in_chat" chars=4253
+2026-12-10T19:31:40.796374+00:00 [MainThread] thread="MainThread" event="gov.chain_mode" mode="review" stages="intake,measure,close"
+2026-12-10T19:31:40.815708+00:00 [MainThread] thread="MainThread" event="gov.case_not_saved_empty" number="2"
+2026-12-10T19:31:42.071850+00:00 [MainThread] thread="MainThread" event="gov.case_created_on_text" number="2" doc_base="0002"
+2026-12-10T19:32:06.110167+00:00 [MainThread] thread="MainThread" event="gov.intake.unparsed" chars=1628
+2026-12-10T19:32:08.632040+00:00 [MainThread] thread="MainThread" event="gov.intake.incomplete" chars=2999 state="Принято" chains=0
+2026-12-10T19:32:11.138080+00:00 [MainThread] thread="MainThread" event="gov.intake.result" case="2" state="Принято" status="in_progress"
+2026-12-10T19:32:11.156032+00:00 [MainThread] thread="MainThread" event="gov.intake.kept_in_chat" case="2"
+2026-12-10T19:32:11.163013+00:00 [MainThread] thread="MainThread" event="gov.auto_document.queued" node="1" mode="saved" chars=7537 queue=0
+2026-12-10T19:32:27.333693+00:00 [MainThread] thread="MainThread" event="gov.subject_name_dropped" value="не указан (указан только опознавательный знак:" position=false
+2026-12-10T19:32:29.232323+00:00 [MainThread] thread="MainThread" event="gov.auto_document.done" node="1" role="auto_document"
+2026-12-10T19:32:29.234318+00:00 [MainThread] thread="MainThread" event="gov.rendered" pngs=2 issues=1 stage="intake" stage_index=1
+2026-12-10T19:32:31.375504+00:00 [MainThread] thread="MainThread" event="gov.answer.kept_in_chat" chars=4077
+2026-12-10T19:32:47.663613+00:00 [MainThread] thread="MainThread" event="gov.intake.unparsed" chars=1628
+2026-12-10T19:32:50.169863+00:00 [MainThread] thread="MainThread" event="gov.intake.unparsed" chars=1628
+2026-12-10T19:32:52.690424+00:00 [MainThread] thread="MainThread" event="gov.intake.result" case="2" state="Принято" status="in_progress"
+2026-12-10T19:32:52.702390+00:00 [MainThread] thread="MainThread" event="gov.intake.kept_in_chat" case="2"
+2026-12-10T19:33:55.338897+00:00 [MainThread] thread="MainThread" event="gov.intake.unparsed" chars=1628
+2026-12-10T19:33:57.844540+00:00 [MainThread] thread="MainThread" event="gov.intake.incomplete" chars=5007 state="Принято" chains=0
+2026-12-10T19:34:00.360253+00:00 [MainThread] thread="MainThread" event="gov.intake.result" case="2" state="Принято" status="in_progress"
+2026-12-10T19:34:00.372222+00:00 [MainThread] thread="MainThread" event="gov.intake.kept_in_chat" case="2"
+2026-12-10T19:34:26.567018+00:00 [MainThread] thread="MainThread" event="ui.gov.docs_geometry" width=1536 height=880 left=512 top=302 form_width=1240 form_right=2060 screen_width=2560
+2026-12-10T19:34:26.622940+00:00 [MainThread] thread="MainThread" event="ui.gov.docs_page" percent=74 image_w=1654 image_h=2338 view_w=1240 view_h=782 manual=false fit_mode="width"
+2026-12-10T19:34:26.664826+00:00 [MainThread] thread="MainThread" event="ui.gov.docs_page" percent=74 image_w=1654 image_h=2338 view_w=1240 view_h=782 manual=false fit_mode="width"
+2026-12-10T19:34:26.714693+00:00 [MainThread] thread="MainThread" event="ui.gov.docs_page" percent=72 image_w=1654 image_h=2338 view_w=1223 view_h=782 manual=false fit_mode="width"
+2026-12-10T19:34:27.532843+00:00 [MainThread] thread="MainThread" event="ui.gov.docs_zoom" percent=58
+2026-12-10T19:34:27.573700+00:00 [MainThread] thread="MainThread" event="ui.gov.docs_page" percent=58 image_w=1654 image_h=2338 view_w=1223 view_h=782 manual=true fit_mode="width"
+2026-12-10T19:34:27.579685+00:00 [MainThread] thread="MainThread" event="ui.gov.docs_zoom" percent=37
+2026-12-10T19:34:27.619580+00:00 [MainThread] thread="MainThread" event="ui.gov.docs_page" percent=37 image_w=1654 image_h=2338 view_w=1223 view_h=782 manual=true fit_mode="width"
+2026-12-10T19:34:27.629564+00:00 [MainThread] thread="MainThread" event="ui.gov.docs_zoom" percent=30
+2026-12-10T19:34:27.668447+00:00 [MainThread] thread="MainThread" event="ui.gov.docs_page" percent=30 image_w=1654 image_h=2338 view_w=1223 view_h=782 manual=true fit_mode="width"
+2026-12-10T19:34:28.223483+00:00 [MainThread] thread="MainThread" event="ui.gov.docs_zoom" percent=37
+2026-12-10T19:34:28.262402+00:00 [MainThread] thread="MainThread" event="ui.gov.docs_page" percent=37 image_w=1654 image_h=2338 view_w=1240 view_h=782 manual=true fit_mode="width"
+2026-12-10T19:34:29.741426+00:00 [MainThread] thread="MainThread" event="ui.gov.docs_zoom" percent=30
+2026-12-10T19:34:29.780318+00:00 [MainThread] thread="MainThread" event="ui.gov.docs_page" percent=30 image_w=1654 image_h=2338 view_w=1223 view_h=782 manual=true fit_mode="width"
+2026-12-10T19:34:30.109260+00:00 [MainThread] thread="MainThread" event="ui.gov.docs_zoom" percent=37
+2026-12-10T19:34:30.149143+00:00 [MainThread] thread="MainThread" event="ui.gov.docs_page" percent=37 image_w=1654 image_h=2338 view_w=1240 view_h=782 manual=true fit_mode="width"
+2026-12-10T19:34:31.377794+00:00 [MainThread] thread="MainThread" event="ui.gov.docs_page" percent=37 image_w=1654 image_h=2338 view_w=1223 view_h=782 manual=true fit_mode="width"
+2026-12-10T19:35:04.282748+00:00 [MainThread] thread="MainThread" event="gov.chain_mode" mode="review" stages="intake,measure,close"
+2026-12-10T19:35:04.310438+00:00 [MainThread] thread="MainThread" event="gov.case_not_saved_empty" number="3"
+2026-12-10T19:35:05.688411+00:00 [MainThread] thread="MainThread" event="gov.case_created_on_text" number="3" doc_base="0003"
+2026-12-10T19:35:37.464914+00:00 [MainThread] thread="MainThread" event="gov.intake.unparsed" chars=1628
+2026-12-10T19:35:39.964319+00:00 [MainThread] thread="MainThread" event="gov.intake.unparsed" chars=1628
+2026-12-10T19:35:42.477308+00:00 [MainThread] thread="MainThread" event="gov.intake.result" case="3" state="Отказано" status="refused"
+2026-12-10T19:35:42.490273+00:00 [MainThread] thread="MainThread" event="gov.intake.kept_in_chat" case="3"
+2026-12-10T19:35:42.497254+00:00 [MainThread] thread="MainThread" event="gov.auto_document.queued" node="1" mode="saved" chars=9212 queue=0
+2026-12-10T19:36:03.051648+00:00 [MainThread] thread="MainThread" event="gov.auto_document.done" node="1" role="auto_document"
+2026-12-10T19:36:03.051648+00:00 [MainThread] thread="MainThread" event="gov.state.synced" node="1" work_adapt_pending=false
+2026-12-10T19:36:03.056632+00:00 [MainThread] thread="MainThread" event="gov.rendered" pngs=2 issues=1 stage="intake" stage_index=1
+2026-12-10T19:36:04.223417+00:00 [MainThread] thread="MainThread" event="gov.answer.kept_in_chat" chars=4498
