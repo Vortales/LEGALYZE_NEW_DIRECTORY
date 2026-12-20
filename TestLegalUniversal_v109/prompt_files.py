@@ -1,102 +1,100 @@
-"""Safe discovery and resolution for the main prompt files.
+"""Discover selected prompt packs and their encrypted functional materials.
 
-The application stores regulatory source files below ``prompts/ПРОМТ`` too;
-those files must not accidentally appear as selectable main prompts.
+The folder name is the user-facing selection. Individual ``.enc`` filenames
+are deliberately ignored: each functional subfolder must contain exactly one
+such file.
 """
 from __future__ import annotations
 
 from pathlib import Path, PurePosixPath
 
 
-_PROMPT_DIR_NAME = "ПРОМТ"
-_RESERVED_LEGAL_NAMES = frozenset({
-    "зб.enc", "рогп.enc", "уfib.enc", "уlscsd.enc", "уlspd.enc",
-})
-_IGNORED_SUFFIXES = frozenset({".pdfenc", ".tmp"})
+PROMPT_FOLDER = "ПРОМТ"
+MATERIAL_FOLDERS = {
+    "zb": PROMPT_FOLDER,
+    "ogp_regulation": "РЕГЛАМЕНТ ОГП",
+    "fib_charter": "УСТАВ FIB",
+    "sheriff_charter": "УСТАВ LSCSD",
+    "lspd_charter": "УСТАВ LSPD",
+}
 
 
-def _is_selectable(path: Path) -> bool:
-    name = path.name
-    return (
-        path.is_file()
-        and not path.is_symlink()
-        and not name.startswith(".")
-        and path.suffix.lower() not in _IGNORED_SUFFIXES
-        and name.casefold() not in _RESERVED_LEGAL_NAMES
-    )
-
-
-def list_prompt_files(prompts_dir) -> list[str]:
-    """List root prompts and prompts in the dedicated ``ПРОМТ`` subfolder.
-
-    Paths are returned relative to ``prompts_dir`` with POSIX separators, so
-    the saved selection remains stable on Windows and other platforms.
-    """
+def list_prompt_sets(prompts_dir) -> list[str]:
+    """Top-level prompt-pack folders, e.g. ``Memphis``."""
     root = Path(prompts_dir)
-    if not root.exists():
+    if not root.is_dir():
+        return []
+    try:
+        return sorted(
+            (child.name for child in root.iterdir()
+             if child.is_dir() and not child.is_symlink()
+             and (child / PROMPT_FOLDER).is_dir()
+             and not (child / PROMPT_FOLDER).is_symlink()),
+            key=str.casefold,
+        )
+    except OSError:
         return []
 
-    found: set[str] = set()
-    search_roots = (root, root / _PROMPT_DIR_NAME)
-    for folder in search_roots:
-        if not folder.is_dir():
-            continue
-        try:
-            for path in folder.iterdir():
-                if not _is_selectable(path):
-                    continue
-                try:
-                    found.add(path.relative_to(root).as_posix())
-                except ValueError:
-                    continue
-        except OSError:
-            continue
-    return sorted(found, key=str.casefold)
 
+def resolve_prompt_set(prompts_dir, selected) -> Path | None:
+    """Resolve the selected kit folder, including legacy saved file names.
 
-def resolve_prompt_source(prompts_dir, selected) -> Path | None:
-    """Resolve a saved selection, including legacy basenames after a move.
-
-    Only a root-level file or a file directly inside ``ПРОМТ`` is accepted.
-    A former root selection such as ``Memphis.enc`` transparently falls back
-    to ``ПРОМТ/Memphis.enc`` if the root copy no longer exists.
+    Older builds stored a selected filename such as ``Memphis.enc``. Map its
+    stem to a same-named pack folder; if that cannot identify a pack, only
+    auto-migrate when there is exactly one available pack.
     """
     root = Path(prompts_dir)
     raw = str(selected or "").strip().replace("\\", "/")
-    if not raw or ":" in raw:
-        return None
-    relative = PurePosixPath(raw)
-    if relative.is_absolute() or any(part in ("", ".", "..") for part in relative.parts):
-        return None
-    parts = relative.parts
-    if len(parts) == 1:
-        candidates = (root / parts[0], root / _PROMPT_DIR_NAME / parts[0])
-    elif len(parts) == 2 and parts[0].casefold() == _PROMPT_DIR_NAME.casefold():
-        candidates = (root / _PROMPT_DIR_NAME / parts[1],)
-    else:
+    packs = list_prompt_sets(root)
+    if not raw:
         return None
 
-    try:
-        resolved_root = root.resolve()
-    except OSError:
-        resolved_root = root.absolute()
-    for candidate in candidates:
-        if not _is_selectable(candidate):
-            continue
-        try:
-            resolved = candidate.resolve(strict=True)
-            if resolved_root not in resolved.parents:
-                continue
-            return resolved
-        except OSError:
-            continue
+    name = PurePosixPath(raw).name
+    if name in packs:
+        return root / name
+
+    if name.lower().endswith(".enc"):
+        stem = name[:-4]
+        if stem in packs:
+            return root / stem
+
+    if len(packs) == 1:
+        return root / packs[0]
     return None
 
 
-def prompt_choice_label(relative_name: str, display_name) -> str:
-    """Show the subfolder for nested prompts while keeping the base label."""
-    relative = PurePosixPath(str(relative_name or ""))
-    display = display_name(str(relative_name or ""))
-    if len(relative.parts) > 1:
-        return f"{relative.parent.name} — {display}"
-    return display
+def enc_files(folder) -> list[Path]:
+    """Direct, non-symlink ``.enc`` files in one functional folder."""
+    directory = Path(folder)
+    if not directory.is_dir() or directory.is_symlink():
+        return []
+    try:
+        return sorted(
+            (path for path in directory.iterdir()
+             if path.is_file() and not path.is_symlink()
+             and path.suffix.lower() == ".enc"),
+            key=lambda path: path.name.casefold(),
+        )
+    except OSError:
+        return []
+
+
+def find_single_enc(folder) -> tuple[Path | None, str]:
+    """Return the one source file or ``missing``/``multiple`` without guessing."""
+    files = enc_files(folder)
+    if not files:
+        return None, "missing"
+    if len(files) != 1:
+        return None, "multiple"
+    return files[0], ""
+
+
+def resolve_material_source(prompts_dir, selected_set, material_key):
+    """Find a functional source by its containing subfolder, not its filename."""
+    folder_name = MATERIAL_FOLDERS.get(str(material_key or ""))
+    prompt_set = resolve_prompt_set(prompts_dir, selected_set)
+    if prompt_set is None or not folder_name:
+        return None, "missing", None
+    folder = prompt_set / folder_name
+    path, issue = find_single_enc(folder)
+    return path, issue, folder

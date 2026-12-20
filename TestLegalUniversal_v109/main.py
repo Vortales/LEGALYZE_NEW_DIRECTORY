@@ -1693,7 +1693,7 @@ JS_READ_ANSWER = r"""
     // ответ отбрасывался, если где-то в нём встречался текст запроса.
     //
     // v44.2: список блоков ответа расширен. Ответ в чате ИИ приходит одним
-    // контейнером ВМЕСТЕ с цитатой заявки — «**Memphis.pdf** … ЗАЯВКА НА
+    // контейнером ВМЕСТЕ с цитатой заявки — «**ЗБ.pdf** … ЗАЯВКА НА
     // ПРОВЕРКУ ОБРАЩЕНИЯ (этап 1) … ПРОВЕРКА ОБРАЩЕНИЯ Состояние: Отказано»,
     // — и на разных страницах (gemini, режим ИИ в поиске) блоки называются
     // по-разному. Если ни один селектор не подошёл, берём текст основной
@@ -2320,8 +2320,8 @@ def _unique_names(names) -> list:
 
     Один файл в чате может быть представлен несколькими узлами DOM: в сессии
     20261109-143836-13424-edee58 три вложения дали `present=6` и список
-    ["Memphis.pdf", "Шаблон.txt", "Проверка обращения (заявка).txt",
-     "Memphis.pdf", …]. Из-за удвоения заявка считалась «лишними файлами» и
+    ["ЗБ.pdf", "Шаблон.txt", "Проверка обращения (заявка).txt",
+     "ЗБ.pdf", …]. Из-за удвоения заявка считалась «лишними файлами» и
     никогда не отправлялась. Считаем файлы, а не узлы.
     """
     if not isinstance(names, list):
@@ -2598,24 +2598,35 @@ class PromptLoaderWorker(QThread):
         try:
             sel = self.cfg.get("selected_prompt", "")
             if not sel:
-                self.loaded.emit(False, "Промт не выбран — нажмите «Промт» и выберите файл")
+                self.loaded.emit(False, "Комплект промта не выбран — нажмите «Промт» и выберите папку")
                 return
 
             PROMPTS_DIR.mkdir(parents=True, exist_ok=True)
-            enc_source = prompt_files.resolve_prompt_source(PROMPTS_DIR, sel)
-            if enc_source is None:
+            prompt_set = prompt_files.resolve_prompt_set(PROMPTS_DIR, sel)
+            if prompt_set is None:
                 self.loaded.emit(
                     False,
-                    f"Файл выбранного промта «{sel}» не найден в папке «Промт» "
-                    f"или «ПРОМТ»: {PROMPTS_DIR}",
+                    f"Набор промта «{sel}» не найден в папке: {PROMPTS_DIR}",
+                )
+                return
+            prompt_folder = prompt_set / prompt_files.PROMPT_FOLDER
+            enc_source, issue = prompt_files.find_single_enc(prompt_folder)
+            if enc_source is None:
+                count = len(prompt_files.enc_files(prompt_folder))
+                reason = ("не найден .enc" if issue == "missing" else
+                          f"найдено .enc файлов: {count}; оставьте один")
+                self.loaded.emit(
+                    False,
+                    f"В папке «{prompt_folder}» {reason}.",
                 )
                 return
 
-            # Cache keys include a sanitized relative path, so same-named files
-            # in the root and in ПРОМТ never share a stale PDF cache.
-            key = cache_key(str(sel))
+            # The one PROMТ source is both the always-attached main prompt and
+            # the common ZB legislation file. Use the functional alias so all
+            # instructions and the attachment manifest refer to the same PDF.
+            key = cache_key(f"{prompt_set.name}/{prompt_files.PROMPT_FOLDER}")
             enc_pdf = PROMPTS_DIR / f"{key}.pdfenc"
-            out_name = pdf_file_name(sel)
+            out_name = "ЗБ.pdf"
             raw = enc_source.read_bytes()
             source_sha = sha256_bytes(raw)
             entry = MANIFEST.get(key)
@@ -2728,11 +2739,11 @@ def prompts_dir() -> Path:
 
 
 def list_local_prompts() -> list:
-    """Main prompt files in the root or in the dedicated «ПРОМТ» folder."""
+    """Return selectable top-level prompt-pack folder names."""
     try:
         folder = prompts_dir()
         folder.mkdir(parents=True, exist_ok=True)
-        return prompt_files.list_prompt_files(folder)
+        return prompt_files.list_prompt_sets(folder)
     except Exception:
         diag.exception("main.list_local_prompts_root")
         return []
@@ -5309,9 +5320,9 @@ class MainWindow(QMainWindow):
         return
 
     def _update_prompt_label(self):
-        sel = self.cfg.get("selected_prompt", "")
-        label = (prompt_files.prompt_choice_label(sel, prompt_display_name)
-                 if sel else "—")
+        sel = str(self.cfg.get("selected_prompt", "") or "")
+        prompt_set = prompt_files.resolve_prompt_set(prompts_dir(), sel)
+        label = prompt_set.name if prompt_set is not None else (sel or "—")
         self.prompt_label.setText(f"промт: {label}")
 
     def _update_feedback_label(self):
@@ -6835,7 +6846,7 @@ class MainWindow(QMainWindow):
 
         Решение пользователя: «Удали data/reestr, устав есть в .pdf файле как
         для LSPD так и для LSCSD». Уставы ведомств лежат в слое 3 файла базы
-        (`Memphis.enc` → `Memphis.pdf`), который прикладывается к каждой
+        (`основной источник комплекта` → `ЗБ.pdf`), который прикладывается к каждой
         заявке, а норму и вилку взысканий по нему называет ИИ. Клиент базу не
         разбирает (решение v74), поэтому папка `data/reestr` из продукта
         удалена и функция возвращает `None`: окно IAD показывает нейтральную
@@ -7779,7 +7790,9 @@ class MainWindow(QMainWindow):
         """Resolve feature instructions plus encrypted legal PDFs for this request."""
         current = self._material_record(record)
         instruction_paths = instr.paths_for_record(current) if current else []
-        legal_paths, missing = lawmat.resolve_for_record(current, WORKSPACE)
+        legal_paths, missing = lawmat.resolve_for_record(
+            current, WORKSPACE,
+            prompt_set=str((self.cfg or {}).get("selected_prompt") or ""))
         self.instruction_paths = aman.unique_paths(
             list(legal_paths or []) + list(instruction_paths or []))
         self._required_legal_sources_missing = list(missing or [])
@@ -12329,7 +12342,7 @@ class MainWindow(QMainWindow):
 
         # v64: разбираем и храним ЧИСТЫЙ ответ ИИ. Со страницы чата текст
         # приходит вместе с эхом нашей заявки, чипами вложений
-        # («Memphis.pdf / PDF», «Шаблон.txt / File») и элементами интерфейса;
+        # («ЗБ.pdf / PDF», «Шаблон.txt / File») и элементами интерфейса;
         # раньше этот мусор оседал в `situation` и печатался в «УСТАНОВИЛ»
         # (выгрузка `этап-1 — принятие.7z`). Сырьё остаётся в «ИИ-ответ.txt».
         #
@@ -12797,24 +12810,17 @@ class MainWindow(QMainWindow):
                 QMessageBox.information(
                     self,
                     "Промты",
-                    "В локальной папке нет промтов.\n\n"
-                    f"Положите .pdf, .txt или .enc в папку либо в подпапку «ПРОМТ»:\n{prompts_dir()}",
+                    "В папке промтов нет комплектов.\n\n"
+                    f"Создайте папку комплекта (например, Memphis) с подпапками «ПРОМТ», "
+                    f"«РЕГЛАМЕНТ ОГП» и уставами:\n{prompts_dir()}",
                 )
                 self._open_prompts_folder()
                 return
 
-            display = [prompt_files.prompt_choice_label(i, prompt_display_name)
-                       for i in items]
+            display = list(items)
             current = str(self.cfg.get("selected_prompt", "") or "")
-            current_item = current if current in items else ""
-            if not current_item and current:
-                resolved = prompt_files.resolve_prompt_source(prompts_dir(), current)
-                if resolved is not None:
-                    try:
-                        current_item = resolved.relative_to(
-                            prompts_dir().resolve()).as_posix()
-                    except ValueError:
-                        current_item = ""
+            resolved = prompt_files.resolve_prompt_set(prompts_dir(), current)
+            current_item = resolved.name if resolved is not None else current
             idx = items.index(current_item) if current_item in items else 0
 
             overlay_was_visible = self.overlay.isVisible()
@@ -14103,9 +14109,9 @@ class MainWindow(QMainWindow):
     def _auto_select_local_prompt(self) -> bool:
         """Берёт единственный промт из локальной папки автоматически (v26).
 
-        Первый запуск должен идти без вопросов: если в папке «Промт» лежит
-        ровно один файл, он и становится рабочим. Если файлов несколько —
-        откроется обычный диалог выбора (как и раньше).
+        Первый запуск должен идти без вопросов: если в папке «Промт» есть
+        ровно один комплект, он становится рабочим. Если комплектов несколько,
+        откроется обычный диалог выбора.
         """
         try:
             if self._auto_prompt_tried:
@@ -14124,9 +14130,18 @@ class MainWindow(QMainWindow):
             return False
 
     def _load_prompt(self, force=False) -> bool:
-        sel = self.cfg.get("selected_prompt", "")
+        sel = str(self.cfg.get("selected_prompt", "") or "")
         if not sel and self._auto_select_local_prompt():
-            sel = self.cfg.get("selected_prompt", "")
+            sel = str(self.cfg.get("selected_prompt", "") or "")
+        if sel:
+            prompt_set = prompt_files.resolve_prompt_set(PROMPTS_DIR, sel)
+            if prompt_set is not None and sel != prompt_set.name:
+                # Migrate old selected_prompt values such as ``Memphis.enc``
+                # to the new kit-folder selection ``Memphis``.
+                sel = prompt_set.name
+                self.cfg["selected_prompt"] = sel
+                save_config(self.cfg)
+                self._update_prompt_label()
         if not sel:
             # v16: первый запуск на чистой машине (нет %APPDATA%\Legalyze).
             # Раньше здесь просто вставала красная шторка: браузер открывался,
@@ -14140,8 +14155,8 @@ class MainWindow(QMainWindow):
                 QTimer.singleShot(0, self._choose_prompt)
             self._show_overlay(
                 "Выберите промт",
-                "Сейчас откроется список промтов из локальной папки — выберите "
-                "файл. Без него отправка запросов заблокирована.",
+                "Сейчас откроется список комплектов из локальной папки — выберите "
+                "папку. Без неё отправка запросов заблокирована.",
             )
             return False
 
