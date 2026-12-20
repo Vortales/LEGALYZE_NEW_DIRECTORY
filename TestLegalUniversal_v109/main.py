@@ -157,6 +157,7 @@ from config import (
     ensure_template_file, write_template_file, save_template,
 )
 from crypto_utils import decrypt_data_auto
+import prompt_files
 from updater import restart_app
 
 from secure_store import (
@@ -2601,18 +2602,28 @@ class PromptLoaderWorker(QThread):
                 return
 
             PROMPTS_DIR.mkdir(parents=True, exist_ok=True)
-            key = cache_key(sel)
-            enc_source = PROMPTS_DIR / key
+            enc_source = prompt_files.resolve_prompt_source(PROMPTS_DIR, sel)
+            if enc_source is None:
+                self.loaded.emit(
+                    False,
+                    f"Файл выбранного промта «{sel}» не найден в папке «Промт» "
+                    f"или «ПРОМТ»: {PROMPTS_DIR}",
+                )
+                return
+
+            # Cache keys include a sanitized relative path, so same-named files
+            # in the root and in ПРОМТ never share a stale PDF cache.
+            key = cache_key(str(sel))
             enc_pdf = PROMPTS_DIR / f"{key}.pdfenc"
             out_name = pdf_file_name(sel)
-
+            raw = enc_source.read_bytes()
+            source_sha = sha256_bytes(raw)
             entry = MANIFEST.get(key)
-            if enc_source.exists() and not enc_pdf.exists() and entry.get("pdf_name") != out_name:
-                pass  # кэш пуст — ниже соберём PDF из локального файла промта
-
             pdf_bytes = None
 
-            if enc_pdf.exists() and not self.force and entry.get("pdf_name") == out_name:
+            if (enc_pdf.exists() and not self.force
+                    and entry.get("pdf_name") == out_name
+                    and entry.get("source_sha256") == source_sha):
                 try:
                     self.progress.emit("Промт не изменился — мгновенный экспорт из кэша…")
                     cached = decrypt_blob(enc_pdf.read_bytes())
@@ -2623,15 +2634,6 @@ class PromptLoaderWorker(QThread):
                     pdf_bytes = None
 
             if pdf_bytes is None:
-                if not enc_source.exists():
-                    self.loaded.emit(
-                        False,
-                        f"Файл промта не найден в папке «Промт»: {PROMPTS_DIR}",
-                    )
-                    return
-
-                raw = enc_source.read_bytes()
-
                 self.progress.emit("Подготовка PDF промта…")
                 try:
                     decrypted = decrypt_data_auto(raw)
@@ -2661,7 +2663,7 @@ class PromptLoaderWorker(QThread):
 
                 MANIFEST.put(
                     key,
-                    source_sha256=sha256_bytes(raw),
+                    source_sha256=source_sha,
                     pdf_name=out_name,
                     pdf_sha256=sha256_bytes(pdf_bytes),
                     updated_at=int(time.time()),
@@ -2726,24 +2728,14 @@ def prompts_dir() -> Path:
 
 
 def list_local_prompts() -> list:
-    """Файлы промтов из локальной папки (без служебных .pdfenc и кэшей)."""
-    result = []
+    """Main prompt files in the root or in the dedicated «ПРОМТ» folder."""
     try:
         folder = prompts_dir()
         folder.mkdir(parents=True, exist_ok=True)
-        for path in sorted(folder.iterdir()):
-            try:
-                if not path.is_file():
-                    continue
-                if path.name.startswith(".") or path.name.endswith((".pdfenc", ".tmp")):
-                    continue
-                result.append(path.name)
-            except Exception:
-                diag.exception("main.list_local_prompts")
-        return result
+        return prompt_files.list_prompt_files(folder)
     except Exception:
         diag.exception("main.list_local_prompts_root")
-        return result
+        return []
 
 
 class TemplateWindow(DraggableDialog):
@@ -5318,7 +5310,9 @@ class MainWindow(QMainWindow):
 
     def _update_prompt_label(self):
         sel = self.cfg.get("selected_prompt", "")
-        self.prompt_label.setText(f"промт: {prompt_display_name(sel) if sel else '—'}")
+        label = (prompt_files.prompt_choice_label(sel, prompt_display_name)
+                 if sel else "—")
+        self.prompt_label.setText(f"промт: {label}")
 
     def _update_feedback_label(self):
         """Видимость надписи «обратная связь ds@insideofdead» (v82).
@@ -12804,14 +12798,24 @@ class MainWindow(QMainWindow):
                     self,
                     "Промты",
                     "В локальной папке нет промтов.\n\n"
-                    f"Положите туда .pdf или .txt файл:\n{prompts_dir()}",
+                    f"Положите .pdf, .txt или .enc в папку либо в подпапку «ПРОМТ»:\n{prompts_dir()}",
                 )
                 self._open_prompts_folder()
                 return
 
-            display = [prompt_display_name(i) for i in items]
-            current = self.cfg.get("selected_prompt", "")
-            idx = items.index(current) if current in items else 0
+            display = [prompt_files.prompt_choice_label(i, prompt_display_name)
+                       for i in items]
+            current = str(self.cfg.get("selected_prompt", "") or "")
+            current_item = current if current in items else ""
+            if not current_item and current:
+                resolved = prompt_files.resolve_prompt_source(prompts_dir(), current)
+                if resolved is not None:
+                    try:
+                        current_item = resolved.relative_to(
+                            prompts_dir().resolve()).as_posix()
+                    except ValueError:
+                        current_item = ""
+            idx = items.index(current_item) if current_item in items else 0
 
             overlay_was_visible = self.overlay.isVisible()
             if overlay_was_visible:
