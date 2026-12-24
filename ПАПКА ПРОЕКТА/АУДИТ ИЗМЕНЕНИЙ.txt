@@ -376,3 +376,25 @@ FOLLOW-UP — TestLegalUniversal v109.1, аудиозапись и блокир�
 - Согласованное ограничение: пока открыто «Документ» или идёт связанный с ним процесс, выполняется только «Окно», остальные глобальные hotkeys игнорируются. Новая аудиофункция не запускается в активном Document-контексте.
 - IAD/ID reference прочитан; 10 защищённых AST-узлов source v109 совпали с контрольными SHA-256. Код этих узлов не менялся. Memphis.enc/layers, prompts и instructions не редактировались.
 - `compileall` passed; v109.1 suite — 14 passed. Offscreen GUI не смог быть запущен (PyQt6 отсутствует в доступном `.venv`); Windows audio/GUI/Nuitka остаются непроверенными. Подробный аудит: `ПАПКА ПРОЕКТА/АУДИТ_AUDIO_RECORDING_v109.1.md`.
+
+АУДИТ TestLegalUniversal v109.3 — БЕЗОПАСНЫЙ АУДИТ DOM И СЕТИ
+Дата подготовки: 2026-12-11.
+
+ОБНАРУЖЕННЫЕ РИСКИ
+- `browser_trace.py` сохранял имена файлов и чипов, диагностический текст alert и сырые page data; HTML/outline-снимки могли содержать значения id/class/атрибутов и URL-пути.
+- `main.py` передавал имена вложений в `upload.*`, а CDP JavaScript/protocol error логировали произвольный текст ошибки.
+- CDP уже имел сериализованный WebSocket command loop: push-события ранее не обрабатывались, полной сетевой хронологии не было; выборочные page probes не давали общего DOM diff для браузерных операций.
+
+ИЗМЕНЕНИЕ
+- Новая копия `TestLegalUniversal_v109.3/`; v109.2 и защищённые маршруты не редактировались.
+- Добавлен аудит Network через push-события CDP: тип ресурса, allowlist HTTP-метода, enum-класс источника, ограниченный MIME/error code, статус, задержка, размер кодированных данных, cache/service-worker и факт cancel/failure. URL/host/path/query/fragment, request id, headers и bodies в записи не попадают; для корреляции используется локальный номер и имя operation/CDP-команды, если доступно.
+- Добавлен `MutationObserver` с агрегированными счётчиками add/remove/attribute mutations, document.readyState, ограниченными тегами и названиями разрешённых атрибутов. Текстовые узлы и значения не наблюдаются/не сохраняются; опрос неблокирующий и ограничен.
+- Экспортный аудит сохраняет только статусы, счётчики и размеры; сообщения JS/CDP очищены от произвольного текста. В diagnostics upload-событиях имена вложений заменены на counts/presence. Редкие структурные артефакты страницы не содержат текст, URL или значения атрибутов. Нового GUI нет.
+- Защищённые send/upload методы `main.py` структурно совпадают с v105 и не менялись. При preflight-сверке выявлено существующее отличие: `instructions.py::paths_for` и `paths_for_record` уже расходятся с v105 в v109.2/HEAD `5b90bbe9` (добавлена маршрутизация/режимы IB, включая `SECTION_IB` и `ib_appeal`). v109.3 их не меняет и не восстанавливает; это зафиксировано, чтобы не перезаписывать предшествующую логику молча.
+
+ПРОВЕРКИ И ОГРАНИЧЕНИЯ
+- `python -m py_compile` для изменённых `main.py`, `browser_trace.py`, `diagnostics.py` — успешно.
+- `cd TestLegalUniversal_v109.3 && python -m pytest -q` — **23 passed**.
+- GUI, Windows live CDP/network traffic, загрузка/Send и Nuitka build в Linux sandbox не выполнялись. Unit-тесты проверяют allowlist/privacy, а не поведение реального сайта.
+- v109.2 остаётся не проверенной пользователем; «РАБОЧАЯ РЕАЛИЗАЦИЯ.txt» успешной её не считает.
+- Материалы версии: `TestLegalUniversal_v109.3/`, архив `TestLegalUniversal_v109.3_source.zip`, `route_index.json`/`route_index.md`. Корневой README, уже изменённый пользователем, не перезаписывался.

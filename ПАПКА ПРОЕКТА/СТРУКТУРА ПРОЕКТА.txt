@@ -176,3 +176,10 @@
 - `tests/test_v1091_audio_workflow.py` — 6 новых unit tests; общий прогон 14 passed.
 - `README.md`, `CHANGELOG_v109.1.md`, build script/manual Nuitka и requirements обновлены. Полная копия поставки формируется в `TestLegalUniversal_v109.1_source.zip`; Memphis.enc не модифицировать.
 - Аудит и ограничения: `ПАПКА ПРОЕКТА/АУДИТ_AUDIO_RECORDING_v109.1.md`.
+7. ВЕРСИЯ TestLegalUniversal_v109.3 — БЕЗОПАСНЫЙ АУДИТ DOM/СЕТИ
+- Исходная версия `TestLegalUniversal_v109.2/` сохранена; правка находится в новой `TestLegalUniversal_v109.3/`.
+- `browser_trace.py`: сетевые start/response/finish/failure события и агрегаты структуры DOM; записи только в файлы сессии.
+- `main.py`: CDP dispatch событий и фоновый ограниченный DOM poller; новые GUI-панели/просмотрщик не добавлены.
+- `diagnostics.py`: маскирование имён/текстов в старых upload-событиях, не меняя защищённые функции маршрута.
+- `BROWSER_TRACE.md`, `CHANGELOG_v109.3.md`, `README.md`, `route_index.json` и `route_index.md` описывают релиз. Исходный архив — `TestLegalUniversal_v109.3_source.zip`.
+- Защищённые методы `main.py` отправки IAD/ID структурно совпадают с v105. `instructions.py::paths_for` и `paths_for_record` уже отличались в v109.2/HEAD `5b90bbe9` из-за отдельной маршрутизации IB; v109.3 их не менял. Unit suite v109.3: 23 passed. Windows GUI/live-CDP/Nuitka не проверялись. v109.2 пользователь пока не проверял; не помечать успешной.
