@@ -185,3 +185,9 @@
 - Защищённые методы `main.py` отправки IAD/ID структурно совпадают с v105. `instructions.py::paths_for` и `paths_for_record` уже отличались в v109.2/HEAD `5b90bbe9` из-за отдельной маршрутизации IB; v109.3 их не менял. Unit suite v109.3: 23 passed. Windows GUI/live-CDP/Nuitka не проверялись. v109.2 пользователь пока не проверял; не помечать успешной.
 
 НОВАЯ ВЕРСИЯ TestLegalUniversal_v109.4 — ПРОВЕРКА АУДИТА/ЗАГРУЗКИ
+
+FOLLOW-UP СТРУКТУРЫ — TestLegalUniversal_v109.4, обнаружение ЗЗ.mp3
+- `TestLegalUniversal_v109.4/main.py`: browser probe получает allowlist расширений, включающий `mp3`; аудио workflow подтверждает точное вложение и не считает чужие общие spinner/error состояниями MP3.
+- `TestLegalUniversal_v109.4/audio_attachment.py`: общий extension pattern, `audio_attachment_status()`, точное состояние chip/name текущего composer.
+- `TestLegalUniversal_v109.4/tests/test_v1091_audio_workflow.py`: проверки кириллического `ЗЗ.mp3`, точного progress/error, независимости от чужих чипов.
+- Документация: README, CHANGELOG_v109.4, BROWSER_TRACE, route_index и `ПАПКА ПРОЕКТА/АУДИТ_v109.4.md` обновлены. Source ZIP обновлён; 35 unit-тестов прошли. Windows/Chrome реальный прогон ожидает пользователя.

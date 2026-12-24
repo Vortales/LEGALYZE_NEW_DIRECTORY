@@ -3,7 +3,9 @@ import pytest
 
 from audio_attachment import (
     attachment_names_match,
+    audio_attachment_status,
     exact_filename_count,
+    is_supported_attachment_filename,
     unexpected_attachment_names,
 )
 from audio_recorder import mix_audio_frames
@@ -70,8 +72,6 @@ def test_hotkey_monitor_preserves_two_key_call_and_accepts_audio_keys():
 
 
 def test_audio_chip_detection_falls_back_to_composer_names_when_chip_is_unlabelled():
-    # The visible upload may already have completed while Google has not yet
-    # associated its filename with the individual chip record.
     state = {
         "chips": [{"name": "", "uploading": False, "error": False}],
         "names": ["ЗЗ.mp3"],
@@ -85,3 +85,44 @@ def test_audio_chip_count_still_prefers_exact_named_chips():
         "names": ["ЗЗ.mp3", "ЗЗ.mp3"],
     }
     assert exact_filename_count(state, "ЗЗ.mp3") == 1
+
+
+def test_browser_filename_filter_accepts_cyrillic_mp3_exactly():
+    assert is_supported_attachment_filename("ЗЗ.mp3")
+    assert is_supported_attachment_filename("zz.MP3")
+    assert not is_supported_attachment_filename("ЗЗ.mp3.exe")
+
+
+def test_exact_mp3_ready_is_not_blocked_by_another_chip_uploading_or_failing():
+    state = {
+        "chips": [
+            {"name": "ЗЗ.mp3", "uploading": False, "error": False},
+            {"name": "other.pdf", "uploading": True, "error": False},
+            {"name": "bad.txt", "uploading": False, "error": True},
+        ],
+        "names": ["ЗЗ.mp3"],
+        "uploading": True,
+        "errors": 1,
+    }
+    assert audio_attachment_status(state, "ЗЗ.mp3") == {
+        "count": 1, "uploading": False, "error": False,
+        "ready": True, "source": "named-chip",
+    }
+
+
+def test_exact_mp3_waits_for_its_own_progress_and_fails_on_its_own_error():
+    progress = {"chips": [{"name": "ЗЗ.mp3", "uploading": True, "error": False}],
+                "names": [], "uploading": True}
+    error = {"chips": [{"name": "ЗЗ.mp3", "uploading": False, "error": True}],
+             "names": [], "errors": 1}
+    assert not audio_attachment_status(progress, "ЗЗ.mp3")["ready"]
+    assert audio_attachment_status(progress, "ЗЗ.mp3")["uploading"]
+    assert audio_attachment_status(error, "ЗЗ.mp3")["error"]
+
+
+def test_unlabelled_chip_uses_ready_name_list_without_global_spinner_fallback():
+    state = {"chips": [{"name": "", "uploading": True, "error": False}],
+             "names": ["ЗЗ.mp3"], "uploading": True, "errors": 1}
+    status = audio_attachment_status(state, "ЗЗ.mp3")
+    assert status["ready"]
+    assert status["source"] == "ready-name-list"

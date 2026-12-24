@@ -1,6 +1,21 @@
 """Pure validation helpers for the isolated audio-upload path."""
 from __future__ import annotations
 
+import re
+
+
+SUPPORTED_ATTACHMENT_EXTENSION_PATTERN = (
+    r"mp3|pdf|txt|docx?|rtf|odt|xlsx?|csv|pptx?|png|jpe?g|gif|webp|zip|rar|7z|md|json"
+)
+
+
+def is_supported_attachment_filename(filename: str) -> bool:
+    """Mirror the browser probe's filename-extension allowlist for regression tests."""
+    return bool(re.fullmatch(
+        rf".+\.(?:{SUPPORTED_ATTACHMENT_EXTENSION_PATTERN})",
+        str(filename or "").strip(), re.IGNORECASE,
+    ))
+
 
 def normalized_names(names) -> set[str]:
     return {str(name).strip().casefold() for name in (names or []) if str(name).strip()}
@@ -29,12 +44,43 @@ def exact_filename_count(state, filename: str) -> int:
                 if str((chip or {}).get("name") or "").strip().casefold() == wanted)
     if count:
         return count
-    # A chip can be present in the composer while its per-chip label is not
-    # yet resolved by the page probe. The parallel `names` list is also scoped
-    # to the active composer; use it as a fallback instead of treating a
-    # non-empty but unnamed `chips` list as proof that the file is absent.
+    # `names` is populated only for visible, non-error, non-uploading cards.
+    # It is scoped to the active composer, so it is safe as a ready-chip fallback.
     return sum(1 for name in (state or {}).get("names", []) or []
                if str(name or "").strip().casefold() == wanted)
+
+
+def audio_attachment_status(state, filename: str) -> dict:
+    """Resolve only the requested file's current-composer chip state.
+
+    A generic composer spinner/error may belong to a different attachment and
+    must never block or fail confirmation of this exact filename. When the
+    chip itself has no readable label, `names` is the ready-only scoped list.
+    """
+    state = state if isinstance(state, dict) else {}
+    wanted = str(filename or "").strip().casefold()
+    matching = [chip for chip in (state.get("chips") or [])
+                if isinstance(chip, dict)
+                and str(chip.get("name") or "").strip().casefold() == wanted]
+    if matching:
+        error = any(bool(chip.get("error")) for chip in matching)
+        uploading = any(bool(chip.get("uploading")) for chip in matching)
+        return {
+            "count": len(matching),
+            "uploading": uploading,
+            "error": error,
+            "ready": not error and not uploading,
+            "source": "named-chip",
+        }
+    count = sum(1 for name in (state.get("names") or [])
+                if str(name or "").strip().casefold() == wanted)
+    return {
+        "count": count,
+        "uploading": False,
+        "error": False,
+        "ready": count > 0,
+        "source": "ready-name-list" if count else "not-found",
+    }
 
 
 def normalize_input_probe(value) -> dict:

@@ -13,7 +13,7 @@ MARKDOWN_PATH = ROOT / "route_index.md"
 
 FILE_PURPOSE = {
     "main.py": "Главное приложение: окна, аудио workflow, интеграция чата и запуск.",
-    "audio_attachment.py": "Проверки соответствия имён и количества файлов в composer.",
+    "audio_attachment.py": "Распознавание расширений и точное состояние вложения в composer без посторонних сигналов.",
     "audio_recorder.py": "Захват, смешивание, нормализация и сохранение MP3.",
     "gui_state_audit.py": "Аудит реальных изменений видимого состояния GUI без записи текста.",
     "hotkey_policy.py": "Правила горячих клавиш во время операций раздела «Документ».",
@@ -37,7 +37,9 @@ FRAGMENT_PURPOSE = {
         "AudioUploadThread._wait_for_base_upload": "Ожидание базовых вложений и фиксация переходов состояния потока.",
     },
     "audio_attachment.py": {
-        "exact_filename_count": "Переход к именам composer, если чип видим, но его имя ещё не разрешено.",
+        "exact_filename_count": "Точное количество matching chips с fallback на ready-only имена composer.",
+        "audio_attachment_status": "Состояние точного target chip; чужие spinner/error не приписываются этому файлу.",
+        "is_supported_attachment_filename": "Проверка имени по расширениям, включая mp3.",
     },
     "gui_state_audit.py": {
         "GuiStateAudit._capture": "Сравнение снимка с предыдущим; одинаковые повторные состояния не журналируются.",

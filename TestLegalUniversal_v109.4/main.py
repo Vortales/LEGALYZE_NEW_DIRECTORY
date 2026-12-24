@@ -134,7 +134,8 @@ from pathlib import Path
 from websocket import create_connection
 from audio_recorder import AudioRecordingSession
 from audio_attachment import (
-    attachment_names_match, exact_filename_count, normalize_input_probe,
+    SUPPORTED_ATTACHMENT_EXTENSION_PATTERN, attachment_names_match,
+    audio_attachment_status, exact_filename_count, normalize_input_probe,
     unexpected_attachment_names,
 )
 from hotkey_policy import blocked_by_document_lock
@@ -1153,7 +1154,7 @@ const cleanFileName = (value) => {
     let text = String(value || '').replace(/\s+/g, ' ').trim();
     text = text.replace(/^.*?(?:Удалить|Убрать|Remove|Delete)\s+(?:файл|file|attachment|вложение)?\s*[:：-]?\s*/i, '');
     text = text.replace(/\s+(?:Удалить|Убрать|Remove|Delete)(?:\s+(?:файл|file))?\s*$/i, '').trim();
-    const match = text.match(/^(.+\.(?:pdf|txt|docx?|rtf|odt|xlsx?|csv|pptx?|png|jpe?g|gif|webp|zip|rar|7z|md|json))$/i);
+    const match = text.match(new RegExp('^(.+[.](' + SUPPORTED_ATTACHMENT_EXTENSION_PATTERN + '))$', 'i'));
     return match ? match[1].slice(0, 160) : '';
 };
 for (const chip of chips) {
@@ -2274,7 +2275,12 @@ def check_state(page: CDP):
                "composer_ready": False, "generation_active": False}
 
     try:
-        r = page.eval(JS_CHECK_FILES, timeout=2)
+        script = (
+            "const SUPPORTED_ATTACHMENT_EXTENSION_PATTERN = "
+            + json.dumps(SUPPORTED_ATTACHMENT_EXTENSION_PATTERN)
+            + ";\n" + JS_CHECK_FILES
+        )
+        r = page.eval(script, timeout=2)
         value = r.get("value")
         if isinstance(value, dict):
             try:
@@ -5271,15 +5277,11 @@ class AudioUploadThread(QThread):
 
     def _observe_state(self, state: dict, phase: str, page=None):
         state = state if isinstance(state, dict) else {}
-        chips = [chip for chip in (state.get("chips") or [])
-                 if isinstance(chip, dict)
-                 and str(chip.get("name") or "").strip().casefold()
-                 == self.filename.casefold()]
-        target_count = exact_filename_count(state, self.filename)
-        target_uploading = (any(bool(chip.get("uploading")) for chip in chips)
-                            if chips else bool(state.get("uploading")))
-        target_error = (any(bool(chip.get("error")) for chip in chips)
-                        or (not chips and int(state.get("errors", 0) or 0) > 0))
+        target = audio_attachment_status(state, self.filename)
+        target_count = target["count"]
+        target_uploading = target["uploading"]
+        target_error = target["error"]
+        target_ready = target["ready"]
         send = state.get("send") or {}
         now = time.monotonic()
         if now - self._last_input_probe_at >= 1.5:
@@ -5292,6 +5294,8 @@ class AudioUploadThread(QThread):
             target_count,
             target_uploading,
             target_error,
+            target_ready,
+            target["source"],
             bool(send.get("enabled")),
             bool(state.get("composer_ready")),
             bool(state.get("generation_active")),
@@ -5314,14 +5318,16 @@ class AudioUploadThread(QThread):
             target_count=signature[2],
             target_uploading=signature[3],
             target_error=signature[4],
-            send_enabled=signature[5],
-            composer_ready=signature[6],
-            generation_active=signature[7],
-            input_probe_ok=signature[8],
-            file_input_count=signature[9],
-            inputs_with_files=signature[10],
-            files_selected=signature[11],
-            target_file_count=signature[12],
+            target_ready=signature[5],
+            target_state_source=signature[6],
+            send_enabled=signature[7],
+            composer_ready=signature[8],
+            generation_active=signature[9],
+            input_probe_ok=signature[10],
+            file_input_count=signature[11],
+            inputs_with_files=signature[12],
+            files_selected=signature[13],
+            target_file_count=signature[14],
             result_code="probe_state_changed",
         )
 
@@ -5486,16 +5492,15 @@ class AudioUploadThread(QThread):
                     state = check_state(page)
                     self._observe_state(state, "waiting_for_mp3_confirmation", page=page)
                 if state.get("probe_ok"):
-                    matching = [chip for chip in state.get("chips", [])
-                                if str(chip.get("name") or "").strip().casefold()
-                                == self.filename.casefold()]
-                    if (any(chip.get("error") for chip in matching)
-                            or (not matching and int(state.get("errors", 0) or 0) > 0)):
-                        self._complete(False, False, "Чат сообщил об ошибке загрузки MP3")
+                    target = audio_attachment_status(state, self.filename)
+                    if target["error"]:
+                        self._complete(False, False, "Чат сообщил об ошибке загрузки ЗЗ.mp3")
                         return
-                    uploading = (any(chip.get("uploading") for chip in matching)
-                                 if matching else bool(state.get("uploading")))
-                    if (exact_filename_count(state, self.filename) > 0 and not uploading):
+                    # A visible exact-name chip confirms attachment once its own
+                    # upload finishes. Unrelated composer spinners/errors are not
+                    # attributed to this MP3. `names` fallback contains only ready
+                    # cards from the current composer.
+                    if target["ready"]:
                         confirmed_state = state
                         break
                 time.sleep(0.5)
