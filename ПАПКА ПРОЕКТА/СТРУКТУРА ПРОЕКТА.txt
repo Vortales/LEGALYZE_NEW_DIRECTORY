@@ -167,3 +167,12 @@
 - В `ib_render.py` верстка PNG уподоблена существующим постановлениям (шапка/титул, абзацы, подпись/печать); структура и порядок текста ходатайства не менялись.
 - Один текущий тест `TestLegalUniversal_v108.20/tests/test_v10820_ib_petition_request.py` содержит точный ответ пользователя; 3 passed, сформирован и проверен PNG. Старые тесты/версии не запускались.
 - Отчёт: `ПАПКА ПРОЕКТА/АУДИТ_IB_PETITION_REQUEST_v108.20.md`; подробности версии — `TestLegalUniversal_v108.20/CHANGELOG_v108.20.md`. Prompts/instructions и protected IAD/ID unchanged. GUI/Nuitka сборка ожидает проверки на Windows.
+
+АКТИВНАЯ РАБОЧАЯ КОПИЯ TestLegalUniversal_v109.1
+- База: `TestLegalUniversal_v109_source.zip`; создана отдельная папка `TestLegalUniversal_v109.1/`. Источник и исходную v109 не редактировать.
+- `main.py` — новые кнопки и настройки hotkey, recorder upload worker, блокировка всех действий кроме «Окно» во время Document-сценария. Защищённые IAD/ID функции сохранены byte/AST-level.
+- `audio_recorder.py` — capture микрофона + system loopback, mix и encode MP3. `audio_attachment.py` — strict attachment set/chip helpers. `hotkey_policy.py` — единое правило блокировки клавиш.
+- `win32_hotkeys.py` — четыре глобальных действия; сохранена совместимость двухпозиционного `set_keys`.
+- `tests/test_v1091_audio_workflow.py` — 6 новых unit tests; общий прогон 14 passed.
+- `README.md`, `CHANGELOG_v109.1.md`, build script/manual Nuitka и requirements обновлены. Полная копия поставки формируется в `TestLegalUniversal_v109.1_source.zip`; Memphis.enc не модифицировать.
+- Аудит и ограничения: `ПАПКА ПРОЕКТА/АУДИТ_AUDIO_RECORDING_v109.1.md`.
