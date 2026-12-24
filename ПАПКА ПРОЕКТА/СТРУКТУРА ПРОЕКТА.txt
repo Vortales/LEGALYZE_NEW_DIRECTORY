@@ -183,3 +183,5 @@
 - `diagnostics.py`: маскирование имён/текстов в старых upload-событиях, не меняя защищённые функции маршрута.
 - `BROWSER_TRACE.md`, `CHANGELOG_v109.3.md`, `README.md`, `route_index.json` и `route_index.md` описывают релиз. Исходный архив — `TestLegalUniversal_v109.3_source.zip`.
 - Защищённые методы `main.py` отправки IAD/ID структурно совпадают с v105. `instructions.py::paths_for` и `paths_for_record` уже отличались в v109.2/HEAD `5b90bbe9` из-за отдельной маршрутизации IB; v109.3 их не менял. Unit suite v109.3: 23 passed. Windows GUI/live-CDP/Nuitka не проверялись. v109.2 пользователь пока не проверял; не помечать успешной.
+
+НОВАЯ ВЕРСИЯ TestLegalUniversal_v109.4 — ПРОВЕРКА АУДИТА/ЗАГРУЗКИ
