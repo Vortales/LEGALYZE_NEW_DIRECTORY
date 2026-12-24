@@ -191,3 +191,10 @@ FOLLOW-UP СТРУКТУРЫ — TestLegalUniversal_v109.4, обнаружени
 - `TestLegalUniversal_v109.4/audio_attachment.py`: общий extension pattern, `audio_attachment_status()`, точное состояние chip/name текущего composer.
 - `TestLegalUniversal_v109.4/tests/test_v1091_audio_workflow.py`: проверки кириллического `ЗЗ.mp3`, точного progress/error, независимости от чужих чипов.
 - Документация: README, CHANGELOG_v109.4, BROWSER_TRACE, route_index и `ПАПКА ПРОЕКТА/АУДИТ_v109.4.md` обновлены. Source ZIP обновлён; 35 unit-тестов прошли. Windows/Chrome реальный прогон ожидает пользователя.
+
+FOLLOW-UP — TestLegalUniversal_v109.5, CDP-проверка attachments
+- `TestLegalUniversal_v109.5/` — отдельная копия v109.4, app 2.51.14; v109.4 не изменялась.
+- `main.py` передаёт `JS_CHECK_FILES` regex-паттерн через local wrapper argument, чтобы повторные CDP Runtime.evaluate не объявляли global lexical const.
+- `audio_attachment.py` — scope wrapper helper и точная audio chip state; `tests/test_v1095_js_scope.py` — повторное выполнение в одном Node vm context.
+- Диагноз: аудио-поток archive 20261224 не достиг `upload.attempt` MP3; завис на базовом upload после массовых JS evaluation errors. Смотри `ПАПКА ПРОЕКТА/АУДИТ_v109.5.md`.
+- Source archive `TestLegalUniversal_v109.5_source.zip`: 143 entries, без Memphis.enc, SHA-256 `b17179784faad508ea3b81292fc124c02afe24462af2e47edcdd55f02c67b07d`.

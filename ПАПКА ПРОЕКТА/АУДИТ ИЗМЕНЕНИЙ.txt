@@ -407,3 +407,13 @@ FOLLOW-UP — TestLegalUniversal v109.1, аудиозапись и блокир�
 - Промпты и `data/instructions/` проверены: выравнивание/изменение не требуется. Memphis.enc, слои промптов, IAD/ID и правовые маршруты не менялись. Пользователь v109.3 не проверял; v109.4 ждёт пользовательской проверки.
 - Follow-up в этой же v109.4: browser regex распознавания имён вложений не включал `.mp3`, из-за чего точное `ЗЗ.mp3` могло отсеиваться до проверки чипа. Добавлен mp3 в общий extension allowlist; аудиоподтверждение и progress/error теперь scoped к чипу с exact filename, не к общим индикаторам composer. Добавлены регрессии; полный прогон версии — 35 passed. Windows/Chrome live-run всё ещё ожидает пользователя.
 - Карта: `ПАПКА ПРОЕКТА/СТРУКТУРА_v109.4.md`; аудит: `ПАПКА ПРОЕКТА/АУДИТ_v109.4.md`; исходники: `TestLegalUniversal_v109.4_source.zip`.
+
+FOLLOW-UP АУДИТ — СЕССИЯ 2026-12-24, повторные JS-ошибки при проверке ЗЗ.mp3
+- В v109.4 browser file probe на каждом `check_state()` добавлял глобальный `const SUPPORTED_ATTACHMENT_EXTENSION_PATTERN` в CDP `Runtime.evaluate`, который использует повторный context вкладки.
+- В пользовательском архиве после раннего `upload.state probe_ok=true` зарегистрировано 149 `cdp.js_exception` метода Runtime.evaluate и повторные ошибки `check_state`. JS message в диагностике замаскирован; ошибка повторного объявления global const согласуется с кодом и частотой.
+- Файл аудиозаписи создался (77,156 байт), но audio thread оставался `waiting_for_base_upload (running=true, files_loaded=false)`, затем был отменён при закрытии. `upload.attempt` для MP3 отсутствует; зафиксированы попытки для базовых материалов. Значит данный архив не доказывает фактическое прикрепление ЗЗ.mp3.
+- Отдельный `selfcheck.export=surface_without_file_input` относится к export op1/PDF, не к аудио upload.
+- В отдельной v109.5 передавать regex как локальный аргумент wrapper, не объявлять top-level const; regression повторно исполняет JS в том же контексте. Windows/Chrome необходимо проверить.
+- Архив `20261224-182310-17040-61ec6e.7z` использован как диагностический материал и удалён из текущего дерева по инструкции. Временные извлечённые файлы не добавлены в Git. Текущий source ZIP v109.4 сохранён без изменений.
+- Подробный отчёт: `ПАПКА ПРОЕКТА/АУДИТ_v109.5.md`; карта: `ПАПКА ПРОЕКТА/СТРУКТУРА_v109.5.md`.
+- v109.5: версия приложения 2.51.14; full pytest 37 passed, py_compile и повторные JS evaluations в Node прошли. Source ZIP — 143 entries, SHA-256 `b17179784faad508ea3b81292fc124c02afe24462af2e47edcdd55f02c67b07d`. Windows/Chrome upload требуется подтвердить отдельно.

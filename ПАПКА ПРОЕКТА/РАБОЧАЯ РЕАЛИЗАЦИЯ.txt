@@ -107,3 +107,10 @@ FOLLOW-UP ПРОМТА 1.62 — РАЗДЕЛ 5
 - Аудио: найден пропуск `mp3` в DOM filename allowlist, который отбрасывал `ЗЗ.mp3`. Расширение добавлено; подтверждение использует точное имя чипа/ready-list текущего composer, progress/error посторонних файлов не приписываются MP3. Input probe остаётся вспомогательным и не доказывает attachment.
 - Проверено: `py_compile` успешно; целевой полный `pytest -q` из `TestLegalUniversal_v109.4/` — 35 passed. Windows GUI/live CDP и реальное прикрепление пока не проверены, поэтому пользовательскую успешность не утверждать.
 - Source ZIP v109.4 пересобран после follow-up: 141 entries, SHA-256 `38e235bf14f09982a6296f9b4d6220e8e12c80c593639e40340c316769a20ee4`. GUI/live-CDP, отправка, микрофон/loopback и Nuitka не проверялись. Инструкция прогона: `TestLegalUniversal_v109.4/README.md`; аудит: `ПАПКА ПРОЕКТА/АУДИТ_v109.4.md`.
+
+РАБОЧАЯ, НЕ ПОДТВЕРЖДЁННАЯ КОПИЯ — TestLegalUniversal v109.5
+- На основе сохранённой v109.4 создана новая v109.5; app version 2.51.14. Не изменять v109.4 и его ZIP.
+- Анализ сессии 20261224 показывает 149 JS exceptions в Runtime.evaluate. В v109.4 повторно объявлялся global const matcher; в v109.5 передавать значение локальным function-wrapper parameter.
+- Лог не подтверждает attachment MP3: аудио-поток начался с существующим output file, затем ждал base upload (running=true/files_loaded=false), завершённого upload.attempt для MP3 нет; операция отменена при закрытии.
+- Source ZIP/route index и pytest results зафиксировать после упаковки. Windows/Chrome реальная загрузка не проверена; пользовательская успешность не заявлена.
+- Проверки v109.5: полный pytest — 37 passed; py_compile успешен; Node повторно выполнил сгенерированную browser probe в одном context без ошибок. Source ZIP 143 entries, SHA-256 `b17179784faad508ea3b81292fc124c02afe24462af2e47edcdd55f02c67b07d`. Реальное прикрепление в Chrome ожидает проверки.
