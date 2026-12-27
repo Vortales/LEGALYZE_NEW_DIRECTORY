@@ -52,7 +52,13 @@ class AudioRecordingSession:
         try:
             import soundcard as sc
         except Exception as exc:
-            raise RuntimeError("Не удалось загрузить модуль SoundCard для записи") from exc
+            # Include the underlying import failure in the GUI message.  The
+            # old generic message hid whether SoundCard, cffi, or its native
+            # backend was missing from a standalone build.
+            detail = f"{type(exc).__name__}: {exc}"
+            raise RuntimeError(
+                f"Не удалось загрузить модуль SoundCard для записи ({detail})"
+            ) from exc
         microphone = sc.default_microphone()
         speaker = sc.default_speaker()
         if microphone is None:

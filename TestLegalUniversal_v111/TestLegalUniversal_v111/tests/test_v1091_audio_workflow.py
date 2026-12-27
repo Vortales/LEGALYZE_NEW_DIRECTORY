@@ -1,3 +1,5 @@
+import builtins
+
 import numpy as np
 import pytest
 
@@ -8,7 +10,7 @@ from audio_attachment import (
     is_supported_attachment_filename,
     unexpected_attachment_names,
 )
-from audio_recorder import mix_audio_frames
+from audio_recorder import AudioRecordingSession, mix_audio_frames
 from hotkey_policy import blocked_by_document_lock
 from win32_hotkeys import (
     HOTKEY_AUDIO_ATTACH_ID,
@@ -36,6 +38,21 @@ def test_mix_trims_to_shorter_stream_applies_gain_and_normalizes():
 def test_mix_rejects_missing_audio_stream():
     with pytest.raises(ValueError, match="микрофона"):
         mix_audio_frames([], [np.ones(4, dtype=np.float32)])
+
+
+def test_soundcard_import_error_is_included_in_recording_start_message(monkeypatch, tmp_path):
+    real_import = builtins.__import__
+
+    def fail_soundcard(name, *args, **kwargs):
+        if name == "soundcard":
+            raise ModuleNotFoundError("No module named 'soundcard'")
+        return real_import(name, *args, **kwargs)
+
+    monkeypatch.setattr(builtins, "__import__", fail_soundcard)
+    session = AudioRecordingSession(tmp_path / "recording.mp3")
+    with pytest.raises(RuntimeError, match="ModuleNotFoundError: No module named 'soundcard'") as error:
+        session.start()
+    assert isinstance(error.value.__cause__, ModuleNotFoundError)
 
 
 def test_attachment_set_is_strict_and_case_insensitive():

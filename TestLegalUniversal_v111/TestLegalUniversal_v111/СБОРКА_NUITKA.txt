@@ -30,6 +30,7 @@ python -m nuitka `
   --include-package=PIL `
   --include-package=numpy `
   --include-package=soundcard `
+  --include-package=cffi `
   --include-package=soundfile `
   --include-package=static_ffmpeg `
   --include-package-data=static_ffmpeg `
