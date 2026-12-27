@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
 import tempfile
 import threading
@@ -33,6 +32,24 @@ def mix_audio_frames(mic_frames, system_frames, mic_gain: float = MIC_GAIN,
     if peak > 1.0:
         mixed = mixed / peak
     return np.asarray(mixed, dtype=np.float32)
+
+
+def _resolve_ffmpeg() -> str:
+    """Return static-ffmpeg's executable path without relying on PATH lookup."""
+    try:
+        from static_ffmpeg import run as static_ffmpeg_run
+        ffmpeg, _ffprobe = static_ffmpeg_run.get_or_fetch_platform_executables_else_raise()
+    except Exception as exc:
+        raise RuntimeError(
+            f"Не удалось подготовить FFmpeg из static-ffmpeg: "
+            f"{type(exc).__name__}: {exc}"
+        ) from exc
+    path = Path(ffmpeg)
+    if not path.is_file():
+        raise RuntimeError(
+            f"static-ffmpeg не создал исполняемый файл ffmpeg: {path}"
+        )
+    return str(path)
 
 
 class AudioRecordingSession:
@@ -139,14 +156,7 @@ class AudioRecordingSession:
         try:
             import soundfile as sf
             sf.write(str(wav_path), mixed, SAMPLE_RATE, subtype="PCM_16")
-            try:
-                import static_ffmpeg
-                static_ffmpeg.add_paths()
-            except Exception as exc:
-                raise RuntimeError("Не удалось подготовить FFmpeg для кодирования MP3") from exc
-            ffmpeg = shutil.which("ffmpeg")
-            if not ffmpeg:
-                raise RuntimeError("FFmpeg не найден после подготовки static-ffmpeg")
+            ffmpeg = _resolve_ffmpeg()
             result = subprocess.run(
                 [ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
                  "-i", str(wav_path), "-vn", "-codec:a", "libmp3lame",

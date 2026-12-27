@@ -1,4 +1,6 @@
 import builtins
+import sys
+from types import ModuleType, SimpleNamespace
 
 import numpy as np
 import pytest
@@ -10,7 +12,7 @@ from audio_attachment import (
     is_supported_attachment_filename,
     unexpected_attachment_names,
 )
-from audio_recorder import AudioRecordingSession, mix_audio_frames
+from audio_recorder import AudioRecordingSession, _resolve_ffmpeg, mix_audio_frames
 from hotkey_policy import blocked_by_document_lock
 from win32_hotkeys import (
     HOTKEY_AUDIO_ATTACH_ID,
@@ -53,6 +55,28 @@ def test_soundcard_import_error_is_included_in_recording_start_message(monkeypat
     with pytest.raises(RuntimeError, match="ModuleNotFoundError: No module named 'soundcard'") as error:
         session.start()
     assert isinstance(error.value.__cause__, ModuleNotFoundError)
+
+
+def test_ffmpeg_resolver_uses_static_ffmpeg_absolute_path_not_path_search(monkeypatch, tmp_path):
+    executable = tmp_path / "ffmpeg.exe"
+    executable.write_bytes(b"test executable placeholder")
+    fake = ModuleType("static_ffmpeg")
+    fake.run = SimpleNamespace(
+        get_or_fetch_platform_executables_else_raise=lambda: (str(executable), "ffprobe.exe"))
+    monkeypatch.setitem(sys.modules, "static_ffmpeg", fake)
+
+    assert _resolve_ffmpeg() == str(executable)
+
+
+def test_ffmpeg_resolver_reports_missing_executable(monkeypatch, tmp_path):
+    missing = tmp_path / "ffmpeg.exe"
+    fake = ModuleType("static_ffmpeg")
+    fake.run = SimpleNamespace(
+        get_or_fetch_platform_executables_else_raise=lambda: (str(missing), "ffprobe.exe"))
+    monkeypatch.setitem(sys.modules, "static_ffmpeg", fake)
+
+    with pytest.raises(RuntimeError, match="не создал исполняемый файл ffmpeg"):
+        _resolve_ffmpeg()
 
 
 def test_attachment_set_is_strict_and_case_insensitive():
