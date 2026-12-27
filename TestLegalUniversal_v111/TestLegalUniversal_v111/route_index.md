@@ -96,7 +96,7 @@ Helpers for file-only Google AI requests in v96.
 | `exact_filename_count` | 54–65 | Точное количество matching chips с fallback на ready-only имена composer. |
 | `audio_attachment_status` | 68–98 | Состояние точного target chip; чужие spinner/error не приписываются этому файлу. |
 
-## Level 1 · `audio_recorder.py` · lines 1–160
+## Level 1 · `audio_recorder.py` · lines 1–263
 
 Захват, смешивание, нормализация и сохранение MP3.
 
@@ -104,12 +104,15 @@ Helpers for file-only Google AI requests in v96.
 
 | Name | Lines | Purpose |
 |---|---:|---|
-| `mix_audio_frames` | 19–35 | Mix two mono streams, trim to the shorter stream, and peak-normalize. |
-| `AudioRecordingSession.__init__` | 41–49 | Обработчик «init» в составе приложения. |
-| `AudioRecordingSession.start` | 51–85 | Обработчик «start» в составе приложения. |
-| `AudioRecordingSession._capture` | 87–103 | Обработчик «capture» в составе приложения. |
-| `AudioRecordingSession.abort` | 105–111 | Stop capture threads without encoding, for application shutdown. |
-| `AudioRecordingSession.stop_and_save` | 113–160 | Обработчик «stop and save» в составе приложения. |
+| `mix_audio_frames` | 20–36 | Mix two mono streams, trim to the shorter stream, and peak-normalize. |
+| `_ffmpeg_cache_dir` | 39–47 | Return a writable per-user cache for static-ffmpeg when its API supports it. |
+| `_find_ffmpeg_file` | 50–92 | Resolve either an executable path or a package/cache directory to ffmpeg. |
+| `_resolve_ffmpeg` | 95–139 | Return a usable FFmpeg path; recover from stale/misplaced package cache files. |
+| `AudioRecordingSession.__init__` | 145–153 | Обработчик «init» в составе приложения. |
+| `AudioRecordingSession.start` | 155–195 | Обработчик «start» в составе приложения. |
+| `AudioRecordingSession._capture` | 197–213 | Обработчик «capture» в составе приложения. |
+| `AudioRecordingSession.abort` | 215–221 | Stop capture threads without encoding, for application shutdown. |
+| `AudioRecordingSession.stop_and_save` | 223–263 | Обработчик «stop and save» в составе приложения. |
 
 ### Level 3 · Other fragments
 
@@ -117,9 +120,9 @@ Helpers for file-only Google AI requests in v96.
 |---|---:|---|
 | `Прочая логика модуля #1` | 1–1 | Инициализация и другие фрагменты вне функций/методов. |
 | `Импорты #2` | 2–2 | Подключение библиотек и внутренних модулей. |
-| `Импорты #3` | 4–9 | Подключение библиотек и внутренних модулей. |
-| `Импорты #4` | 11–11 | Подключение библиотек и внутренних модулей. |
-| `Константы и настройки #5` | 13–16 | Значения уровня модуля и таблицы конфигурации. |
+| `Импорты #3` | 4–10 | Подключение библиотек и внутренних модулей. |
+| `Импорты #4` | 12–12 | Подключение библиотек и внутренних модулей. |
+| `Константы и настройки #5` | 14–17 | Значения уровня модуля и таблицы конфигурации. |
 
 ## Level 1 · `browser_fetch.py` · lines 1–170
 
@@ -3932,7 +3935,7 @@ One writable root; conservative, restartable migration of diagnostic storage.
 | `Константы и настройки #5` | 13–34 | Значения уровня модуля и таблицы конфигурации. |
 | `Прочая логика модуля #6` | 37–44 | Инициализация и другие фрагменты вне функций/методов. |
 
-## Level 1 · `tests/test_v1091_audio_workflow.py` · lines 1–128
+## Level 1 · `tests/test_v1091_audio_workflow.py` · lines 1–235
 
 Обработчик «участок кода» в составе приложения.
 
@@ -3940,25 +3943,35 @@ One writable root; conservative, restartable migration of diagnostic storage.
 
 | Name | Lines | Purpose |
 |---|---:|---|
-| `test_mix_trims_to_shorter_stream_applies_gain_and_normalizes` | 22–33 | Обработчик «test mix trims to shorter stream applies gain and normalizes» в составе приложения. |
-| `test_mix_rejects_missing_audio_stream` | 36–38 | Обработчик «test mix rejects missing audio stream» в составе приложения. |
-| `test_attachment_set_is_strict_and_case_insensitive` | 41–47 | Обработчик «test attachment set is strict and case insensitive» в составе приложения. |
-| `test_exact_audio_chip_count_does_not_match_substrings` | 50–53 | Обработчик «test exact audio chip count does not match substrings» в составе приложения. |
-| `test_only_window_hotkey_is_allowed_during_document_workflow` | 56–60 | Обработчик «test only window hotkey is allowed during document workflow» в составе приложения. |
-| `test_hotkey_monitor_preserves_two_key_call_and_accepts_audio_keys` | 63–71 | Обработчик «test hotkey monitor preserves two key call and accepts audio keys» в составе приложения. |
-| `test_audio_chip_detection_falls_back_to_composer_names_when_chip_is_unlabelled` | 74–79 | Обработчик «test audio chip detection falls back to composer names when chip is unlabelled» в составе приложения. |
-| `test_audio_chip_count_still_prefers_exact_named_chips` | 82–87 | Обработчик «test audio chip count still prefers exact named chips» в составе приложения. |
-| `test_browser_filename_filter_accepts_cyrillic_mp3_exactly` | 90–93 | Обработчик «test browser filename filter accepts cyrillic mp3 exactly» в составе приложения. |
-| `test_exact_mp3_ready_is_not_blocked_by_another_chip_uploading_or_failing` | 96–110 | Обработчик «test exact mp3 ready is not blocked by another chip uploading or failing» в составе приложения. |
-| `test_exact_mp3_waits_for_its_own_progress_and_fails_on_its_own_error` | 113–120 | Обработчик «test exact mp3 waits for its own progress and fails on its own error» в составе приложения. |
-| `test_unlabelled_chip_uses_ready_name_list_without_global_spinner_fallback` | 123–128 | Обработчик «test unlabelled chip uses ready name list without global spinner fallback» в составе приложения. |
+| `test_mix_trims_to_shorter_stream_applies_gain_and_normalizes` | 27–38 | Обработчик «test mix trims to shorter stream applies gain and normalizes» в составе приложения. |
+| `test_mix_rejects_missing_audio_stream` | 41–43 | Обработчик «test mix rejects missing audio stream» в составе приложения. |
+| `test_soundcard_import_error_is_included_in_recording_start_message` | 46–58 | Обработчик «test soundcard import error is included in recording start message» в составе приложения. |
+| `test_soundcard_import_error_is_included_in_recording_start_message.fail_soundcard` | 49–52 | Обработчик «fail soundcard» в составе приложения. |
+| `test_ffmpeg_resolver_uses_static_ffmpeg_absolute_path_not_path_search` | 61–69 | Обработчик «test ffmpeg resolver uses static ffmpeg absolute path not path search» в составе приложения. |
+| `test_ffmpeg_resolver_reports_missing_executable` | 72–80 | Обработчик «test ffmpeg resolver reports missing executable» в составе приложения. |
+| `test_ffmpeg_resolver_finds_exe_below_reported_bin_directory` | 83–96 | Обработчик «test ffmpeg resolver finds exe below reported bin directory» в составе приложения. |
+| `test_ffmpeg_resolver_uses_writable_user_cache_when_supported` | 99–119 | Обработчик «test ffmpeg resolver uses writable user cache when supported» в составе приложения. |
+| `test_ffmpeg_resolver_uses_writable_user_cache_when_supported.fetch` | 105–110 | Обработчик «fetch» в составе приложения. |
+| `test_ffmpeg_resolver_retries_when_user_cache_has_stale_install_marker` | 122–145 | Обработчик «test ffmpeg resolver retries when user cache has stale install marker» в составе приложения. |
+| `test_ffmpeg_resolver_retries_when_user_cache_has_stale_install_marker.fetch` | 130–135 | Обработчик «fetch» в составе приложения. |
+| `test_attachment_set_is_strict_and_case_insensitive` | 148–154 | Обработчик «test attachment set is strict and case insensitive» в составе приложения. |
+| `test_exact_audio_chip_count_does_not_match_substrings` | 157–160 | Обработчик «test exact audio chip count does not match substrings» в составе приложения. |
+| `test_only_window_hotkey_is_allowed_during_document_workflow` | 163–167 | Обработчик «test only window hotkey is allowed during document workflow» в составе приложения. |
+| `test_hotkey_monitor_preserves_two_key_call_and_accepts_audio_keys` | 170–178 | Обработчик «test hotkey monitor preserves two key call and accepts audio keys» в составе приложения. |
+| `test_audio_chip_detection_falls_back_to_composer_names_when_chip_is_unlabelled` | 181–186 | Обработчик «test audio chip detection falls back to composer names when chip is unlabelled» в составе приложения. |
+| `test_audio_chip_count_still_prefers_exact_named_chips` | 189–194 | Обработчик «test audio chip count still prefers exact named chips» в составе приложения. |
+| `test_browser_filename_filter_accepts_cyrillic_mp3_exactly` | 197–200 | Обработчик «test browser filename filter accepts cyrillic mp3 exactly» в составе приложения. |
+| `test_exact_mp3_ready_is_not_blocked_by_another_chip_uploading_or_failing` | 203–217 | Обработчик «test exact mp3 ready is not blocked by another chip uploading or failing» в составе приложения. |
+| `test_exact_mp3_waits_for_its_own_progress_and_fails_on_its_own_error` | 220–227 | Обработчик «test exact mp3 waits for its own progress and fails on its own error» в составе приложения. |
+| `test_unlabelled_chip_uses_ready_name_list_without_global_spinner_fallback` | 230–235 | Обработчик «test unlabelled chip uses ready name list without global spinner fallback» в составе приложения. |
 
 ### Level 3 · Other fragments
 
 | Name | Lines | Purpose |
 |---|---:|---|
-| `Импорты #1` | 1–2 | Подключение библиотек и внутренних модулей. |
-| `Импорты #2` | 4–19 | Подключение библиотек и внутренних модулей. |
+| `Импорты #1` | 1–4 | Подключение библиотек и внутренних модулей. |
+| `Импорты #2` | 6–7 | Подключение библиотек и внутренних модулей. |
+| `Импорты #3` | 9–24 | Подключение библиотек и внутренних модулей. |
 
 ## Level 1 · `tests/test_v1092_state_and_audio.py` · lines 1–26
 

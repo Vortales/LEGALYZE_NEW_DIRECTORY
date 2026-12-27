@@ -8,4 +8,5 @@ pillow>=10,<14
 numpy>=1.26
 SoundCard>=0.4.3
 soundfile>=0.12
-static-ffmpeg>=2.5
+# v112: >=3.0 supports downloading into Legalyze's writable per-user cache.
+static-ffmpeg>=3.0,<4

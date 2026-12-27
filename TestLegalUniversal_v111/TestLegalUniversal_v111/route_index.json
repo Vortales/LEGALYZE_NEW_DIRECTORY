@@ -546,7 +546,7 @@
           "path": "audio_recorder.py",
           "lines": [
             1,
-            160
+            263
           ],
           "description": "Захват, смешивание, нормализация и сохранение MP3.",
           "level_2_callables": [
@@ -555,18 +555,48 @@
               "name": "mix_audio_frames",
               "kind": "function/method",
               "lines": [
-                19,
-                35
+                20,
+                36
               ],
               "description": "Mix two mono streams, trim to the shorter stream, and peak-normalize."
+            },
+            {
+              "level": 2,
+              "name": "_ffmpeg_cache_dir",
+              "kind": "function/method",
+              "lines": [
+                39,
+                47
+              ],
+              "description": "Return a writable per-user cache for static-ffmpeg when its API supports it."
+            },
+            {
+              "level": 2,
+              "name": "_find_ffmpeg_file",
+              "kind": "function/method",
+              "lines": [
+                50,
+                92
+              ],
+              "description": "Resolve either an executable path or a package/cache directory to ffmpeg."
+            },
+            {
+              "level": 2,
+              "name": "_resolve_ffmpeg",
+              "kind": "function/method",
+              "lines": [
+                95,
+                139
+              ],
+              "description": "Return a usable FFmpeg path; recover from stale/misplaced package cache files."
             },
             {
               "level": 2,
               "name": "AudioRecordingSession.__init__",
               "kind": "function/method",
               "lines": [
-                41,
-                49
+                145,
+                153
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -575,8 +605,8 @@
               "name": "AudioRecordingSession.start",
               "kind": "function/method",
               "lines": [
-                51,
-                85
+                155,
+                195
               ],
               "description": "Обработчик «start» в составе приложения."
             },
@@ -585,8 +615,8 @@
               "name": "AudioRecordingSession._capture",
               "kind": "function/method",
               "lines": [
-                87,
-                103
+                197,
+                213
               ],
               "description": "Обработчик «capture» в составе приложения."
             },
@@ -595,8 +625,8 @@
               "name": "AudioRecordingSession.abort",
               "kind": "function/method",
               "lines": [
-                105,
-                111
+                215,
+                221
               ],
               "description": "Stop capture threads without encoding, for application shutdown."
             },
@@ -605,8 +635,8 @@
               "name": "AudioRecordingSession.stop_and_save",
               "kind": "function/method",
               "lines": [
-                113,
-                160
+                223,
+                263
               ],
               "description": "Обработчик «stop and save» в составе приложения."
             }
@@ -638,7 +668,7 @@
               "kind": "imports",
               "lines": [
                 4,
-                9
+                10
               ],
               "description": "Подключение библиотек и внутренних модулей."
             },
@@ -647,8 +677,8 @@
               "name": "Импорты #4",
               "kind": "imports",
               "lines": [
-                11,
-                11
+                12,
+                12
               ],
               "description": "Подключение библиотек и внутренних модулей."
             },
@@ -657,8 +687,8 @@
               "name": "Константы и настройки #5",
               "kind": "configuration",
               "lines": [
-                13,
-                16
+                14,
+                17
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             }
@@ -31724,7 +31754,7 @@
           "path": "tests/test_v1091_audio_workflow.py",
           "lines": [
             1,
-            128
+            235
           ],
           "description": "Обработчик «участок кода» в составе приложения.",
           "level_2_callables": [
@@ -31733,8 +31763,8 @@
               "name": "test_mix_trims_to_shorter_stream_applies_gain_and_normalizes",
               "kind": "function/method",
               "lines": [
-                22,
-                33
+                27,
+                38
               ],
               "description": "Обработчик «test mix trims to shorter stream applies gain and normalizes» в составе приложения."
             },
@@ -31743,18 +31773,108 @@
               "name": "test_mix_rejects_missing_audio_stream",
               "kind": "function/method",
               "lines": [
-                36,
-                38
+                41,
+                43
               ],
               "description": "Обработчик «test mix rejects missing audio stream» в составе приложения."
+            },
+            {
+              "level": 2,
+              "name": "test_soundcard_import_error_is_included_in_recording_start_message",
+              "kind": "function/method",
+              "lines": [
+                46,
+                58
+              ],
+              "description": "Обработчик «test soundcard import error is included in recording start message» в составе приложения."
+            },
+            {
+              "level": 2,
+              "name": "test_soundcard_import_error_is_included_in_recording_start_message.fail_soundcard",
+              "kind": "function/method",
+              "lines": [
+                49,
+                52
+              ],
+              "description": "Обработчик «fail soundcard» в составе приложения."
+            },
+            {
+              "level": 2,
+              "name": "test_ffmpeg_resolver_uses_static_ffmpeg_absolute_path_not_path_search",
+              "kind": "function/method",
+              "lines": [
+                61,
+                69
+              ],
+              "description": "Обработчик «test ffmpeg resolver uses static ffmpeg absolute path not path search» в составе приложения."
+            },
+            {
+              "level": 2,
+              "name": "test_ffmpeg_resolver_reports_missing_executable",
+              "kind": "function/method",
+              "lines": [
+                72,
+                80
+              ],
+              "description": "Обработчик «test ffmpeg resolver reports missing executable» в составе приложения."
+            },
+            {
+              "level": 2,
+              "name": "test_ffmpeg_resolver_finds_exe_below_reported_bin_directory",
+              "kind": "function/method",
+              "lines": [
+                83,
+                96
+              ],
+              "description": "Обработчик «test ffmpeg resolver finds exe below reported bin directory» в составе приложения."
+            },
+            {
+              "level": 2,
+              "name": "test_ffmpeg_resolver_uses_writable_user_cache_when_supported",
+              "kind": "function/method",
+              "lines": [
+                99,
+                119
+              ],
+              "description": "Обработчик «test ffmpeg resolver uses writable user cache when supported» в составе приложения."
+            },
+            {
+              "level": 2,
+              "name": "test_ffmpeg_resolver_uses_writable_user_cache_when_supported.fetch",
+              "kind": "function/method",
+              "lines": [
+                105,
+                110
+              ],
+              "description": "Обработчик «fetch» в составе приложения."
+            },
+            {
+              "level": 2,
+              "name": "test_ffmpeg_resolver_retries_when_user_cache_has_stale_install_marker",
+              "kind": "function/method",
+              "lines": [
+                122,
+                145
+              ],
+              "description": "Обработчик «test ffmpeg resolver retries when user cache has stale install marker» в составе приложения."
+            },
+            {
+              "level": 2,
+              "name": "test_ffmpeg_resolver_retries_when_user_cache_has_stale_install_marker.fetch",
+              "kind": "function/method",
+              "lines": [
+                130,
+                135
+              ],
+              "description": "Обработчик «fetch» в составе приложения."
             },
             {
               "level": 2,
               "name": "test_attachment_set_is_strict_and_case_insensitive",
               "kind": "function/method",
               "lines": [
-                41,
-                47
+                148,
+                154
               ],
               "description": "Обработчик «test attachment set is strict and case insensitive» в составе приложения."
             },
@@ -31763,8 +31883,8 @@
               "name": "test_exact_audio_chip_count_does_not_match_substrings",
               "kind": "function/method",
               "lines": [
-                50,
-                53
+                157,
+                160
               ],
               "description": "Обработчик «test exact audio chip count does not match substrings» в составе приложения."
             },
@@ -31773,8 +31893,8 @@
               "name": "test_only_window_hotkey_is_allowed_during_document_workflow",
               "kind": "function/method",
               "lines": [
-                56,
-                60
+                163,
+                167
               ],
               "description": "Обработчик «test only window hotkey is allowed during document workflow» в составе приложения."
             },
@@ -31783,8 +31903,8 @@
               "name": "test_hotkey_monitor_preserves_two_key_call_and_accepts_audio_keys",
               "kind": "function/method",
               "lines": [
-                63,
-                71
+                170,
+                178
               ],
               "description": "Обработчик «test hotkey monitor preserves two key call and accepts audio keys» в составе приложения."
             },
@@ -31793,8 +31913,8 @@
               "name": "test_audio_chip_detection_falls_back_to_composer_names_when_chip_is_unlabelled",
               "kind": "function/method",
               "lines": [
-                74,
-                79
+                181,
+                186
               ],
               "description": "Обработчик «test audio chip detection falls back to composer names when chip is unlabelled» в составе приложения."
             },
@@ -31803,8 +31923,8 @@
               "name": "test_audio_chip_count_still_prefers_exact_named_chips",
               "kind": "function/method",
               "lines": [
-                82,
-                87
+                189,
+                194
               ],
               "description": "Обработчик «test audio chip count still prefers exact named chips» в составе приложения."
             },
@@ -31813,8 +31933,8 @@
               "name": "test_browser_filename_filter_accepts_cyrillic_mp3_exactly",
               "kind": "function/method",
               "lines": [
-                90,
-                93
+                197,
+                200
               ],
               "description": "Обработчик «test browser filename filter accepts cyrillic mp3 exactly» в составе приложения."
             },
@@ -31823,8 +31943,8 @@
               "name": "test_exact_mp3_ready_is_not_blocked_by_another_chip_uploading_or_failing",
               "kind": "function/method",
               "lines": [
-                96,
-                110
+                203,
+                217
               ],
               "description": "Обработчик «test exact mp3 ready is not blocked by another chip uploading or failing» в составе приложения."
             },
@@ -31833,8 +31953,8 @@
               "name": "test_exact_mp3_waits_for_its_own_progress_and_fails_on_its_own_error",
               "kind": "function/method",
               "lines": [
-                113,
-                120
+                220,
+                227
               ],
               "description": "Обработчик «test exact mp3 waits for its own progress and fails on its own error» в составе приложения."
             },
@@ -31843,8 +31963,8 @@
               "name": "test_unlabelled_chip_uses_ready_name_list_without_global_spinner_fallback",
               "kind": "function/method",
               "lines": [
-                123,
-                128
+                230,
+                235
               ],
               "description": "Обработчик «test unlabelled chip uses ready name list without global spinner fallback» в составе приложения."
             }
@@ -31856,7 +31976,7 @@
               "kind": "imports",
               "lines": [
                 1,
-                2
+                4
               ],
               "description": "Подключение библиотек и внутренних модулей."
             },
@@ -31865,8 +31985,18 @@
               "name": "Импорты #2",
               "kind": "imports",
               "lines": [
-                4,
-                19
+                6,
+                7
+              ],
+              "description": "Подключение библиотек и внутренних модулей."
+            },
+            {
+              "level": 3,
+              "name": "Импорты #3",
+              "kind": "imports",
+              "lines": [
+                9,
+                24
               ],
               "description": "Подключение библиотек и внутренних модулей."
             }

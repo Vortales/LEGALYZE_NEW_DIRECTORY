@@ -93,5 +93,5 @@ python -m nuitka `
 - `--include-package-data=soundcard` обязательно: SoundCard на Windows читает
   `soundcard/mediafoundation.py.h` как runtime-данные для CFFI. Без этого файла
   импорт падает с `FileNotFoundError`, хотя Python-пакет включён.
-- Включение модулей audio_recorder/audio_attachment и пакета static_ffmpeg сохраняет путь создания MP3.
+- Включение модулей audio_recorder/audio_attachment и пакета static_ffmpeg сохраняет путь создания MP3. Используется `static-ffmpeg>=3.0,<4`: FFmpeg загружается в доступный пользователю `%APPDATA%\Legalyze\ffmpeg-cache\win32`, а не в каталог установки приложения. Для первой загрузки нужен доступ к источнику FFmpeg; при отсутствии файла приложение выводит диагностическое сообщение.
 - Фактическая Windows-сборка, запуск EXE и проверка устройств в этой задаче не выполнялись.

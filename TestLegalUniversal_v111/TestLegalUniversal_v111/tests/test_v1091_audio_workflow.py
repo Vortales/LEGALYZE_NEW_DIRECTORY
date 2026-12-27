@@ -1,5 +1,6 @@
 import builtins
 import sys
+from pathlib import Path
 from types import ModuleType, SimpleNamespace
 
 import numpy as np
@@ -77,6 +78,71 @@ def test_ffmpeg_resolver_reports_missing_executable(monkeypatch, tmp_path):
 
     with pytest.raises(RuntimeError, match="не создал исполняемый файл ffmpeg"):
         _resolve_ffmpeg()
+
+
+def test_ffmpeg_resolver_finds_exe_below_reported_bin_directory(monkeypatch, tmp_path):
+    bin_dir = tmp_path / "static_ffmpeg" / "bin"
+    executable = bin_dir / "win32" / "ffmpeg.exe"
+    executable.parent.mkdir(parents=True)
+    executable.write_bytes(b"test executable placeholder")
+    fake = ModuleType("static_ffmpeg")
+    fake.run = SimpleNamespace(
+        SELF_DIR=str(bin_dir.parent),
+        get_or_fetch_platform_executables_else_raise=lambda: (str(bin_dir), "ffprobe.exe"),
+        get_platform_key=lambda: "win32",
+    )
+    monkeypatch.setitem(sys.modules, "static_ffmpeg", fake)
+
+    assert _resolve_ffmpeg() == str(executable)
+
+
+def test_ffmpeg_resolver_uses_writable_user_cache_when_supported(monkeypatch, tmp_path):
+    cache_root = tmp_path / "appdata"
+    monkeypatch.setattr("storage_paths.app_dir", lambda: cache_root)
+    fake = ModuleType("static_ffmpeg")
+    seen = {}
+
+    def fetch(download_dir=None):
+        seen["download_dir"] = download_dir
+        executable = Path(download_dir) / "ffmpeg.exe"
+        executable.parent.mkdir(parents=True, exist_ok=True)
+        executable.write_bytes(b"test executable placeholder")
+        return str(executable), "ffprobe.exe"
+
+    fake.run = SimpleNamespace(
+        get_or_fetch_platform_executables_else_raise=fetch,
+        get_platform_key=lambda: "win32",
+    )
+    monkeypatch.setitem(sys.modules, "static_ffmpeg", fake)
+
+    assert _resolve_ffmpeg() == str(cache_root / "ffmpeg-cache" / "win32" / "ffmpeg.exe")
+    assert seen["download_dir"] == str(cache_root / "ffmpeg-cache" / "win32")
+
+
+def test_ffmpeg_resolver_retries_when_user_cache_has_stale_install_marker(monkeypatch, tmp_path):
+    cache_dir = tmp_path / "appdata" / "ffmpeg-cache" / "win32"
+    cache_dir.mkdir(parents=True)
+    (cache_dir / "installed.crumb").write_text("stale", encoding="utf-8")
+    monkeypatch.setattr("storage_paths.app_dir", lambda: tmp_path / "appdata")
+    fake = ModuleType("static_ffmpeg")
+    calls = []
+
+    def fetch(download_dir=None):
+        calls.append(download_dir)
+        executable = Path(download_dir) / "ffmpeg.exe"
+        if len(calls) == 2:
+            executable.write_bytes(b"re-downloaded executable")
+        return str(executable), "ffprobe.exe"
+
+    fake.run = SimpleNamespace(
+        get_or_fetch_platform_executables_else_raise=fetch,
+        get_platform_key=lambda: "win32",
+    )
+    monkeypatch.setitem(sys.modules, "static_ffmpeg", fake)
+
+    assert _resolve_ffmpeg() == str(cache_dir / "ffmpeg.exe")
+    assert len(calls) == 2
+    assert not (cache_dir / "installed.crumb").exists()
 
 
 def test_attachment_set_is_strict_and_case_insensitive():

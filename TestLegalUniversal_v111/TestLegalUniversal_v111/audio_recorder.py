@@ -1,8 +1,10 @@
 """Microphone + default-speaker loopback capture and MP3 export."""
 from __future__ import annotations
 
+import inspect
 import os
 import subprocess
+import sys
 import tempfile
 import threading
 from pathlib import Path
@@ -34,20 +36,105 @@ def mix_audio_frames(mic_frames, system_frames, mic_gain: float = MIC_GAIN,
     return np.asarray(mixed, dtype=np.float32)
 
 
+def _ffmpeg_cache_dir(static_ffmpeg_run) -> Path | None:
+    """Return a writable per-user cache for static-ffmpeg when its API supports it."""
+    try:
+        import storage_paths
+        platform_key = getattr(static_ffmpeg_run, "get_platform_key", None)
+        platform_key = platform_key() if callable(platform_key) else sys.platform
+        return Path(storage_paths.app_dir()) / "ffmpeg-cache" / str(platform_key)
+    except Exception:
+        return None
+
+
+def _find_ffmpeg_file(value, static_ffmpeg_run, cache_dir=None) -> Path | None:
+    """Resolve either an executable path or a package/cache directory to ffmpeg."""
+    try:
+        reported = Path(os.fspath(value))
+    except (TypeError, ValueError):
+        reported = Path("")
+
+    exact = [reported]
+    roots = []
+    if reported.is_dir():
+        roots.append(reported)
+    else:
+        roots.append(reported.parent)
+    if cache_dir is not None:
+        roots.append(Path(cache_dir))
+    package_dir = getattr(static_ffmpeg_run, "SELF_DIR", "")
+    if package_dir:
+        package_dir = Path(package_dir)
+        roots.extend((package_dir / "bin", package_dir))
+
+    names = ("ffmpeg.exe", "ffmpeg")
+    candidates = list(exact)
+    for root in roots:
+        candidates.extend(root / name for name in names)
+        # static-ffmpeg versions use either bin/<platform>/ffmpeg[.exe] or
+        # return the bin directory itself. Also cover the old package layout.
+        for platform_name in ("win32", "linux", "linux_arm64", "darwin", "darwin_arm64"):
+            candidates.extend(root / platform_name / name for name in names)
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
+
+    # A returned bin directory can contain a platform subdirectory chosen by
+    # static-ffmpeg. Search only the package/cache roots, not the whole app.
+    for root in dict.fromkeys(roots):
+        try:
+            for name in names:
+                found = next(root.rglob(name), None)
+                if found is not None and found.is_file():
+                    return found
+        except OSError:
+            continue
+    return None
+
+
 def _resolve_ffmpeg() -> str:
-    """Return static-ffmpeg's executable path without relying on PATH lookup."""
+    """Return a usable FFmpeg path; recover from stale/misplaced package cache files."""
     try:
         from static_ffmpeg import run as static_ffmpeg_run
-        ffmpeg, _ffprobe = static_ffmpeg_run.get_or_fetch_platform_executables_else_raise()
+        getter = static_ffmpeg_run.get_or_fetch_platform_executables_else_raise
+        cache_dir = _ffmpeg_cache_dir(static_ffmpeg_run)
+        kwargs = {}
+        try:
+            parameters = inspect.signature(getter).parameters.values()
+            if any(p.name == "download_dir" or p.kind == inspect.Parameter.VAR_KEYWORD
+                   for p in parameters):
+                kwargs["download_dir"] = str(cache_dir) if cache_dir else None
+        except (TypeError, ValueError):
+            # Some frozen Python callables do not expose a signature; use their
+            # backwards-compatible no-argument API in that case.
+            pass
+        if kwargs and kwargs["download_dir"] is None:
+            kwargs = {}
+        ffmpeg, _ffprobe = getter(**kwargs)
+        path = _find_ffmpeg_file(ffmpeg, static_ffmpeg_run, cache_dir)
+
+        # A stale installed.crumb makes static-ffmpeg skip extraction even when
+        # its executable has gone missing (common after interrupted packaging or
+        # antivirus quarantine). Only remove the marker in our per-user cache,
+        # then ask the library to populate that cache once more.
+        marker = cache_dir / "installed.crumb" if cache_dir else None
+        if path is None and marker is not None and marker.is_file() and kwargs:
+            marker.unlink()
+            ffmpeg, _ffprobe = getter(**kwargs)
+            path = _find_ffmpeg_file(ffmpeg, static_ffmpeg_run, cache_dir)
     except Exception as exc:
         raise RuntimeError(
             f"Не удалось подготовить FFmpeg из static-ffmpeg: "
             f"{type(exc).__name__}: {exc}"
         ) from exc
-    path = Path(ffmpeg)
-    if not path.is_file():
+    if path is None:
+        reported = str(ffmpeg)
         raise RuntimeError(
-            f"static-ffmpeg не создал исполняемый файл ffmpeg: {path}"
+            "static-ffmpeg не создал исполняемый файл ffmpeg: "
+            f"{reported}. Проверены каталог пакета и пользовательский кэш "
+            f"{cache_dir or '(не поддерживается этой версией пакета)'}. "
+            "Перезапустите приложение с доступом к загрузке FFmpeg или проверьте, "
+            "не удалил ли ffmpeg.exe антивирус."
         )
     return str(path)
 
