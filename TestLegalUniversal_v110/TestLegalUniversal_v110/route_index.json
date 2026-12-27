@@ -1,7 +1,7 @@
 {
   "schema": "legalyze.route-index.v1",
   "release": "TestLegalUniversal v110",
-  "generated_on": "2026-12-11",
+  "generated_on": "2026-12-27",
   "content_policy": "Paths, line ranges, names and descriptions only; no source excerpts.",
   "levels": [
     {
@@ -31334,13 +31334,13 @@
           "level_2_callables": [
             {
               "level": 2,
-              "name": "ReleaseTrialConfigurationTests.test_trial_runs_through_december_25",
+              "name": "ReleaseTrialConfigurationTests.test_trial_runs_fourteen_days_from_december_27",
               "kind": "function/method",
               "lines": [
                 9,
                 17
               ],
-              "description": "Обработчик «test trial runs through december 25» в составе приложения."
+              "description": "Обработчик «test trial runs fourteen days from december 27» в составе приложения."
             }
           ],
           "level_3_fragments": [

@@ -1,6 +1,6 @@
 # Route index — TestLegalUniversal v110
 
-Generated: 2026-12-11
+Generated: 2026-12-27
 
 Three levels: **1 — Python files**, **2 — functions/methods**, **3 — other code fragments**.
 This index contains paths, line ranges, names and descriptions; it does not copy source code.
@@ -3850,7 +3850,7 @@ One writable root; conservative, restartable migration of diagnostic storage.
 
 | Name | Lines | Purpose |
 |---|---:|---|
-| `ReleaseTrialConfigurationTests.test_trial_runs_through_december_25` | 9–17 | Обработчик «test trial runs through december 25» в составе приложения. |
+| `ReleaseTrialConfigurationTests.test_trial_runs_fourteen_days_from_december_27` | 9–17 | Обработчик «test trial runs fourteen days from december 27» в составе приложения. |
 
 ### Level 3 · Other fragments
 
