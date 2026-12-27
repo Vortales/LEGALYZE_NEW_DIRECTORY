@@ -5,6 +5,7 @@ rem  он сам выбирает компилятор C (MSVC, если уст�
 rem
 rem  Запуск:  build_nuitka_standalone.bat
 rem  Варианты: build_nuitka_standalone.bat -Msvc   (только Visual Studio)
+rem            build_nuitka_standalone.bat -MinGW  (явно выбрать --mingw64)
 rem            build_nuitka_standalone.bat -Zig    (компилятор zig)
 rem ===========================================================================
 setlocal

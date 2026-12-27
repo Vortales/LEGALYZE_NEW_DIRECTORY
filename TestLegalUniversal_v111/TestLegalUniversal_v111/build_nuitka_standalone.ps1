@@ -11,6 +11,7 @@
 #    * нет MSVC                                           -> --mingw64 (Nuitka
 #      скачает MinGW64 сам; работает для Python 3.12 и ниже)
 #  Если нужен zig: .\build_nuitka_standalone.ps1 -Zig
+#  Если нужен явный MinGW64: .\build_nuitka_standalone.ps1 -MinGW (передаёт Nuitka --mingw64)
 #  Если нужен строгий MSVC и никаких загрузок: .\build_nuitka_standalone.ps1 -Msvc
 # =============================================================================
 param(
@@ -128,6 +129,8 @@ $buildArgs = @(
     "--include-module=postanovlenie_prokuror_ui",
     "--include-module=doc_render",
     "--include-module=workflow_core",
+    # v111: общий реестр уголовных номеров используется маршрутами Government и IB.
+    "--include-module=criminal_case_numbers",
     "--include-module=ib_status",
     "--include-module=win32_embed",
     "--include-module=win32_hotkeys",
