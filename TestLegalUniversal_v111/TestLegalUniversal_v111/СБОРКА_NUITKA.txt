@@ -30,6 +30,7 @@ python -m nuitka `
   --include-package=PIL `
   --include-package=numpy `
   --include-package=soundcard `
+  --include-package-data=soundcard `
   --include-package=cffi `
   --include-package=soundfile `
   --include-package=static_ffmpeg `
@@ -89,5 +90,8 @@ python -m nuitka `
 - Режим: standalone; каталог результата обычно build\Legalyze.dist.
 - Отчёт Nuitka: build\nuitka-report.xml.
 - `--include-module=criminal_case_numbers` явно включает общий реестр уголовных номеров Government/IB.
+- `--include-package-data=soundcard` обязательно: SoundCard на Windows читает
+  `soundcard/mediafoundation.py.h` как runtime-данные для CFFI. Без этого файла
+  импорт падает с `FileNotFoundError`, хотя Python-пакет включён.
 - Включение модулей audio_recorder/audio_attachment и пакета static_ffmpeg сохраняет путь создания MP3.
 - Фактическая Windows-сборка, запуск EXE и проверка устройств в этой задаче не выполнялись.
