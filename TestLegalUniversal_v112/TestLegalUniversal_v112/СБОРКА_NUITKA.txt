@@ -1,11 +1,11 @@
-РУЧНАЯ КОМАНДА СБОРКИ TestLegalUniversal v111 через Nuitka + MinGW64
+РУЧНАЯ КОМАНДА СБОРКИ TestLegalUniversal v112 через Nuitka + MinGW64
 
 Эта памятка заменяет build_nuitka_standalone.ps1 и build_nuitka_standalone.bat.
 В этой копии оставлена только текстовая инструкция; команда не запускалась на Windows.
 
 УСЛОВИЯ
 - Windows x64 и 64-битный Python.
-- Выполнять команду из каталога TestLegalUniversal_v111, где находятся main.py, icon.ico и requirements-build.txt.
+- Выполнять команду из каталога TestLegalUniversal_v112/TestLegalUniversal_v112, где находятся main.py, icon.ico и requirements-build.txt.
 - Установить зависимости сборки:
   python -m pip install -r requirements-build.txt
 - Если используется виртуальное окружение, замените в первой строке `python` на
@@ -46,6 +46,7 @@ python -m nuitka `
   --include-module=postanovlenie_prokuror_data `
   --include-module=postanovlenie_prokuror_ui `
   --include-module=doc_render `
+  --include-module=png_output `
   --include-module=workflow_core `
   --include-module=criminal_case_numbers `
   --include-module=ib_status `

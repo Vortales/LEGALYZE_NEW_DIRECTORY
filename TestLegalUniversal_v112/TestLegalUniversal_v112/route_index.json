@@ -1,6 +1,6 @@
 {
   "schema": "legalyze.route-index.v1",
-  "release": "TestLegalUniversal v111",
+  "release": "TestLegalUniversal v112",
   "generated_on": "2026-12-27",
   "content_policy": "Paths, line ranges, names and descriptions only; no source excerpts.",
   "levels": [
@@ -1852,7 +1852,7 @@
           "path": "build_route_index.py",
           "lines": [
             1,
-            248
+            249
           ],
           "description": "Build the three-level, code-free route index for this release.",
           "level_2_callables": [
@@ -1861,8 +1861,8 @@
               "name": "_display_name",
               "kind": "function/method",
               "lines": [
-                51,
-                52
+                52,
+                53
               ],
               "description": "Обработчик «display name» в составе приложения."
             },
@@ -1871,8 +1871,8 @@
               "name": "_doc",
               "kind": "function/method",
               "lines": [
-                55,
-                61
+                56,
+                62
               ],
               "description": "Обработчик «doc» в составе приложения."
             },
@@ -1881,8 +1881,8 @@
               "name": "_callables",
               "kind": "function/method",
               "lines": [
-                64,
-                83
+                65,
+                84
               ],
               "description": "Обработчик «callables» в составе приложения."
             },
@@ -1891,8 +1891,8 @@
               "name": "_callables.visit",
               "kind": "function/method",
               "lines": [
-                67,
-                81
+                68,
+                82
               ],
               "description": "Обработчик «visit» в составе приложения."
             },
@@ -1901,8 +1901,8 @@
               "name": "_module_fragments",
               "kind": "function/method",
               "lines": [
-                86,
-                113
+                87,
+                114
               ],
               "description": "Обработчик «module fragments» в составе приложения."
             },
@@ -1911,8 +1911,8 @@
               "name": "_selected_fragments",
               "kind": "function/method",
               "lines": [
-                116,
-                155
+                117,
+                156
               ],
               "description": "Обработчик «selected fragments» в составе приложения."
             },
@@ -1921,8 +1921,8 @@
               "name": "_selected_fragments.visit",
               "kind": "function/method",
               "lines": [
-                123,
-                136
+                124,
+                137
               ],
               "description": "Обработчик «visit» в составе приложения."
             },
@@ -1931,8 +1931,8 @@
               "name": "_release_name",
               "kind": "function/method",
               "lines": [
-                158,
-                163
+                159,
+                164
               ],
               "description": "Derive the displayed release from this versioned source directory."
             },
@@ -1941,8 +1941,8 @@
               "name": "_release_date",
               "kind": "function/method",
               "lines": [
-                166,
-                175
+                167,
+                176
               ],
               "description": "Use the version's declared preparation/release date when available."
             },
@@ -1951,8 +1951,8 @@
               "name": "build",
               "kind": "function/method",
               "lines": [
-                178,
-                237
+                179,
+                238
               ],
               "description": "Обработчик «build» в составе приложения."
             },
@@ -1961,8 +1961,8 @@
               "name": "main",
               "kind": "function/method",
               "lines": [
-                240,
-                244
+                241,
+                245
               ],
               "description": "Обработчик «main» в составе приложения."
             }
@@ -2014,7 +2014,7 @@
               "kind": "configuration",
               "lines": [
                 14,
-                23
+                24
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -2023,8 +2023,8 @@
               "name": "Константы и настройки #6",
               "kind": "configuration",
               "lines": [
-                25,
-                48
+                26,
+                49
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -2033,8 +2033,8 @@
               "name": "Точка входа #7",
               "kind": "entrypoint",
               "lines": [
-                247,
-                248
+                248,
+                249
               ],
               "description": "Запуск приложения при непосредственном вызове файла."
             }
@@ -3974,17 +3974,27 @@
           "path": "doc_render.py",
           "lines": [
             1,
-            1538
+            1617
           ],
           "description": "doc_render.py — постановление в PNG формата A4 (v27).",
           "level_2_callables": [
             {
               "level": 2,
+              "name": "current_page_height",
+              "kind": "function/method",
+              "lines": [
+                37,
+                40
+              ],
+              "description": "Current renderer canvas height (A4 normally, tall in continuous mode)."
+            },
+            {
+              "level": 2,
               "name": "_first_existing",
               "kind": "function/method",
               "lines": [
-                89,
-                96
+                98,
+                105
               ],
               "description": "Обработчик «first existing» в составе приложения."
             },
@@ -3993,8 +4003,8 @@
               "name": "Fonts.__init__",
               "kind": "function/method",
               "lines": [
-                102,
-                136
+                111,
+                145
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -4003,8 +4013,8 @@
               "name": "Fonts.__init__.pick",
               "kind": "function/method",
               "lines": [
-                116,
-                122
+                125,
+                131
               ],
               "description": "Обработчик «pick» в составе приложения."
             },
@@ -4013,8 +4023,8 @@
               "name": "Fonts.get",
               "kind": "function/method",
               "lines": [
-                138,
-                153
+                147,
+                162
               ],
               "description": "kind: body | bold | italic | sans | script."
             },
@@ -4023,8 +4033,8 @@
               "name": "_is_number",
               "kind": "function/method",
               "lines": [
-                241,
-                243
+                250,
+                252
               ],
               "description": "Обработчик «is number» в составе приложения."
             },
@@ -4033,8 +4043,8 @@
               "name": "_is_initials",
               "kind": "function/method",
               "lines": [
-                246,
-                251
+                255,
+                260
               ],
               "description": "«А.», «А.С.» — инициалы перед фамилией."
             },
@@ -4043,8 +4053,8 @@
               "name": "_ends_enumeration",
               "kind": "function/method",
               "lines": [
-                254,
-                263
+                263,
+                272
               ],
               "description": "Слово закрывает звено перечисления: кончается запятой/точкой с запятой."
             },
@@ -4053,8 +4063,8 @@
               "name": "_bind_flags",
               "kind": "function/method",
               "lines": [
-                266,
-                319
+                275,
+                328
               ],
               "description": "Возвращает (glue, hard) для пробелов между словами (v57)."
             },
@@ -4063,8 +4073,8 @@
               "name": "_bind_chunks",
               "kind": "function/method",
               "lines": [
-                322,
-                354
+                331,
+                363
               ],
               "description": "Делит абзац на куски, которые НЕЛЬЗЯ разрывать (v57)."
             },
@@ -4073,8 +4083,8 @@
               "name": "_split_long_chunk",
               "kind": "function/method",
               "lines": [
-                361,
-                400
+                370,
+                409
               ],
               "description": "Режет слишком длинную неразрывную связку на звенья (v71)."
             },
@@ -4083,8 +4093,8 @@
               "name": "_chunk_raw",
               "kind": "function/method",
               "lines": [
-                403,
-                405
+                412,
+                414
               ],
               "description": "Текст куска КАК ЕСТЬ — с неразрывными пробелами и маркерами связок."
             },
@@ -4093,8 +4103,8 @@
               "name": "_first_word_end",
               "kind": "function/method",
               "lines": [
-                408,
-                413
+                417,
+                422
               ],
               "description": "Длина первого слова в тексте куска (до пробела/маркера)."
             },
@@ -4103,8 +4113,8 @@
               "name": "_is_dangling_tail_word",
               "kind": "function/method",
               "lines": [
-                416,
-                421
+                425,
+                430
               ],
               "description": "Слово нельзя оставлять ПОСЛЕДНИМ в строке (служебное/инициал)."
             },
@@ -4113,8 +4123,8 @@
               "name": "_is_bad_row_start",
               "kind": "function/method",
               "lines": [
-                424,
-                438
+                433,
+                447
               ],
               "description": "С этого слова строка начинаться не должна (привязано к ПРЕДЫДУЩЕМУ)."
             },
@@ -4123,8 +4133,8 @@
               "name": "_soft_split",
               "kind": "function/method",
               "lines": [
-                441,
-                485
+                450,
+                494
               ],
               "description": "Делит кусок по ПЕРВОЙ «чистой» мягкой связке: (голова, хвост)."
             },
@@ -4133,8 +4143,8 @@
               "name": "_hard_split",
               "kind": "function/method",
               "lines": [
-                488,
-                510
+                497,
+                519
               ],
               "description": "Крайний случай: строка осталась «жидкой», а мягких связок в куске нет."
             },
@@ -4143,8 +4153,8 @@
               "name": "_chunk_text",
               "kind": "function/method",
               "lines": [
-                513,
-                516
+                522,
+                525
               ],
               "description": "Текст куска без служебных маркеров (кусок — пара [текст, рвать_можно])."
             },
@@ -4153,8 +4163,8 @@
               "name": "_row_text",
               "kind": "function/method",
               "lines": [
-                519,
-                521
+                528,
+                530
               ],
               "description": "Строка для измерения/рисования: куски через обычный пробел."
             },
@@ -4163,8 +4173,8 @@
               "name": "_wrap_rows",
               "kind": "function/method",
               "lines": [
-                524,
-                567
+                533,
+                576
               ],
               "description": "Перенос по словам с учётом реальной ширины строки."
             },
@@ -4173,8 +4183,8 @@
               "name": "_fix_density",
               "kind": "function/method",
               "lines": [
-                570,
-                600
+                579,
+                609
               ],
               "description": "Разрешает «жидким» строкам забрать начало следующей (v57)."
             },
@@ -4183,8 +4193,8 @@
               "name": "_wrap",
               "kind": "function/method",
               "lines": [
-                603,
-                606
+                612,
+                615
               ],
               "description": "Строки абзаца как текст (для проверок и простых мест)."
             },
@@ -4193,8 +4203,8 @@
               "name": "_rebalance",
               "kind": "function/method",
               "lines": [
-                609,
-                684
+                618,
+                693
               ],
               "description": "Выравнивает строки абзаца по плотности (v59)."
             },
@@ -4203,8 +4213,8 @@
               "name": "_rebalance.row_width",
               "kind": "function/method",
               "lines": [
-                631,
-                632
+                640,
+                641
               ],
               "description": "Обработчик «row width» в составе приложения."
             },
@@ -4213,8 +4223,8 @@
               "name": "draw_rows",
               "kind": "function/method",
               "lines": [
-                687,
-                730
+                696,
+                739
               ],
               "description": "Рисует готовые строки-ряды с выравниванием ПО ШИРИНЕ (v57)."
             },
@@ -4223,8 +4233,8 @@
               "name": "draw_justified",
               "kind": "function/method",
               "lines": [
-                733,
-                783
+                742,
+                792
               ],
               "description": "Рисует текст с выравниванием ПО ШИРИНЕ (как в документе Word)."
             },
@@ -4233,8 +4243,8 @@
               "name": "_background_color",
               "kind": "function/method",
               "lines": [
-                786,
-                794
+                795,
+                803
               ],
               "description": "Цвет фона по углам картинки (гербы сданы на «почти белом», не на #FFF)."
             },
@@ -4243,8 +4253,8 @@
               "name": "_knock_out_background",
               "kind": "function/method",
               "lines": [
-                797,
-                817
+                806,
+                826
               ],
               "description": "Делает фон PNG прозрачным по цвету углов."
             },
@@ -4253,8 +4263,8 @@
               "name": "_trim",
               "kind": "function/method",
               "lines": [
-                820,
-                830
+                829,
+                839
               ],
               "description": "Обрезает прозрачные поля вокруг рисунка (гербы сданы с большим полем)."
             },
@@ -4263,8 +4273,8 @@
               "name": "load_asset",
               "kind": "function/method",
               "lines": [
-                833,
-                841
+                842,
+                850
               ],
               "description": "Герб/печать с прозрачным фоном и без лишних полей."
             },
@@ -4273,8 +4283,8 @@
               "name": "_paste_logo",
               "kind": "function/method",
               "lines": [
-                844,
-                869
+                853,
+                878
               ],
               "description": "Вставляет герб/печать с сохранением пропорций."
             },
@@ -4283,8 +4293,8 @@
               "name": "_watermark",
               "kind": "function/method",
               "lines": [
-                872,
-                900
+                881,
+                910
               ],
               "description": "Бледный герб-«водяной знак» по центру листа."
             },
@@ -4293,8 +4303,8 @@
               "name": "_resource_dirs",
               "kind": "function/method",
               "lines": [
-                903,
-                934
+                913,
+                944
               ],
               "description": "Все места, где могут лежать `data/gerb_lscsd.png`, `data/fonts/*.ttf`."
             },
@@ -4303,8 +4313,8 @@
               "name": "DocAssets.__init__",
               "kind": "function/method",
               "lines": [
-                940,
-                1026
+                950,
+                1036
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -4313,8 +4323,8 @@
               "name": "DocAssets.__init__.find",
               "kind": "function/method",
               "lines": [
-                955,
-                960
+                965,
+                970
               ],
               "description": "Обработчик «find» в составе приложения."
             },
@@ -4323,8 +4333,8 @@
               "name": "DocAssets.__init__.find_grouped",
               "kind": "function/method",
               "lines": [
-                962,
-                975
+                972,
+                985
               ],
               "description": "Первая найденная группа имён побеждает (v78)."
             },
@@ -4333,8 +4343,8 @@
               "name": "DocAssets.for_gov",
               "kind": "function/method",
               "lines": [
-                1028,
-                1036
+                1038,
+                1046
               ],
               "description": "Копия реквизитов с гербом и печатью Офиса Генерального прокурора."
             },
@@ -4343,8 +4353,8 @@
               "name": "DocAssets.for_id",
               "kind": "function/method",
               "lines": [
-                1038,
-                1046
+                1048,
+                1056
               ],
               "description": "FIB Internal Discipline (ID) assets; never use for Intelligence Branch."
             },
@@ -4353,8 +4363,8 @@
               "name": "DocAssets.for_ib",
               "kind": "function/method",
               "lines": [
-                1048,
-                1060
+                1058,
+                1070
               ],
               "description": "Intelligence Branch assets bundled in this version's `data/` folder."
             },
@@ -4363,8 +4373,8 @@
               "name": "DocAssets.for_department",
               "kind": "function/method",
               "lines": [
-                1062,
-                1086
+                1072,
+                1096
               ],
               "description": "Select department artwork; FIB here means its ID department."
             },
@@ -4373,8 +4383,8 @@
               "name": "DocAssets.describe",
               "kind": "function/method",
               "lines": [
-                1088,
-                1109
+                1098,
+                1119
               ],
               "description": "Обработчик «describe» в составе приложения."
             },
@@ -4383,8 +4393,8 @@
               "name": "diag_silent",
               "kind": "function/method",
               "lines": [
-                1112,
-                1118
+                1122,
+                1128
               ],
               "description": "Диагностика не должна ломать рендер: модуль работает и без неё."
             },
@@ -4393,8 +4403,8 @@
               "name": "_new_page",
               "kind": "function/method",
               "lines": [
-                1121,
-                1124
+                1131,
+                1134
               ],
               "description": "Обработчик «new page» в составе приложения."
             },
@@ -4403,8 +4413,8 @@
               "name": "_draw_header",
               "kind": "function/method",
               "lines": [
-                1127,
-                1187
+                1137,
+                1197
               ],
               "description": "Шапка бланка."
             },
@@ -4413,8 +4423,8 @@
               "name": "_draw_signature",
               "kind": "function/method",
               "lines": [
-                1190,
-                1210
+                1200,
+                1220
               ],
               "description": "Рисует подпись у правого края."
             },
@@ -4423,8 +4433,8 @@
               "name": "stamp_geometry",
               "kind": "function/method",
               "lines": [
-                1213,
-                1251
+                1223,
+                1262
               ],
               "description": "Куда и какого размера положить печать на последней странице (v82)."
             },
@@ -4433,8 +4443,8 @@
               "name": "stamp_tilt",
               "kind": "function/method",
               "lines": [
-                1254,
-                1263
+                1265,
+                1274
               ],
               "description": "Угол поворота печати (v82, решение `stamp_random_tilt`)."
             },
@@ -4443,68 +4453,88 @@
               "name": "_draw_footer",
               "kind": "function/method",
               "lines": [
-                1266,
-                1304
+                1277,
+                1317
               ],
               "description": "Подписи, печать и колонтитул."
+            },
+            {
+              "level": 2,
+              "name": "_draw_continuous_footer",
+              "kind": "function/method",
+              "lines": [
+                1320,
+                1350
+              ],
+              "description": "Place the seal and signature immediately after the flowing text."
+            },
+            {
+              "level": 2,
+              "name": "_render_document_layout",
+              "kind": "function/method",
+              "lines": [
+                1353,
+                1557
+              ],
+              "description": "Render the decree layout using the active page-height context."
+            },
+            {
+              "level": 2,
+              "name": "_render_document_layout.ensure",
+              "kind": "function/method",
+              "lines": [
+                1390,
+                1412
+              ],
+              "description": "Перенос на новую страницу, если блок не помещается."
+            },
+            {
+              "level": 2,
+              "name": "_render_document_layout.para",
+              "kind": "function/method",
+              "lines": [
+                1414,
+                1474
+              ],
+              "description": "Абзац документа."
+            },
+            {
+              "level": 2,
+              "name": "_render_document_layout.section",
+              "kind": "function/method",
+              "lines": [
+                1483,
+                1494
+              ],
+              "description": "Ключевое слово раздела — по центру листа (v37)."
             },
             {
               "level": 2,
               "name": "render_document",
               "kind": "function/method",
               "lines": [
-                1307,
-                1501
+                1560,
+                1598
               ],
-              "description": "Рендер постановления в список страниц PNG (PIL.Image), A4 200 dpi."
-            },
-            {
-              "level": 2,
-              "name": "render_document.ensure",
-              "kind": "function/method",
-              "lines": [
-                1344,
-                1361
-              ],
-              "description": "Перенос на новую страницу, если блок не помещается."
-            },
-            {
-              "level": 2,
-              "name": "render_document.para",
-              "kind": "function/method",
-              "lines": [
-                1363,
-                1423
-              ],
-              "description": "Абзац документа."
-            },
-            {
-              "level": 2,
-              "name": "render_document.section",
-              "kind": "function/method",
-              "lines": [
-                1432,
-                1443
-              ],
-              "description": "Ключевое слово раздела — по центру листа (v37)."
+              "description": "Render A4 pages by default, or reflow the document onto one tall canvas."
             },
             {
               "level": 2,
               "name": "save_pages",
               "kind": "function/method",
               "lines": [
-                1504,
-                1532
+                1601,
+                1608
               ],
-              "description": "Сохраняет страницы в PNG."
+              "description": "Save renderer output using per-page or continuous PNG naming."
             },
             {
               "level": 2,
               "name": "render_to_png",
               "kind": "function/method",
               "lines": [
-                1535,
-                1538
+                1611,
+                1617
               ],
               "description": "Обработчик «render to png» в составе приложения."
             }
@@ -4536,7 +4566,7 @@
               "kind": "imports",
               "lines": [
                 23,
-                25
+                26
               ],
               "description": "Подключение библиотек и внутренних модулей."
             },
@@ -4545,8 +4575,8 @@
               "name": "Импорты #4",
               "kind": "imports",
               "lines": [
-                27,
-                27
+                28,
+                28
               ],
               "description": "Подключение библиотек и внутренних модулей."
             },
@@ -4555,8 +4585,8 @@
               "name": "Константы и настройки #5",
               "kind": "configuration",
               "lines": [
-                30,
-                32
+                31,
+                34
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4565,8 +4595,8 @@
               "name": "Константы и настройки #6",
               "kind": "configuration",
               "lines": [
-                34,
-                36
+                43,
+                45
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4575,8 +4605,8 @@
               "name": "Константы и настройки #7",
               "kind": "configuration",
               "lines": [
-                42,
-                42
+                51,
+                51
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4585,8 +4615,8 @@
               "name": "Константы и настройки #8",
               "kind": "configuration",
               "lines": [
-                47,
-                50
+                56,
+                59
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4595,8 +4625,8 @@
               "name": "Константы и настройки #9",
               "kind": "configuration",
               "lines": [
-                52,
-                53
+                61,
+                62
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4605,8 +4635,8 @@
               "name": "Константы и настройки #10",
               "kind": "configuration",
               "lines": [
-                56,
-                56
+                65,
+                65
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4615,8 +4645,8 @@
               "name": "Константы и настройки #11",
               "kind": "configuration",
               "lines": [
-                59,
-                59
+                68,
+                68
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4625,8 +4655,8 @@
               "name": "Константы и настройки #12",
               "kind": "configuration",
               "lines": [
-                62,
-                62
+                71,
+                71
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4635,8 +4665,8 @@
               "name": "Константы и настройки #13",
               "kind": "configuration",
               "lines": [
-                64,
-                67
+                73,
+                76
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4645,8 +4675,8 @@
               "name": "Константы и настройки #14",
               "kind": "configuration",
               "lines": [
-                69,
-                69
+                78,
+                78
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4655,8 +4685,8 @@
               "name": "Константы и настройки #15",
               "kind": "configuration",
               "lines": [
-                72,
-                78
+                81,
+                87
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4665,8 +4695,8 @@
               "name": "Константы и настройки #16",
               "kind": "configuration",
               "lines": [
-                82,
-                84
+                91,
+                93
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4675,8 +4705,8 @@
               "name": "Константы и настройки #17",
               "kind": "configuration",
               "lines": [
-                86,
-                86
+                95,
+                95
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4685,8 +4715,8 @@
               "name": "Константы и настройки #18",
               "kind": "configuration",
               "lines": [
-                168,
-                170
+                177,
+                179
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4695,8 +4725,8 @@
               "name": "Константы и настройки #19",
               "kind": "configuration",
               "lines": [
-                179,
-                179
+                188,
+                188
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4705,8 +4735,8 @@
               "name": "Константы и настройки #20",
               "kind": "configuration",
               "lines": [
-                192,
-                192
+                201,
+                201
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4715,8 +4745,8 @@
               "name": "Константы и настройки #21",
               "kind": "configuration",
               "lines": [
-                199,
-                201
+                208,
+                210
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4725,8 +4755,8 @@
               "name": "Константы и настройки #22",
               "kind": "configuration",
               "lines": [
-                208,
-                211
+                217,
+                220
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4735,8 +4765,8 @@
               "name": "Константы и настройки #23",
               "kind": "configuration",
               "lines": [
-                213,
-                213
+                222,
+                222
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4745,8 +4775,8 @@
               "name": "Константы и настройки #24",
               "kind": "configuration",
               "lines": [
-                223,
-                223
+                232,
+                232
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4755,8 +4785,8 @@
               "name": "Константы и настройки #25",
               "kind": "configuration",
               "lines": [
-                226,
-                230
+                235,
+                239
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4765,8 +4795,8 @@
               "name": "Константы и настройки #26",
               "kind": "configuration",
               "lines": [
-                232,
-                236
+                241,
+                245
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4775,8 +4805,8 @@
               "name": "Константы и настройки #27",
               "kind": "configuration",
               "lines": [
-                238,
-                238
+                247,
+                247
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -4785,8 +4815,8 @@
               "name": "Константы и настройки #28",
               "kind": "configuration",
               "lines": [
-                358,
-                358
+                367,
+                367
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             }
@@ -12892,7 +12922,7 @@
           "path": "main.py",
           "lines": [
             1,
-            15965
+            15983
           ],
           "description": "Главное приложение: окна, аудио workflow, интеграция чата и запуск.",
           "level_2_callables": [
@@ -13392,7 +13422,7 @@
               "kind": "function/method",
               "lines": [
                 2814,
-                3005
+                3022
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -13411,8 +13441,8 @@
               "name": "TemplateWindow._reload_profiles",
               "kind": "function/method",
               "lines": [
-                3009,
-                3019
+                3026,
+                3036
               ],
               "description": "Перечитывает список персонажей из конфига и ставит активного."
             },
@@ -13421,8 +13451,8 @@
               "name": "TemplateWindow._on_profile_changed",
               "kind": "function/method",
               "lines": [
-                3021,
-                3033
+                3038,
+                3050
               ],
               "description": "Переключение персонажа: подставляем его данные в поля."
             },
@@ -13431,8 +13461,8 @@
               "name": "TemplateWindow.set_template",
               "kind": "function/method",
               "lines": [
-                3035,
-                3042
+                3052,
+                3059
               ],
               "description": "Заполняет поля формой другого шаблона (v35)."
             },
@@ -13441,8 +13471,8 @@
               "name": "TemplateWindow.status_profile",
               "kind": "function/method",
               "lines": [
-                3044,
-                3047
+                3061,
+                3064
               ],
               "description": "Обработчик «status profile» в составе приложения."
             },
@@ -13451,8 +13481,8 @@
               "name": "TemplateWindow._add_profile",
               "kind": "function/method",
               "lines": [
-                3049,
-                3065
+                3066,
+                3082
               ],
               "description": "Новый персонаж: пустая форма, имя можно сразу задать."
             },
@@ -13461,8 +13491,8 @@
               "name": "TemplateWindow._rename_profile",
               "kind": "function/method",
               "lines": [
-                3067,
-                3082
+                3084,
+                3099
               ],
               "description": "Обработчик «rename profile» в составе приложения."
             },
@@ -13471,8 +13501,8 @@
               "name": "TemplateWindow._delete_profile",
               "kind": "function/method",
               "lines": [
-                3084,
-                3102
+                3101,
+                3119
               ],
               "description": "Обработчик «delete profile» в составе приложения."
             },
@@ -13481,8 +13511,8 @@
               "name": "TemplateWindow._save",
               "kind": "function/method",
               "lines": [
-                3104,
-                3109
+                3121,
+                3127
               ],
               "description": "Обработчик «save» в составе приложения."
             },
@@ -13491,8 +13521,8 @@
               "name": "TemplateWindow.get_template",
               "kind": "function/method",
               "lines": [
-                3111,
-                3117
+                3129,
+                3135
               ],
               "description": "Обработчик «get template» в составе приложения."
             },
@@ -13501,8 +13531,8 @@
               "name": "HotkeyDialog.__init__",
               "kind": "function/method",
               "lines": [
-                3122,
-                3183
+                3140,
+                3201
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -13511,8 +13541,8 @@
               "name": "HotkeyDialog.keyPressEvent",
               "kind": "function/method",
               "lines": [
-                3185,
-                3205
+                3203,
+                3223
               ],
               "description": "Обработчик «keyPressEvent» в составе приложения."
             },
@@ -13521,8 +13551,8 @@
               "name": "HotkeyDialog._validate",
               "kind": "function/method",
               "lines": [
-                3207,
-                3218
+                3225,
+                3236
               ],
               "description": "Обработчик «validate» в составе приложения."
             },
@@ -13531,8 +13561,8 @@
               "name": "HotkeyDialog._accept_if_valid",
               "kind": "function/method",
               "lines": [
-                3220,
-                3222
+                3238,
+                3240
               ],
               "description": "Обработчик «accept if valid» в составе приложения."
             },
@@ -13541,8 +13571,8 @@
               "name": "HotkeyDialog.get_key",
               "kind": "function/method",
               "lines": [
-                3224,
-                3225
+                3242,
+                3243
               ],
               "description": "Обработчик «get key» в составе приложения."
             },
@@ -13551,8 +13581,8 @@
               "name": "KeyCaptureButton.__init__",
               "kind": "function/method",
               "lines": [
-                3232,
-                3240
+                3250,
+                3258
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -13561,8 +13591,8 @@
               "name": "KeyCaptureButton._update_display",
               "kind": "function/method",
               "lines": [
-                3242,
-                3260
+                3260,
+                3278
               ],
               "description": "Обработчик «update display» в составе приложения."
             },
@@ -13571,8 +13601,8 @@
               "name": "KeyCaptureButton._start_listening",
               "kind": "function/method",
               "lines": [
-                3262,
-                3265
+                3280,
+                3283
               ],
               "description": "Обработчик «start listening» в составе приложения."
             },
@@ -13581,8 +13611,8 @@
               "name": "KeyCaptureButton.focusOutEvent",
               "kind": "function/method",
               "lines": [
-                3267,
-                3271
+                3285,
+                3289
               ],
               "description": "Обработчик «focusOutEvent» в составе приложения."
             },
@@ -13591,8 +13621,8 @@
               "name": "KeyCaptureButton.keyPressEvent",
               "kind": "function/method",
               "lines": [
-                3273,
-                3290
+                3291,
+                3308
               ],
               "description": "Обработчик «keyPressEvent» в составе приложения."
             },
@@ -13601,8 +13631,8 @@
               "name": "KeyCaptureButton.get_key",
               "kind": "function/method",
               "lines": [
-                3292,
-                3293
+                3310,
+                3311
               ],
               "description": "Обработчик «get key» в составе приложения."
             },
@@ -13611,8 +13641,8 @@
               "name": "KeyCaptureButton.set_key",
               "kind": "function/method",
               "lines": [
-                3295,
-                3298
+                3313,
+                3316
               ],
               "description": "Обработчик «set key» в составе приложения."
             },
@@ -13621,8 +13651,8 @@
               "name": "HotkeySettingsDialog.__init__",
               "kind": "function/method",
               "lines": [
-                3312,
-                3394
+                3330,
+                3412
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -13631,8 +13661,8 @@
               "name": "HotkeySettingsDialog._validate",
               "kind": "function/method",
               "lines": [
-                3396,
-                3409
+                3414,
+                3427
               ],
               "description": "Обработчик «validate» в составе приложения."
             },
@@ -13641,8 +13671,8 @@
               "name": "HotkeySettingsDialog._accept_if_valid",
               "kind": "function/method",
               "lines": [
-                3411,
-                3413
+                3429,
+                3431
               ],
               "description": "Обработчик «accept if valid» в составе приложения."
             },
@@ -13651,8 +13681,8 @@
               "name": "HotkeySettingsDialog.get_values",
               "kind": "function/method",
               "lines": [
-                3415,
-                3416
+                3433,
+                3434
               ],
               "description": "Обработчик «get values» в составе приложения."
             },
@@ -13661,8 +13691,8 @@
               "name": "OnboardingHotkeyWindow.__init__",
               "kind": "function/method",
               "lines": [
-                3422,
-                3532
+                3440,
+                3550
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -13671,8 +13701,8 @@
               "name": "OnboardingHotkeyWindow._validate",
               "kind": "function/method",
               "lines": [
-                3534,
-                3551
+                3552,
+                3569
               ],
               "description": "Обработчик «validate» в составе приложения."
             },
@@ -13681,8 +13711,8 @@
               "name": "OnboardingHotkeyWindow._save_and_accept",
               "kind": "function/method",
               "lines": [
-                3553,
-                3555
+                3571,
+                3573
               ],
               "description": "Обработчик «save and accept» в составе приложения."
             },
@@ -13691,8 +13721,8 @@
               "name": "OnboardingHotkeyWindow.get_toggle_key",
               "kind": "function/method",
               "lines": [
-                3557,
-                3558
+                3575,
+                3576
               ],
               "description": "Обработчик «get toggle key» в составе приложения."
             },
@@ -13701,8 +13731,8 @@
               "name": "OnboardingHotkeyWindow.get_mic_key",
               "kind": "function/method",
               "lines": [
-                3560,
-                3561
+                3578,
+                3579
               ],
               "description": "Обработчик «get mic key» в составе приложения."
             },
@@ -13711,8 +13741,8 @@
               "name": "HotkeyChip.__init__",
               "kind": "function/method",
               "lines": [
-                3568,
-                3589
+                3586,
+                3607
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -13721,8 +13751,8 @@
               "name": "HotkeyChip._apply_style",
               "kind": "function/method",
               "lines": [
-                3591,
-                3634
+                3609,
+                3652
               ],
               "description": "Обработчик «apply style» в составе приложения."
             },
@@ -13731,8 +13761,8 @@
               "name": "HotkeyChip.set_key",
               "kind": "function/method",
               "lines": [
-                3636,
-                3637
+                3654,
+                3655
               ],
               "description": "Обработчик «set key» в составе приложения."
             },
@@ -13741,8 +13771,8 @@
               "name": "HotkeyChip.set_active",
               "kind": "function/method",
               "lines": [
-                3639,
-                3640
+                3657,
+                3658
               ],
               "description": "Обработчик «set active» в составе приложения."
             },
@@ -13751,8 +13781,8 @@
               "name": "LoadingOverlay.__init__",
               "kind": "function/method",
               "lines": [
-                3645,
-                3666
+                3663,
+                3684
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -13761,8 +13791,8 @@
               "name": "LoadingOverlay.show_state",
               "kind": "function/method",
               "lines": [
-                3668,
-                3687
+                3686,
+                3705
               ],
               "description": "Обработчик «show state» в составе приложения."
             },
@@ -13771,8 +13801,8 @@
               "name": "LoadingOverlay.set_message",
               "kind": "function/method",
               "lines": [
-                3689,
-                3691
+                3707,
+                3709
               ],
               "description": "Обработчик «set message» в составе приложения."
             },
@@ -13781,8 +13811,8 @@
               "name": "LoadingOverlay.finish",
               "kind": "function/method",
               "lines": [
-                3693,
-                3695
+                3711,
+                3713
               ],
               "description": "Обработчик «finish» в составе приложения."
             },
@@ -13791,8 +13821,8 @@
               "name": "LoadingOverlay.sync_geometry",
               "kind": "function/method",
               "lines": [
-                3697,
-                3708
+                3715,
+                3726
               ],
               "description": "Обработчик «sync geometry» в составе приложения."
             },
@@ -13801,8 +13831,8 @@
               "name": "LoadingOverlay._tick",
               "kind": "function/method",
               "lines": [
-                3710,
-                3713
+                3728,
+                3731
               ],
               "description": "Обработчик «tick» в составе приложения."
             },
@@ -13811,8 +13841,8 @@
               "name": "LoadingOverlay.mousePressEvent",
               "kind": "function/method",
               "lines": [
-                3715,
-                3716
+                3733,
+                3734
               ],
               "description": "Обработчик «mousePressEvent» в составе приложения."
             },
@@ -13821,8 +13851,8 @@
               "name": "LoadingOverlay.mouseDoubleClickEvent",
               "kind": "function/method",
               "lines": [
-                3718,
-                3719
+                3736,
+                3737
               ],
               "description": "Обработчик «mouseDoubleClickEvent» в составе приложения."
             },
@@ -13831,8 +13861,8 @@
               "name": "LoadingOverlay.wheelEvent",
               "kind": "function/method",
               "lines": [
-                3721,
-                3722
+                3739,
+                3740
               ],
               "description": "Обработчик «wheelEvent» в составе приложения."
             },
@@ -13841,8 +13871,8 @@
               "name": "LoadingOverlay.paintEvent",
               "kind": "function/method",
               "lines": [
-                3724,
-                3789
+                3742,
+                3807
               ],
               "description": "Обработчик «paintEvent» в составе приложения."
             },
@@ -13851,8 +13881,8 @@
               "name": "TemplateSyncWorker.__init__",
               "kind": "function/method",
               "lines": [
-                3802,
-                3804
+                3820,
+                3822
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -13861,8 +13891,8 @@
               "name": "TemplateSyncWorker.run",
               "kind": "function/method",
               "lines": [
-                3806,
-                3807
+                3824,
+                3825
               ],
               "description": "Обработчик «run» в составе приложения."
             },
@@ -13871,8 +13901,8 @@
               "name": "NativeHost.__init__",
               "kind": "function/method",
               "lines": [
-                3836,
-                3875
+                3854,
+                3893
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -13881,8 +13911,8 @@
               "name": "NativeHost._init_win32",
               "kind": "function/method",
               "lines": [
-                3877,
-                3888
+                3895,
+                3906
               ],
               "description": "Обработчик «init win32» в составе приложения."
             },
@@ -13891,8 +13921,8 @@
               "name": "NativeHost.start",
               "kind": "function/method",
               "lines": [
-                3891,
-                3899
+                3909,
+                3917
               ],
               "description": "Обработчик «start» в составе приложения."
             },
@@ -13901,8 +13931,8 @@
               "name": "NativeHost._spawn",
               "kind": "function/method",
               "lines": [
-                3901,
-                3930
+                3919,
+                3948
               ],
               "description": "Обработчик «spawn» в составе приложения."
             },
@@ -13911,8 +13941,8 @@
               "name": "NativeHost._tick",
               "kind": "function/method",
               "lines": [
-                3932,
-                3964
+                3950,
+                3982
               ],
               "description": "Обработчик «tick» в составе приложения."
             },
@@ -13921,8 +13951,8 @@
               "name": "NativeHost._embed",
               "kind": "function/method",
               "lines": [
-                3967,
-                4001
+                3985,
+                4019
               ],
               "description": "Обработчик «embed» в составе приложения."
             },
@@ -13931,8 +13961,8 @@
               "name": "NativeHost.hide_taskbar",
               "kind": "function/method",
               "lines": [
-                4004,
-                4021
+                4022,
+                4039
               ],
               "description": "Убрать из панели задач и встроенное окно, и все лишние окна браузера."
             },
@@ -13941,8 +13971,8 @@
               "name": "NativeHost.refresh_pids",
               "kind": "function/method",
               "lines": [
-                4023,
-                4037
+                4041,
+                4055
               ],
               "description": "Пересчитать дерево pid."
             },
@@ -13951,8 +13981,8 @@
               "name": "NativeHost._hide_strays",
               "kind": "function/method",
               "lines": [
-                4039,
-                4048
+                4057,
+                4066
               ],
               "description": "Скрыть (и закрыть) все окна браузера, кроме встроенного."
             },
@@ -13961,8 +13991,8 @@
               "name": "NativeHost._kill_all",
               "kind": "function/method",
               "lines": [
-                4050,
-                4074
+                4068,
+                4092
               ],
               "description": "Снять ВСЁ дерево браузера."
             },
@@ -13971,8 +14001,8 @@
               "name": "NativeHost._retry",
               "kind": "function/method",
               "lines": [
-                4076,
-                4099
+                4094,
+                4117
               ],
               "description": "Обработчик «retry» в составе приложения."
             },
@@ -13981,8 +14011,8 @@
               "name": "NativeHost.restart_next",
               "kind": "function/method",
               "lines": [
-                4101,
-                4117
+                4119,
+                4135
               ],
               "description": "Switch to the next browser (used when this build cannot do the page's voice input)."
             },
@@ -13991,8 +14021,8 @@
               "name": "NativeHost.sync",
               "kind": "function/method",
               "lines": [
-                4120,
-                4130
+                4138,
+                4148
               ],
               "description": "Обработчик «sync» в составе приложения."
             },
@@ -14001,8 +14031,8 @@
               "name": "NativeHost.poll_focus",
               "kind": "function/method",
               "lines": [
-                4132,
-                4140
+                4150,
+                4158
               ],
               "description": "Обработчик «poll focus» в составе приложения."
             },
@@ -14011,8 +14041,8 @@
               "name": "NativeHost.alive",
               "kind": "function/method",
               "lines": [
-                4142,
-                4143
+                4160,
+                4161
               ],
               "description": "Обработчик «alive» в составе приложения."
             },
@@ -14021,8 +14051,8 @@
               "name": "NativeHost.stop",
               "kind": "function/method",
               "lines": [
-                4145,
-                4158
+                4163,
+                4176
               ],
               "description": "Обработчик «stop» в составе приложения."
             },
@@ -14031,8 +14061,8 @@
               "name": "NativeHost.alive_window",
               "kind": "function/method",
               "lines": [
-                4160,
-                4173
+                4178,
+                4191
               ],
               "description": "Окно браузера существует и процесс жив (v51)."
             },
@@ -14041,8 +14071,8 @@
               "name": "BrowserFetchWorker.__init__",
               "kind": "function/method",
               "lines": [
-                4189,
-                4192
+                4207,
+                4210
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -14051,8 +14081,8 @@
               "name": "BrowserFetchWorker.cancel",
               "kind": "function/method",
               "lines": [
-                4194,
-                4195
+                4212,
+                4213
               ],
               "description": "Обработчик «cancel» в составе приложения."
             },
@@ -14061,8 +14091,8 @@
               "name": "BrowserFetchWorker.run",
               "kind": "function/method",
               "lines": [
-                4197,
-                4205
+                4215,
+                4223
               ],
               "description": "Обработчик «run» в составе приложения."
             },
@@ -14071,8 +14101,8 @@
               "name": "app_dir",
               "kind": "function/method",
               "lines": [
-                4208,
-                4217
+                4226,
+                4235
               ],
               "description": "Папка приложения: для exe — рядом с ним, для исходников — рядом с main.py."
             },
@@ -14081,8 +14111,8 @@
               "name": "_BrowserAuditPoller.__init__",
               "kind": "function/method",
               "lines": [
-                4300,
-                4303
+                4318,
+                4321
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -14091,8 +14121,8 @@
               "name": "_BrowserAuditPoller.stop",
               "kind": "function/method",
               "lines": [
-                4305,
-                4306
+                4323,
+                4324
               ],
               "description": "Обработчик «stop» в составе приложения."
             },
@@ -14101,8 +14131,8 @@
               "name": "_BrowserAuditPoller.run",
               "kind": "function/method",
               "lines": [
-                4308,
-                4323
+                4326,
+                4341
               ],
               "description": "Обработчик «run» в составе приложения."
             },
@@ -14111,8 +14141,8 @@
               "name": "_start_browser_audit",
               "kind": "function/method",
               "lines": [
-                4326,
-                4338
+                4344,
+                4356
               ],
               "description": "Подключает события Network/Runtime и запускает DOM-агрегатор."
             },
@@ -14121,8 +14151,8 @@
               "name": "ChromeWorker.__init__",
               "kind": "function/method",
               "lines": [
-                4345,
-                4362
+                4363,
+                4380
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -14131,8 +14161,8 @@
               "name": "ChromeWorker.run",
               "kind": "function/method",
               "lines": [
-                4365,
-                4408
+                4383,
+                4426
               ],
               "description": "Обработчик «run» в составе приложения."
             },
@@ -14141,8 +14171,8 @@
               "name": "ChromeWorker._apply_zoom",
               "kind": "function/method",
               "lines": [
-                4410,
-                4423
+                4428,
+                4441
               ],
               "description": "Native 67 % zoom, measured — never assumed (see native_browser.apply_zoom)."
             },
@@ -14151,8 +14181,8 @@
               "name": "ChromeWorker.close_connections",
               "kind": "function/method",
               "lines": [
-                4425,
-                4436
+                4443,
+                4454
               ],
               "description": "Обработчик «close connections» в составе приложения."
             },
@@ -14161,8 +14191,8 @@
               "name": "UploadThread.__init__",
               "kind": "function/method",
               "lines": [
-                4450,
-                4506
+                4468,
+                4524
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -14171,8 +14201,8 @@
               "name": "UploadThread._reattach_allowed",
               "kind": "function/method",
               "lines": [
-                4508,
-                4544
+                4526,
+                4562
               ],
               "description": "Прикреплять ли ВСЕ файлы заново (v78, решение пользователя `fix_now`)."
             },
@@ -14181,8 +14211,8 @@
               "name": "UploadThread._report_blocked",
               "kind": "function/method",
               "lines": [
-                4546,
-                4581
+                4564,
+                4599
               ],
               "description": "Один раз на `UPLOAD_BLOCK_LOG_EVERY` секунд: почему файлов нет."
             },
@@ -14191,8 +14221,8 @@
               "name": "UploadThread._missing_files",
               "kind": "function/method",
               "lines": [
-                4583,
-                4605
+                4601,
+                4623
               ],
               "description": "Обработчик «missing files» в составе приложения."
             },
@@ -14201,8 +14231,8 @@
               "name": "UploadThread._has_both_files",
               "kind": "function/method",
               "lines": [
-                4607,
-                4626
+                4625,
+                4644
               ],
               "description": "Обработчик «has both files» в составе приложения."
             },
@@ -14211,8 +14241,8 @@
               "name": "UploadThread._all_files",
               "kind": "function/method",
               "lines": [
-                4628,
-                4632
+                4646,
+                4650
               ],
               "description": "Обработчик «all files» в составе приложения."
             },
@@ -14221,8 +14251,8 @@
               "name": "UploadThread._required_count",
               "kind": "function/method",
               "lines": [
-                4634,
-                4636
+                4652,
+                4654
               ],
               "description": "Число уникальных вложений, ограниченное лимитом Google AI."
             },
@@ -14231,8 +14261,8 @@
               "name": "UploadThread._wanted_names",
               "kind": "function/method",
               "lines": [
-                4638,
-                4654
+                4656,
+                4672
               ],
               "description": "Имена вложений, которые ДОЛЖНЫ лежать в чате (v80)."
             },
@@ -14241,8 +14271,8 @@
               "name": "UploadThread._extra_chip_names",
               "kind": "function/method",
               "lines": [
-                4656,
-                4672
+                4674,
+                4690
               ],
               "description": "Чипы, которых в чате быть не должно (v80, пункт 1)."
             },
@@ -14251,8 +14281,8 @@
               "name": "UploadThread._refresh_page",
               "kind": "function/method",
               "lines": [
-                4674,
-                4684
+                4692,
+                4702
               ],
               "description": "Обработчик «refresh page» в составе приложения."
             },
@@ -14261,8 +14291,8 @@
               "name": "UploadThread._rearm_confirmed_missing",
               "kind": "function/method",
               "lines": [
-                4686,
-                4737
+                4704,
+                4755
               ],
               "description": "Immediately release each verified missing path, even if never seen."
             },
@@ -14271,8 +14301,8 @@
               "name": "UploadThread.run",
               "kind": "function/method",
               "lines": [
-                4739,
-                5049
+                4757,
+                5067
               ],
               "description": "Прикрепить каждый нужный файл максимум один раз и проверить чипы."
             },
@@ -14281,8 +14311,8 @@
               "name": "UploadThread.stop",
               "kind": "function/method",
               "lines": [
-                5051,
-                5052
+                5069,
+                5070
               ],
               "description": "Обработчик «stop» в составе приложения."
             },
@@ -14291,8 +14321,8 @@
               "name": "PromptSelectionWindow.__init__",
               "kind": "function/method",
               "lines": [
-                5057,
-                5103
+                5075,
+                5121
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -14301,8 +14331,8 @@
               "name": "PromptSelectionWindow.sync_position",
               "kind": "function/method",
               "lines": [
-                5105,
-                5110
+                5123,
+                5128
               ],
               "description": "Обработчик «sync position» в составе приложения."
             },
@@ -14311,8 +14341,8 @@
               "name": "PromptSelectionWindow._on_accept",
               "kind": "function/method",
               "lines": [
-                5112,
-                5116
+                5130,
+                5134
               ],
               "description": "Обработчик «on accept» в составе приложения."
             },
@@ -14321,8 +14351,8 @@
               "name": "BrowserOfferDialog.__init__",
               "kind": "function/method",
               "lines": [
-                5126,
-                5173
+                5144,
+                5191
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -14331,8 +14361,8 @@
               "name": "BrowserOfferDialog.sync_position",
               "kind": "function/method",
               "lines": [
-                5175,
-                5179
+                5193,
+                5197
               ],
               "description": "Обработчик «sync position» в составе приложения."
             },
@@ -14341,8 +14371,8 @@
               "name": "BrowserOfferDialog._on_install",
               "kind": "function/method",
               "lines": [
-                5181,
-                5183
+                5199,
+                5201
               ],
               "description": "Обработчик «on install» в составе приложения."
             },
@@ -14351,8 +14381,8 @@
               "name": "BrowserOfferDialog._on_later",
               "kind": "function/method",
               "lines": [
-                5185,
-                5187
+                5203,
+                5205
               ],
               "description": "Обработчик «on later» в составе приложения."
             },
@@ -14361,8 +14391,8 @@
               "name": "AudioFinalizeThread.__init__",
               "kind": "function/method",
               "lines": [
-                5194,
-                5196
+                5212,
+                5214
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -14371,8 +14401,8 @@
               "name": "AudioFinalizeThread.run",
               "kind": "function/method",
               "lines": [
-                5198,
-                5204
+                5216,
+                5222
               ],
               "description": "Обработчик «run» в составе приложения."
             },
@@ -14381,8 +14411,8 @@
               "name": "probe_audio_input_state",
               "kind": "function/method",
               "lines": [
-                5232,
-                5241
+                5250,
+                5259
               ],
               "description": "Return counts only; filename is used for an in-page exact comparison."
             },
@@ -14391,8 +14421,8 @@
               "name": "AudioUploadThread.__init__",
               "kind": "function/method",
               "lines": [
-                5248,
-                5264
+                5266,
+                5282
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -14401,8 +14431,8 @@
               "name": "AudioUploadThread._phase",
               "kind": "function/method",
               "lines": [
-                5266,
-                5275
+                5284,
+                5293
               ],
               "description": "Обработчик «phase» в составе приложения."
             },
@@ -14411,8 +14441,8 @@
               "name": "AudioUploadThread._observe_state",
               "kind": "function/method",
               "lines": [
-                5277,
-                5331
+                5295,
+                5349
               ],
               "description": "Обработчик «observe state» в составе приложения."
             },
@@ -14421,8 +14451,8 @@
               "name": "AudioUploadThread._complete",
               "kind": "function/method",
               "lines": [
-                5333,
-                5338
+                5351,
+                5356
               ],
               "description": "Обработчик «complete» в составе приложения."
             },
@@ -14431,8 +14461,8 @@
               "name": "AudioUploadThread._cancelled",
               "kind": "function/method",
               "lines": [
-                5340,
-                5344
+                5358,
+                5362
               ],
               "description": "Обработчик «cancelled» в составе приложения."
             },
@@ -14441,8 +14471,8 @@
               "name": "AudioUploadThread._wait_for_base_upload",
               "kind": "function/method",
               "lines": [
-                5346,
-                5373
+                5364,
+                5391
               ],
               "description": "Обработчик «wait for base upload» в составе приложения."
             },
@@ -14451,8 +14481,8 @@
               "name": "AudioUploadThread._remove_old_audio",
               "kind": "function/method",
               "lines": [
-                5375,
-                5402
+                5393,
+                5420
               ],
               "description": "Обработчик «remove old audio» в составе приложения."
             },
@@ -14461,8 +14491,8 @@
               "name": "AudioUploadThread.run",
               "kind": "function/method",
               "lines": [
-                5404,
-                5411
+                5422,
+                5429
               ],
               "description": "Обработчик «run» в составе приложения."
             },
@@ -14471,8 +14501,8 @@
               "name": "AudioUploadThread._run_upload",
               "kind": "function/method",
               "lines": [
-                5413,
-                5563
+                5431,
+                5581
               ],
               "description": "Обработчик «run upload» в составе приложения."
             },
@@ -14481,8 +14511,8 @@
               "name": "MainWindow.__init__",
               "kind": "function/method",
               "lines": [
-                5584,
-                5755
+                5602,
+                5773
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -14491,8 +14521,8 @@
               "name": "MainWindow._start_with_template",
               "kind": "function/method",
               "lines": [
-                5759,
-                5778
+                5777,
+                5796
               ],
               "description": "Первый запуск: показываем «Шаблон», затем запускаем браузер (v26)."
             },
@@ -14501,8 +14531,8 @@
               "name": "MainWindow._build_chrome_ui",
               "kind": "function/method",
               "lines": [
-                5780,
-                6014
+                5798,
+                6032
               ],
               "description": "Обработчик «build chrome ui» в составе приложения."
             },
@@ -14511,8 +14541,8 @@
               "name": "MainWindow._update_query_label",
               "kind": "function/method",
               "lines": [
-                6016,
-                6022
+                6034,
+                6040
               ],
               "description": "Счётчика запросов в главном GUI больше нет (v26)."
             },
@@ -14521,8 +14551,8 @@
               "name": "MainWindow._update_prompt_label",
               "kind": "function/method",
               "lines": [
-                6024,
-                6028
+                6042,
+                6046
               ],
               "description": "Обработчик «update prompt label» в составе приложения."
             },
@@ -14531,8 +14561,8 @@
               "name": "MainWindow._update_feedback_label",
               "kind": "function/method",
               "lines": [
-                6030,
-                6044
+                6048,
+                6062
               ],
               "description": "Видимость надписи «обратная связь ds@insideofdead» (v82)."
             },
@@ -14541,8 +14571,8 @@
               "name": "MainWindow._active_ib_main_status",
               "kind": "function/method",
               "lines": [
-                6046,
-                6063
+                6064,
+                6081
               ],
               "description": "Краткое состояние активного IB-дела для нижней строки GUI."
             },
@@ -14551,8 +14581,8 @@
               "name": "MainWindow._refresh_active_ib_main_status",
               "kind": "function/method",
               "lines": [
-                6065,
-                6068
+                6083,
+                6086
               ],
               "description": "Refresh only the technical-ready line; never overwrite an alert."
             },
@@ -14561,8 +14591,8 @@
               "name": "MainWindow._set_status",
               "kind": "function/method",
               "lines": [
-                6070,
-                6117
+                6088,
+                6135
               ],
               "description": "Строка состояния внизу главного окна (v76)."
             },
@@ -14571,8 +14601,8 @@
               "name": "MainWindow._status_room",
               "kind": "function/method",
               "lines": [
-                6119,
-                6139
+                6137,
+                6157
               ],
               "description": "Сколько пикселей внизу слева свободно под текст статуса (v76)."
             },
@@ -14581,8 +14611,8 @@
               "name": "MainWindow._elided_status",
               "kind": "function/method",
               "lines": [
-                6141,
-                6152
+                6159,
+                6170
               ],
               "description": "Текст статуса в одну строку: не влезает — «…» (v76)."
             },
@@ -14591,8 +14621,8 @@
               "name": "MainWindow._set_dot",
               "kind": "function/method",
               "lines": [
-                6154,
-                6155
+                6172,
+                6173
               ],
               "description": "Обработчик «set dot» в составе приложения."
             },
@@ -14601,8 +14631,8 @@
               "name": "MainWindow._apply_overlay_state",
               "kind": "function/method",
               "lines": [
-                6157,
-                6161
+                6175,
+                6179
               ],
               "description": "Обработчик «apply overlay state» в составе приложения."
             },
@@ -14611,8 +14641,8 @@
               "name": "MainWindow._show_overlay",
               "kind": "function/method",
               "lines": [
-                6163,
-                6168
+                6181,
+                6186
               ],
               "description": "Обработчик «show overlay» в составе приложения."
             },
@@ -14621,8 +14651,8 @@
               "name": "MainWindow._prompt_selected",
               "kind": "function/method",
               "lines": [
-                6170,
-                6181
+                6188,
+                6199
               ],
               "description": "Выбран ли промт (v17)."
             },
@@ -14631,8 +14661,8 @@
               "name": "MainWindow._trace_qt_probe",
               "kind": "function/method",
               "lines": [
-                6184,
-                6205
+                6202,
+                6223
               ],
               "description": "Состояние Qt читается ТОЛЬКО в потоке GUI (v20)."
             },
@@ -14641,8 +14671,8 @@
               "name": "MainWindow._trace_qt_tick",
               "kind": "function/method",
               "lines": [
-                6207,
-                6216
+                6225,
+                6234
               ],
               "description": "Тик GUI-таймера: обновить снимок состояния для временной шкалы."
             },
@@ -14651,8 +14681,8 @@
               "name": "MainWindow._trace_extra",
               "kind": "function/method",
               "lines": [
-                6218,
-                6226
+                6236,
+                6244
               ],
               "description": "Снимок состояния Qt для записи (никогда не трогает виджеты извне)."
             },
@@ -14661,8 +14691,8 @@
               "name": "MainWindow._trace_qt_keepalive",
               "kind": "function/method",
               "lines": [
-                6228,
-                6236
+                6246,
+                6254
               ],
               "description": "Держать GUI-снимок свежим, пока есть хоть одна шкала (v20)."
             },
@@ -14671,8 +14701,8 @@
               "name": "MainWindow._trace_args",
               "kind": "function/method",
               "lines": [
-                6238,
-                6253
+                6256,
+                6271
               ],
               "description": "(user32, hwnd, parent, inset) для приборной панели."
             },
@@ -14681,8 +14711,8 @@
               "name": "MainWindow._trace_watch",
               "kind": "function/method",
               "lines": [
-                6255,
-                6280
+                6273,
+                6298
               ],
               "description": "Запустить временную шкалу окна вокруг возмущения (v20)."
             },
@@ -14691,8 +14721,8 @@
               "name": "MainWindow._trace_page",
               "kind": "function/method",
               "lines": [
-                6282,
-                6297
+                6300,
+                6315
               ],
               "description": "Снимок страницы в фоне: структура, метрики, при full — «код» (v20)."
             },
@@ -14701,8 +14731,8 @@
               "name": "MainWindow._trace_page.task",
               "kind": "function/method",
               "lines": [
-                6287,
-                6295
+                6305,
+                6313
               ],
               "description": "Обработчик «task» в составе приложения."
             },
@@ -14711,8 +14741,8 @@
               "name": "MainWindow._cover_to_top",
               "kind": "function/method",
               "lines": [
-                6299,
-                6319
+                6317,
+                6337
               ],
               "description": "Шторка поверх окна браузера: и по z-порядку Qt, и по Win32 (v17)."
             },
@@ -14721,8 +14751,8 @@
               "name": "MainWindow._hold_cover_if_needed",
               "kind": "function/method",
               "lines": [
-                6321,
-                6343
+                6339,
+                6361
               ],
               "description": "Держать шторку, пока браузер не должен быть виден (v17)."
             },
@@ -14731,8 +14761,8 @@
               "name": "MainWindow._on_revive_settled",
               "kind": "function/method",
               "lines": [
-                6346,
-                6353
+                6364,
+                6371
               ],
               "description": "Снять шторку: браузер встал на место (v18.2)."
             },
@@ -14741,8 +14771,8 @@
               "name": "MainWindow._hide_overlay",
               "kind": "function/method",
               "lines": [
-                6355,
-                6367
+                6373,
+                6385
               ],
               "description": "Обработчик «hide overlay» в составе приложения."
             },
@@ -14751,8 +14781,8 @@
               "name": "MainWindow._enforce_topmost",
               "kind": "function/method",
               "lines": [
-                6370,
-                6379
+                6388,
+                6397
               ],
               "description": "Обработчик «enforce topmost» в составе приложения."
             },
@@ -14761,8 +14791,8 @@
               "name": "MainWindow.moveEvent",
               "kind": "function/method",
               "lines": [
-                6381,
-                6392
+                6399,
+                6410
               ],
               "description": "Обработчик «moveEvent» в составе приложения."
             },
@@ -14771,8 +14801,8 @@
               "name": "MainWindow.resizeEvent",
               "kind": "function/method",
               "lines": [
-                6394,
-                6396
+                6412,
+                6414
               ],
               "description": "Обработчик «resizeEvent» в составе приложения."
             },
@@ -14781,8 +14811,8 @@
               "name": "MainWindow.showEvent",
               "kind": "function/method",
               "lines": [
-                6398,
-                6414
+                6416,
+                6432
               ],
               "description": "Обработчик «showEvent» в составе приложения."
             },
@@ -14791,8 +14821,8 @@
               "name": "MainWindow.hideEvent",
               "kind": "function/method",
               "lines": [
-                6416,
-                6430
+                6434,
+                6448
               ],
               "description": "Обработчик «hideEvent» в составе приложения."
             },
@@ -14801,8 +14831,8 @@
               "name": "MainWindow.changeEvent",
               "kind": "function/method",
               "lines": [
-                6432,
-                6461
+                6450,
+                6479
               ],
               "description": "Обработчик «changeEvent» в составе приложения."
             },
@@ -14811,8 +14841,8 @@
               "name": "MainWindow._check_dpi_drift",
               "kind": "function/method",
               "lines": [
-                6463,
-                6483
+                6481,
+                6501
               ],
               "description": "Среагировать на смену масштаба монитора под окном (v16)."
             },
@@ -14821,8 +14851,8 @@
               "name": "MainWindow._on_screen_metrics_changed",
               "kind": "function/method",
               "lines": [
-                6485,
-                6518
+                6503,
+                6536
               ],
               "description": "Пересчитать геометрию браузера под текущий монитор и масштаб (v16)."
             },
@@ -14831,8 +14861,8 @@
               "name": "MainWindow._sync_chrome_geometry",
               "kind": "function/method",
               "lines": [
-                6520,
-                6541
+                6538,
+                6559
               ],
               "description": "Обработчик «sync chrome geometry» в составе приложения."
             },
@@ -14841,8 +14871,8 @@
               "name": "MainWindow._browser_inset",
               "kind": "function/method",
               "lines": [
-                6543,
-                6564
+                6561,
+                6582
               ],
               "description": "(left, top, right, bottom) окна браузера в ФИЗИЧЕСКИХ px плейсхолдера."
             },
@@ -14851,8 +14881,8 @@
               "name": "MainWindow._hide_browser_taskbar",
               "kind": "function/method",
               "lines": [
-                6566,
-                6576
+                6584,
+                6594
               ],
               "description": "Периодически убираем кнопку браузера из панели задач (v15)."
             },
@@ -14861,8 +14891,8 @@
               "name": "MainWindow._hide_strays_once",
               "kind": "function/method",
               "lines": [
-                6578,
-                6591
+                6596,
+                6609
               ],
               "description": "Убрать лишние окна браузера, пересчитав дерево pid (v16)."
             },
@@ -14871,8 +14901,8 @@
               "name": "MainWindow._placeholder_logical_size",
               "kind": "function/method",
               "lines": [
-                6593,
-                6611
+                6611,
+                6629
               ],
               "description": "РЕАЛЬНЫЙ размер плейсхолдера в DIP (Qt работает в DIP)."
             },
@@ -14881,8 +14911,8 @@
               "name": "MainWindow._browser_physical_size",
               "kind": "function/method",
               "lines": [
-                6613,
-                6636
+                6631,
+                6654
               ],
               "description": "Физический размер клиентской области САМОГО окна браузера."
             },
@@ -14891,8 +14921,8 @@
               "name": "MainWindow._monitor_scale",
               "kind": "function/method",
               "lines": [
-                6638,
-                6655
+                6656,
+                6673
               ],
               "description": "Масштаб монитора: физический пиксель / DIP."
             },
@@ -14901,8 +14931,8 @@
               "name": "MainWindow._browser_logical_size",
               "kind": "function/method",
               "lines": [
-                6657,
-                6670
+                6675,
+                6688
               ],
               "description": "Логический (DIP) размер САМОГО окна браузера."
             },
@@ -14911,8 +14941,8 @@
               "name": "MainWindow._zoom_size",
               "kind": "function/method",
               "lines": [
-                6672,
-                6685
+                6690,
+                6703
               ],
               "description": "(логические DIP, физические пиксели) — для расчёта зума 67 %."
             },
@@ -14921,8 +14951,8 @@
               "name": "MainWindow._zoom_args",
               "kind": "function/method",
               "lines": [
-                6687,
-                6698
+                6705,
+                6716
               ],
               "description": "(logical_w, logical_h, physical_w, physical_h) для native_browser."
             },
@@ -14931,8 +14961,8 @@
               "name": "MainWindow._placeholder_physical_size",
               "kind": "function/method",
               "lines": [
-                6700,
-                6721
+                6718,
+                6739
               ],
               "description": "Физический размер плейсхолдера (GetClientRect даёт физические пиксели)."
             },
@@ -14941,8 +14971,8 @@
               "name": "MainWindow._ensure_zoom",
               "kind": "function/method",
               "lines": [
-                6723,
-                6740
+                6741,
+                6758
               ],
               "description": "Держать нативный зум 67 % (защита от «широкого окна» и сдвига вправо)."
             },
@@ -14951,8 +14981,8 @@
               "name": "MainWindow._zoom_guard_once",
               "kind": "function/method",
               "lines": [
-                6742,
-                6827
+                6760,
+                6845
               ],
               "description": "ОДИН проход сторожа зума: измерить и, если надо, вернуть."
             },
@@ -14961,8 +14991,8 @@
               "name": "MainWindow._apply_page_tuning",
               "kind": "function/method",
               "lines": [
-                6829,
-                6844
+                6847,
+                6862
               ],
               "description": "Однократно применить сдвиги страницы вместе с прокруткой."
             },
@@ -14971,8 +15001,8 @@
               "name": "MainWindow._apply_page_tuning.task",
               "kind": "function/method",
               "lines": [
-                6838,
-                6842
+                6856,
+                6860
               ],
               "description": "Обработчик «task» в составе приложения."
             },
@@ -14981,8 +15011,8 @@
               "name": "MainWindow._register_hotkeys",
               "kind": "function/method",
               "lines": [
-                6847,
-                6891
+                6865,
+                6909
               ],
               "description": "Обработчик «register hotkeys» в составе приложения."
             },
@@ -14991,8 +15021,8 @@
               "name": "MainWindow._hotkey_tick",
               "kind": "function/method",
               "lines": [
-                6893,
-                6898
+                6911,
+                6916
               ],
               "description": "Тик опроса клавиатуры (главный поток Qt)."
             },
@@ -15001,8 +15031,8 @@
               "name": "MainWindow._unregister_hotkeys",
               "kind": "function/method",
               "lines": [
-                6900,
-                6905
+                6918,
+                6923
               ],
               "description": "Обработчик «unregister hotkeys» в составе приложения."
             },
@@ -15011,8 +15041,8 @@
               "name": "MainWindow._document_controls_locked",
               "kind": "function/method",
               "lines": [
-                6907,
-                6914
+                6925,
+                6932
               ],
               "description": "True while a Documents menu/form or its file/send workflow is active."
             },
@@ -15021,8 +15051,8 @@
               "name": "MainWindow._on_hotkey",
               "kind": "function/method",
               "lines": [
-                6917,
-                6937
+                6935,
+                6955
               ],
               "description": "Обработчик «on hotkey» в составе приложения."
             },
@@ -15031,8 +15061,8 @@
               "name": "MainWindow._document_dialog_open",
               "kind": "function/method",
               "lines": [
-                6939,
-                6946
+                6957,
+                6964
               ],
               "description": "Обработчик «document dialog open» в составе приложения."
             },
@@ -15041,8 +15071,8 @@
               "name": "MainWindow._audio_work_busy",
               "kind": "function/method",
               "lines": [
-                6948,
-                6957
+                6966,
+                6975
               ],
               "description": "Обработчик «audio work busy» в составе приложения."
             },
@@ -15051,8 +15081,8 @@
               "name": "MainWindow._set_audio_button_mode",
               "kind": "function/method",
               "lines": [
-                6959,
-                6961
+                6977,
+                6979
               ],
               "description": "Обработчик «set audio button mode» в составе приложения."
             },
@@ -15061,8 +15091,8 @@
               "name": "MainWindow._set_audio_controls_busy",
               "kind": "function/method",
               "lines": [
-                6963,
-                6966
+                6981,
+                6984
               ],
               "description": "Обработчик «set audio controls busy» в составе приложения."
             },
@@ -15071,8 +15101,8 @@
               "name": "MainWindow._toggle_audio_recording",
               "kind": "function/method",
               "lines": [
-                6968,
-                7016
+                6986,
+                7034
               ],
               "description": "Обработчик «toggle audio recording» в составе приложения."
             },
@@ -15081,8 +15111,8 @@
               "name": "MainWindow._on_audio_finalize_complete",
               "kind": "function/method",
               "lines": [
-                7019,
-                7050
+                7037,
+                7068
               ],
               "description": "Обработчик «on audio finalize complete» в составе приложения."
             },
@@ -15091,8 +15121,8 @@
               "name": "MainWindow._on_audio_upload_complete",
               "kind": "function/method",
               "lines": [
-                7053,
-                7065
+                7071,
+                7083
               ],
               "description": "Обработчик «on audio upload complete» в составе приложения."
             },
@@ -15101,8 +15131,8 @@
               "name": "MainWindow._open_hotkey_settings",
               "kind": "function/method",
               "lines": [
-                7067,
-                7087
+                7085,
+                7105
               ],
               "description": "Обработчик «open hotkey settings» в составе приложения."
             },
@@ -15111,8 +15141,8 @@
               "name": "MainWindow._change_hotkey",
               "kind": "function/method",
               "lines": [
-                7089,
-                7105
+                7107,
+                7123
               ],
               "description": "Обработчик «change hotkey» в составе приложения."
             },
@@ -15121,8 +15151,8 @@
               "name": "MainWindow._choose_hotkey",
               "kind": "function/method",
               "lines": [
-                7107,
-                7111
+                7125,
+                7129
               ],
               "description": "Обработчик «choose hotkey» в составе приложения."
             },
@@ -15131,8 +15161,8 @@
               "name": "MainWindow._choose_mic_hotkey",
               "kind": "function/method",
               "lines": [
-                7113,
-                7117
+                7131,
+                7135
               ],
               "description": "Обработчик «choose mic hotkey» в составе приложения."
             },
@@ -15141,8 +15171,8 @@
               "name": "MainWindow._document_windows",
               "kind": "function/method",
               "lines": [
-                7121,
-                7148
+                7139,
+                7166
               ],
               "description": "Окна «Документ» и их дети — пары (имя, окно) для хоткея «Окно»."
             },
@@ -15151,8 +15181,8 @@
               "name": "MainWindow._restore_hidden_document_windows",
               "kind": "function/method",
               "lines": [
-                7150,
-                7175
+                7168,
+                7193
               ],
               "description": "Показать окна «Документ», спрятанные хоткеем (решение `remember_all`)."
             },
@@ -15161,8 +15191,8 @@
               "name": "MainWindow._toggle_visibility",
               "kind": "function/method",
               "lines": [
-                7177,
-                7211
+                7195,
+                7229
               ],
               "description": "Обработчик «toggle visibility» в составе приложения."
             },
@@ -15171,8 +15201,8 @@
               "name": "MainWindow._page_eval_async",
               "kind": "function/method",
               "lines": [
-                7213,
-                7232
+                7231,
+                7250
               ],
               "description": "Обработчик «page eval async» в составе приложения."
             },
@@ -15181,8 +15211,8 @@
               "name": "MainWindow._page_eval_async.task",
               "kind": "function/method",
               "lines": [
-                7218,
-                7230
+                7236,
+                7248
               ],
               "description": "Обработчик «task» в составе приложения."
             },
@@ -15191,8 +15221,8 @@
               "name": "MainWindow._cdp_click_coords",
               "kind": "function/method",
               "lines": [
-                7234,
-                7245
+                7252,
+                7263
               ],
               "description": "Обработчик «cdp click coords» в составе приложения."
             },
@@ -15201,8 +15231,8 @@
               "name": "MainWindow._document_send_active_for_mic",
               "kind": "function/method",
               "lines": [
-                7247,
-                7258
+                7265,
+                7276
               ],
               "description": "Whether the Documents file-only workflow currently owns the composer."
             },
@@ -15211,8 +15241,8 @@
               "name": "MainWindow._toggle_mic",
               "kind": "function/method",
               "lines": [
-                7260,
-                7374
+                7278,
+                7392
               ],
               "description": "Обработчик «toggle mic» в составе приложения."
             },
@@ -15221,8 +15251,8 @@
               "name": "MainWindow._native_mic_send_button",
               "kind": "function/method",
               "lines": [
-                7378,
-                7423
+                7396,
+                7441
               ],
               "description": "Wait briefly for the exact voice-send button, then click it once."
             },
@@ -15231,8 +15261,8 @@
               "name": "MainWindow._native_mic_send_button.task",
               "kind": "function/method",
               "lines": [
-                7380,
-                7421
+                7398,
+                7439
               ],
               "description": "Обработчик «task» в составе приложения."
             },
@@ -15241,8 +15271,8 @@
               "name": "MainWindow._native_mic_start",
               "kind": "function/method",
               "lines": [
-                7425,
-                7444
+                7443,
+                7462
               ],
               "description": "Первое нажатие: запустить ШТАТНУЮ запись голоса страницы."
             },
@@ -15251,8 +15281,8 @@
               "name": "MainWindow._native_mic_start.on_click",
               "kind": "function/method",
               "lines": [
-                7428,
-                7442
+                7446,
+                7460
               ],
               "description": "Обработчик «on click» в составе приложения."
             },
@@ -15261,8 +15291,8 @@
               "name": "MainWindow._native_mic_verify",
               "kind": "function/method",
               "lines": [
-                7446,
-                7472
+                7464,
+                7490
               ],
               "description": "Убеждаемся, что страница ДЕЙСТВИТЕЛЬНО записывает."
             },
@@ -15271,8 +15301,8 @@
               "name": "MainWindow._native_mic_verify.on_check",
               "kind": "function/method",
               "lines": [
-                7452,
-                7470
+                7470,
+                7488
               ],
               "description": "Обработчик «on check» в составе приложения."
             },
@@ -15281,8 +15311,8 @@
               "name": "MainWindow._open_template",
               "kind": "function/method",
               "lines": [
-                7474,
-                7497
+                7492,
+                7515
               ],
               "description": "Обработчик «open template» в составе приложения."
             },
@@ -15291,8 +15321,8 @@
               "name": "MainWindow._refresh_template_button",
               "kind": "function/method",
               "lines": [
-                7499,
-                7511
+                7517,
+                7529
               ],
               "description": "v35: подпись кнопки всегда короткая — «Шаблон»."
             },
@@ -15301,8 +15331,8 @@
               "name": "MainWindow._sync_template_from_server",
               "kind": "function/method",
               "lines": [
-                7515,
-                7520
+                7533,
+                7538
               ],
               "description": "Шаблон с сервера больше не приходит (v26): он всегда локальный."
             },
@@ -15311,8 +15341,8 @@
               "name": "MainWindow._open_documents",
               "kind": "function/method",
               "lines": [
-                7524,
-                7667
+                7542,
+                7685
               ],
               "description": "«Документы» → перечень организаций-разделов, внутри — документы."
             },
@@ -15321,8 +15351,8 @@
               "name": "MainWindow._open_documents._clear_documents",
               "kind": "function/method",
               "lines": [
-                7598,
-                7603
+                7616,
+                7621
               ],
               "description": "Обработчик «clear documents» в составе приложения."
             },
@@ -15331,8 +15361,8 @@
               "name": "MainWindow._open_documents._add_group_caption",
               "kind": "function/method",
               "lines": [
-                7605,
-                7610
+                7623,
+                7628
               ],
               "description": "Обработчик «add group caption» в составе приложения."
             },
@@ -15341,8 +15371,8 @@
               "name": "MainWindow._open_documents._add_divider",
               "kind": "function/method",
               "lines": [
-                7612,
-                7619
+                7630,
+                7637
               ],
               "description": "Обработчик «add divider» в составе приложения."
             },
@@ -15351,8 +15381,8 @@
               "name": "MainWindow._open_documents._add_document",
               "kind": "function/method",
               "lines": [
-                7621,
-                7628
+                7639,
+                7646
               ],
               "description": "Обработчик «add document» в составе приложения."
             },
@@ -15361,8 +15391,8 @@
               "name": "MainWindow._open_documents._show_section",
               "kind": "function/method",
               "lines": [
-                7630,
-                7654
+                7648,
+                7672
               ],
               "description": "Обработчик «show section» в составе приложения."
             },
@@ -15371,8 +15401,8 @@
               "name": "MainWindow._open_document_action",
               "kind": "function/method",
               "lines": [
-                7669,
-                7705
+                7687,
+                7723
               ],
               "description": "Открыть документ раздела: действие → своё окно (v80)."
             },
@@ -15381,8 +15411,8 @@
               "name": "MainWindow._document_assets",
               "kind": "function/method",
               "lines": [
-                7707,
-                7718
+                7725,
+                7736
               ],
               "description": "Герб/печать/шрифты бланка."
             },
@@ -15391,8 +15421,8 @@
               "name": "MainWindow._program_dir",
               "kind": "function/method",
               "lines": [
-                7720,
-                7746
+                7738,
+                7764
               ],
               "description": "Папка программы: там лежат data/ (герб, печать, шрифты, устав)."
             },
@@ -15401,8 +15431,8 @@
               "name": "MainWindow._document_regulation",
               "kind": "function/method",
               "lines": [
-                7748,
-                7769
+                7766,
+                7787
               ],
               "description": "Локальная копия устава — обычно её нет (v78)."
             },
@@ -15411,8 +15441,8 @@
               "name": "MainWindow._document_history",
               "kind": "function/method",
               "lines": [
-                7771,
-                7788
+                7789,
+                7806
               ],
               "description": "История постановлений IAD ведомства (v41: своя папка вида; v78: своя папка ведомства)."
             },
@@ -15421,8 +15451,8 @@
               "name": "MainWindow._document_gov_history",
               "kind": "function/method",
               "lines": [
-                7790,
-                7804
+                7808,
+                7822
               ],
               "description": "Separate IB document history from the unchanged Government history."
             },
@@ -15431,8 +15461,8 @@
               "name": "MainWindow._open_postanovlenie",
               "kind": "function/method",
               "lines": [
-                7806,
-                7868
+                7824,
+                7886
               ],
               "description": "Форма постановления IAD: заполнить → «Сформировать» → .txt → PNG."
             },
@@ -15441,8 +15471,8 @@
               "name": "MainWindow._show_open_failed",
               "kind": "function/method",
               "lines": [
-                7870,
-                7896
+                7888,
+                7914
               ],
               "description": "Понятное окно, если документ не открылся (v78, `guard_and_dialog`)."
             },
@@ -15451,8 +15481,8 @@
               "name": "MainWindow._on_iad_dialog_finished",
               "kind": "function/method",
               "lines": [
-                7898,
-                7900
+                7916,
+                7918
               ],
               "description": "Форма IAD закрыта пользователем (v56)."
             },
@@ -15461,8 +15491,8 @@
               "name": "MainWindow._open_postanovlenie_prokurora",
               "kind": "function/method",
               "lines": [
-                7902,
-                8012
+                7920,
+                8030
               ],
               "description": "Форма постановления Прокурора: заявка .txt-вложением → PNG из ответа ИИ."
             },
@@ -15471,8 +15501,8 @@
               "name": "MainWindow._on_gov_case_closed",
               "kind": "function/method",
               "lines": [
-                8015,
-                8036
+                8033,
+                8054
               ],
               "description": "v63: обращение закрыто кнопкой «Закрыть обращение» на этапе 3."
             },
@@ -15481,8 +15511,8 @@
               "name": "MainWindow._on_gov_dialog_finished",
               "kind": "function/method",
               "lines": [
-                8038,
-                8042
+                8056,
+                8060
               ],
               "description": "Форма «Постановление» закрыта пользователем (v49)."
             },
@@ -15491,8 +15521,8 @@
               "name": "MainWindow._open_appeal_ogp",
               "kind": "function/method",
               "lines": [
-                8046,
-                8075
+                8064,
+                8093
               ],
               "description": "«Документы → Обращение в ОГП»: анкета → заявка .txt-вложением → BB-код."
             },
@@ -15501,8 +15531,8 @@
               "name": "MainWindow._on_appeal_ogp_requested",
               "kind": "function/method",
               "lines": [
-                8077,
-                8113
+                8095,
+                8131
               ],
               "description": "Сохранить текст обращения в .txt и отправить только вложение."
             },
@@ -15511,8 +15541,8 @@
               "name": "MainWindow._apply_appeal_ogp",
               "kind": "function/method",
               "lines": [
-                8115,
-                8146
+                8133,
+                8164
               ],
               "description": "Ответ ИИ с готовым обращением: отдаём его в окно обращения."
             },
@@ -15521,8 +15551,8 @@
               "name": "MainWindow._choose_gov_case",
               "kind": "function/method",
               "lines": [
-                8148,
-                8173
+                8166,
+                8191
               ],
               "description": "Стартовое окно списка дел (v43): дело, False или «новое» (None)."
             },
@@ -15531,8 +15561,8 @@
               "name": "MainWindow._on_pending_send_restart",
               "kind": "function/method",
               "lines": [
-                8178,
-                8250
+                8196,
+                8268
               ],
               "description": "Заявка готова: перезапускаем клиент, отправка — после старта."
             },
@@ -15541,8 +15571,8 @@
               "name": "MainWindow._pending_send_record",
               "kind": "function/method",
               "lines": [
-                8252,
-                8270
+                8270,
+                8288
               ],
               "description": "Актуальная отложенная заявка (или пустой словарь)."
             },
@@ -15551,8 +15581,8 @@
               "name": "MainWindow._on_resend_pending_request",
               "kind": "function/method",
               "lines": [
-                8273,
-                8292
+                8291,
+                8310
               ],
               "description": "«Повторить отправку»: та же заявка уходит ещё раз (v65)."
             },
@@ -15561,8 +15591,8 @@
               "name": "MainWindow._pending_answer_received",
               "kind": "function/method",
               "lines": [
-                8294,
-                8349
+                8312,
+                8367
               ],
               "description": "Ответ ИИ разобран — сохранённую заявку можно убрать (v65)."
             },
@@ -15571,8 +15601,8 @@
               "name": "MainWindow._refresh_gov_resend_button",
               "kind": "function/method",
               "lines": [
-                8351,
-                8373
+                8369,
+                8391
               ],
               "description": "«Повторить отправку» в открытой форме: видна, пока заявка жива (v65)."
             },
@@ -15581,8 +15611,8 @@
               "name": "MainWindow._report_answer_not_recognized",
               "kind": "function/method",
               "lines": [
-                8375,
-                8403
+                8393,
+                8421
               ],
               "description": "«Ответ не распознан: причина» + «Повторить отправку» рядом (v85)."
             },
@@ -15591,8 +15621,8 @@
               "name": "MainWindow._remember_gov_dialog_visibility",
               "kind": "function/method",
               "lines": [
-                8405,
-                8411
+                8423,
+                8429
               ],
               "description": "Форма «Постановление» открыта до перезапуска браузера (v49)."
             },
@@ -15601,8 +15631,8 @@
               "name": "MainWindow._restore_gov_dialog_visibility",
               "kind": "function/method",
               "lines": [
-                8413,
-                8432
+                8431,
+                8450
               ],
               "description": "Показывает форму «Постановление» снова после перезапуска чата (v49)."
             },
@@ -15611,8 +15641,8 @@
               "name": "MainWindow._restart_browser_for_fresh_chat",
               "kind": "function/method",
               "lines": [
-                8434,
-                8516
+                8452,
+                8534
               ],
               "description": "Чистый диалог с ИИ БЕЗ убийства браузера (v51)."
             },
@@ -15621,8 +15651,8 @@
               "name": "MainWindow._fresh_chat_reload_page",
               "kind": "function/method",
               "lines": [
-                8518,
-                8554
+                8536,
+                8572
               ],
               "description": "Мягкий «новый диалог»: перезагрузка страницы ИИ по CDP (v51)."
             },
@@ -15631,8 +15661,8 @@
               "name": "MainWindow._fresh_chat_reload_watchdog",
               "kind": "function/method",
               "lines": [
-                8556,
-                8563
+                8574,
+                8581
               ],
               "description": "Страница не ожила после мягкой перезагрузки — жёсткий перезапуск."
             },
@@ -15641,8 +15671,8 @@
               "name": "MainWindow._restart_browser_hard",
               "kind": "function/method",
               "lines": [
-                8565,
-                8601
+                8583,
+                8619
               ],
               "description": "Прежний путь: погасить дерево браузера и поднять его заново (v51)."
             },
@@ -15651,8 +15681,8 @@
               "name": "MainWindow._prepare_linked_request_file",
               "kind": "function/method",
               "lines": [
-                8603,
-                8629
+                8621,
+                8647
               ],
               "description": "Положить весь текст задачи в .txt и сослаться на остальные вложения."
             },
@@ -15661,8 +15691,8 @@
               "name": "MainWindow._ensure_file_only_request",
               "kind": "function/method",
               "lines": [
-                8631,
-                8670
+                8649,
+                8688
               ],
               "description": "Require every outgoing document request to be a linked .txt file."
             },
@@ -15671,8 +15701,8 @@
               "name": "MainWindow._material_record",
               "kind": "function/method",
               "lines": [
-                8672,
-                8692
+                8690,
+                8710
               ],
               "description": "Return the current request metadata, or `{}` for an ordinary prompt."
             },
@@ -15681,8 +15711,8 @@
               "name": "MainWindow._prepare_attachment_materials",
               "kind": "function/method",
               "lines": [
-                8694,
-                8709
+                8712,
+                8727
               ],
               "description": "Resolve feature instructions plus encrypted legal PDFs for this request."
             },
@@ -15691,8 +15721,8 @@
               "name": "MainWindow._load_pending_document",
               "kind": "function/method",
               "lines": [
-                8711,
-                8765
+                8729,
+                8783
               ],
               "description": "Готовит вложения для отложенной заявки после чистого чата (v43.4)."
             },
@@ -15701,8 +15731,8 @@
               "name": "MainWindow._load_pending_fields",
               "kind": "function/method",
               "lines": [
-                8767,
-                8845
+                8785,
+                8863
               ],
               "description": "Возвращает ДОКУМЕНТ этапа, по которому отправлена заявка (v51)."
             },
@@ -15711,8 +15741,8 @@
               "name": "MainWindow._resume_pending_send",
               "kind": "function/method",
               "lines": [
-                8847,
-                8957
+                8865,
+                8975
               ],
               "description": "Старт клиента: подхватить заявку и отправить её после готовности чата."
             },
@@ -15721,8 +15751,8 @@
               "name": "MainWindow._chip_error_streak",
               "kind": "function/method",
               "lines": [
-                8962,
-                8973
+                8980,
+                8991
               ],
               "description": "Сколько замеров ПОДРЯД в чате есть чип с ошибкой загрузки."
             },
@@ -15731,8 +15761,8 @@
               "name": "MainWindow._chip_error_streak_reset",
               "kind": "function/method",
               "lines": [
-                8975,
-                8976
+                8993,
+                8994
               ],
               "description": "Обработчик «chip error streak reset» в составе приложения."
             },
@@ -15741,8 +15771,8 @@
               "name": "MainWindow._handle_chip_error",
               "kind": "function/method",
               "lines": [
-                8978,
-                9006
+                8996,
+                9024
               ],
               "description": "Сломанный файл: удалить ТОЛЬКО его и дать автодогрузке вернуть его."
             },
@@ -15751,8 +15781,8 @@
               "name": "MainWindow._reload_for_upload_retry",
               "kind": "function/method",
               "lines": [
-                9008,
-                9031
+                9026,
+                9049
               ],
               "description": "Перезагрузить страницу ИИ и повторить экспорт (v58)."
             },
@@ -15761,8 +15791,8 @@
               "name": "MainWindow._stop_upload_monitor_before_send",
               "kind": "function/method",
               "lines": [
-                9033,
-                9051
+                9051,
+                9069
               ],
               "description": "Stop attachment polling before Send consumes the current chips."
             },
@@ -15771,8 +15801,8 @@
               "name": "MainWindow._send_button_ready",
               "kind": "function/method",
               "lines": [
-                9054,
-                9060
+                9072,
+                9078
               ],
               "description": "True only when the current composer exposes an active Send button."
             },
@@ -15781,8 +15811,8 @@
               "name": "MainWindow._send_document_attachments",
               "kind": "function/method",
               "lines": [
-                9062,
-                9203
+                9080,
+                9221
               ],
               "description": "Count the method's files, verify active Send, click once, then watch."
             },
@@ -15791,8 +15821,8 @@
               "name": "MainWindow._try_send_pending",
               "kind": "function/method",
               "lines": [
-                9205,
-                9333
+                9223,
+                9351
               ],
               "description": "Подтвердить полный комплект и отправить только сами вложения."
             },
@@ -15801,8 +15831,8 @@
               "name": "MainWindow._try_send_pending.task",
               "kind": "function/method",
               "lines": [
-                9318,
-                9331
+                9336,
+                9349
               ],
               "description": "Обработчик «task» в составе приложения."
             },
@@ -15811,8 +15841,8 @@
               "name": "MainWindow._on_pending_send_done",
               "kind": "function/method",
               "lines": [
-                9336,
-                9417
+                9354,
+                9435
               ],
               "description": "Отправка завершилась (главный поток): закрываем заявку и ждём ответ."
             },
@@ -15821,8 +15851,8 @@
               "name": "MainWindow._request_key",
               "kind": "function/method",
               "lines": [
-                9419,
-                9435
+                9437,
+                9453
               ],
               "description": "Ключ заявки: по нему видно, что это ТА ЖЕ заявка (v44)."
             },
@@ -15831,8 +15861,8 @@
               "name": "MainWindow._pending_send_start",
               "kind": "function/method",
               "lines": [
-                9437,
-                9444
+                9455,
+                9462
               ],
               "description": "Keep checking a prepared request until its verified Send is ready."
             },
@@ -15841,8 +15871,8 @@
               "name": "MainWindow._pending_send_stop",
               "kind": "function/method",
               "lines": [
-                9446,
-                9452
+                9464,
+                9470
               ],
               "description": "Обработчик «pending send stop» в составе приложения."
             },
@@ -15851,8 +15881,8 @@
               "name": "MainWindow._pending_send_finish",
               "kind": "function/method",
               "lines": [
-                9454,
-                9513
+                9472,
+                9531
               ],
               "description": "Исход отправки: `sent` / `failed` — запись остаётся, прочее — убрать."
             },
@@ -15861,8 +15891,8 @@
               "name": "MainWindow._drop_document_attachment",
               "kind": "function/method",
               "lines": [
-                9515,
-                9547
+                9533,
+                9565
               ],
               "description": "Заявка отправлена — убираем её из вложений (v48)."
             },
@@ -15871,8 +15901,8 @@
               "name": "MainWindow._gov_answer_mode",
               "kind": "function/method",
               "lines": [
-                9549,
-                9575
+                9567,
+                9593
               ],
               "description": "Режим окна, которому принадлежит обрабатываемый ответ ИИ (v83)."
             },
@@ -15881,8 +15911,8 @@
               "name": "MainWindow._document_case_store",
               "kind": "function/method",
               "lines": [
-                9577,
-                9617
+                9595,
+                9635
               ],
               "description": "Дела формы Прокурора: «Обращение №X» / «Постановление №X» (v42)."
             },
@@ -15891,8 +15921,8 @@
               "name": "MainWindow._document_gov_assets",
               "kind": "function/method",
               "lines": [
-                9619,
-                9624
+                9637,
+                9642
               ],
               "description": "Герб и печать Офиса Генерального прокурора (v36)."
             },
@@ -15901,8 +15931,8 @@
               "name": "MainWindow._on_document_formed",
               "kind": "function/method",
               "lines": [
-                9626,
-                9755
+                9644,
+                9773
               ],
               "description": "Документ сформирован: прикладываем .txt, ждём ответ ИИ, собираем PNG."
             },
@@ -15911,8 +15941,8 @@
               "name": "MainWindow._schedule_direct_send_retry",
               "kind": "function/method",
               "lines": [
-                9757,
-                9774
+                9775,
+                9792
               ],
               "description": "Retry a prepared direct request while the same composer becomes ready."
             },
@@ -15921,8 +15951,8 @@
               "name": "MainWindow._retry_direct_document_send",
               "kind": "function/method",
               "lines": [
-                9776,
-                9778
+                9794,
+                9796
               ],
               "description": "Обработчик «retry direct document send» в составе приложения."
             },
@@ -15931,8 +15961,8 @@
               "name": "MainWindow._auto_send_document_request",
               "kind": "function/method",
               "lines": [
-                9782,
-                9846
+                9800,
+                9864
               ],
               "description": "Verify this request's own attachments and automatically click Send."
             },
@@ -15941,8 +15971,8 @@
               "name": "MainWindow._auto_send_document_request.task",
               "kind": "function/method",
               "lines": [
-                9834,
-                9844
+                9852,
+                9862
               ],
               "description": "Обработчик «task» в составе приложения."
             },
@@ -15951,8 +15981,8 @@
               "name": "MainWindow._on_direct_document_send_done",
               "kind": "function/method",
               "lines": [
-                9849,
-                9904
+                9867,
+                9922
               ],
               "description": "Обработчик «on direct document send done» в составе приложения."
             },
@@ -15961,8 +15991,8 @@
               "name": "MainWindow._watch_document_answer",
               "kind": "function/method",
               "lines": [
-                9906,
-                9937
+                9924,
+                9955
               ],
               "description": "Ждём ответ ИИ с триггером постановления и собираем из него PNG."
             },
@@ -15971,8 +16001,8 @@
               "name": "MainWindow._chat_text_length",
               "kind": "function/method",
               "lines": [
-                9939,
-                9949
+                9957,
+                9967
               ],
               "description": "Сколько текста сейчас в чате (для отсечения «не своего» ответа)."
             },
@@ -15981,8 +16011,8 @@
               "name": "MainWindow._poll_document_answer",
               "kind": "function/method",
               "lines": [
-                9951,
-                10070
+                9969,
+                10088
               ],
               "description": "Один опрос чата: прочитали последний ответ ИИ и отдали на разбор."
             },
@@ -15991,8 +16021,8 @@
               "name": "MainWindow._poll_document_answer.task",
               "kind": "function/method",
               "lines": [
-                10045,
-                10068
+                10063,
+                10086
               ],
               "description": "Обработчик «task» в составе приложения."
             },
@@ -16001,8 +16031,8 @@
               "name": "MainWindow._documents_root",
               "kind": "function/method",
               "lines": [
-                10072,
-                10084
+                10090,
+                10102
               ],
               "description": "Корень папки постановлений — РОВНО выбранная пользователем папка."
             },
@@ -16011,8 +16041,8 @@
               "name": "MainWindow._confirm_ambiguous_send_from_reply",
               "kind": "function/method",
               "lines": [
-                10086,
-                10126
+                10104,
+                10144
               ],
               "description": "A distinct post-click AI response confirms an ambiguous Send once."
             },
@@ -16021,8 +16051,8 @@
               "name": "MainWindow._apply_document_answer",
               "kind": "function/method",
               "lines": [
-                10129,
-                10204
+                10147,
+                10222
               ],
               "description": "Ответ ИИ получен."
             },
@@ -16031,8 +16061,8 @@
               "name": "MainWindow._on_gov_intake_requested",
               "kind": "function/method",
               "lines": [
-                10211,
-                10249
+                10229,
+                10267
               ],
               "description": "Сохранить заявку проверки в .txt и прикрепить её без ввода текста."
             },
@@ -16041,8 +16071,8 @@
               "name": "MainWindow._answer_settled",
               "kind": "function/method",
               "lines": [
-                10251,
-                10278
+                10269,
+                10296
               ],
               "description": "Ответ ИИ дописан? (v44: страховка от «ответ не пришёл»)."
             },
@@ -16051,8 +16081,8 @@
               "name": "MainWindow._gap_answer_final",
               "kind": "function/method",
               "lines": [
-                10280,
-                10302
+                10298,
+                10320
               ],
               "description": "Ответ узла «Описание ситуации» дописан? (v90, `report_and_stop`)."
             },
@@ -16061,8 +16091,8 @@
               "name": "MainWindow._doc_answer_seen",
               "kind": "function/method",
               "lines": [
-                10304,
-                10324
+                10322,
+                10342
               ],
               "description": "На странице уже есть тело ответа ИИ? (v90, `report_and_stop`)."
             },
@@ -16071,8 +16101,8 @@
               "name": "MainWindow._apply_gov_gap",
               "kind": "function/method",
               "lines": [
-                10326,
-                10457
+                10344,
+                10475
               ],
               "description": "v81 (`no_intake_gap_round`): ответ проверки полноты описания."
             },
@@ -16081,8 +16111,8 @@
               "name": "MainWindow._rollback_ib_redirect_check",
               "kind": "function/method",
               "lines": [
-                10459,
-                10489
+                10477,
+                10507
               ],
               "description": "Restore pre-click state when redirect assessment is negative/incomplete."
             },
@@ -16091,8 +16121,8 @@
               "name": "MainWindow._apply_gov_intake",
               "kind": "function/method",
               "lines": [
-                10491,
-                10745
+                10509,
+                10763
               ],
               "description": "Ответ ИИ на проверку обращения: состояние дела + подсказка."
             },
@@ -16101,8 +16131,8 @@
               "name": "MainWindow._refresh_after_intake",
               "kind": "function/method",
               "lines": [
-                10747,
-                10776
+                10765,
+                10794
               ],
               "description": "Обновляет окно ИИ и список дел после корректного ответа (v46)."
             },
@@ -16111,8 +16141,8 @@
               "name": "MainWindow._reload_chat_after_intake",
               "kind": "function/method",
               "lines": [
-                10778,
-                10808
+                10796,
+                10826
               ],
               "description": "Обновление окна ИИ после корректной «Проверки ИИ» (v46)."
             },
@@ -16121,8 +16151,8 @@
               "name": "MainWindow._intake_settled",
               "kind": "function/method",
               "lines": [
-                10810,
-                10822
+                10828,
+                10840
               ],
               "description": "Текст ответа этапа 1 не меняется `need` опросов подряд (v66)."
             },
@@ -16131,8 +16161,8 @@
               "name": "MainWindow._intake_answer_complete",
               "kind": "function/method",
               "lines": [
-                10824,
-                10853
+                10842,
+                10871
               ],
               "description": "Ответ этапа 1 дописан? (v66) Завершённым считается ответ, в котором есть маркер конца ответа, либо текст перестал меняться."
             },
@@ -16141,8 +16171,8 @@
               "name": "MainWindow._gov_intake_watch_stop",
               "kind": "function/method",
               "lines": [
-                10855,
-                10861
+                10873,
+                10879
               ],
               "description": "Обработчик «gov intake watch stop» в составе приложения."
             },
@@ -16151,8 +16181,8 @@
               "name": "MainWindow._apply_iad_answer",
               "kind": "function/method",
               "lines": [
-                10863,
-                11139
+                10881,
+                11157
               ],
               "description": "Ответ ИИ получен: сохраняем его и печатаем PNG ИЗ ЭТОГО ФАЙЛА."
             },
@@ -16161,8 +16191,8 @@
               "name": "MainWindow._fresh_chat_after_processed_answer",
               "kind": "function/method",
               "lines": [
-                11141,
-                11158
+                11159,
+                11176
               ],
               "description": "Clear a completed response when idle; next send clears before itself."
             },
@@ -16171,8 +16201,8 @@
               "name": "MainWindow._schedule_fresh_chat_after_answer",
               "kind": "function/method",
               "lines": [
-                11160,
-                11182
+                11178,
+                11200
               ],
               "description": "Плановое обновление страницы ИИ (v51, v63, v67)."
             },
@@ -16181,8 +16211,8 @@
               "name": "MainWindow._restart_after_document",
               "kind": "function/method",
               "lines": [
-                11184,
-                11196
+                11202,
+                11214
               ],
               "description": "После PNG приложение НЕ перезапускается (v56)."
             },
@@ -16191,8 +16221,8 @@
               "name": "MainWindow._gov_answer_folder",
               "kind": "function/method",
               "lines": [
-                11200,
-                11224
+                11218,
+                11242
               ],
               "description": "Папка ответа ИИ по обращению."
             },
@@ -16201,8 +16231,8 @@
               "name": "MainWindow._gov_raw_answer_folder",
               "kind": "function/method",
               "lines": [
-                11226,
-                11259
+                11244,
+                11277
               ],
               "description": "Папка ЭТАПА для сырого ответа ИИ (v67, находка 2)."
             },
@@ -16211,8 +16241,8 @@
               "name": "MainWindow._gov_save_raw_safely",
               "kind": "function/method",
               "lines": [
-                11261,
-                11281
+                11279,
+                11299
               ],
               "description": "Пишет сырой ответ ИИ в папку этапа, не затирая действующую версию."
             },
@@ -16221,8 +16251,8 @@
               "name": "MainWindow._auto_document_request",
               "kind": "function/method",
               "lines": [
-                11283,
-                11479
+                11301,
+                11497
               ],
               "description": "v66: узел завершён — автоматически запрашиваем постановление ЭТОГО этапа."
             },
@@ -16231,8 +16261,8 @@
               "name": "MainWindow._drain_pending_queue",
               "kind": "function/method",
               "lines": [
-                11481,
-                11496
+                11499,
+                11514
               ],
               "description": "v66: следующая заявка из очереди, когда активный слот освободился."
             },
@@ -16241,8 +16271,8 @@
               "name": "MainWindow._gov_service_case",
               "kind": "function/method",
               "lines": [
-                11515,
-                11540
+                11533,
+                11558
               ],
               "description": "Дело служебной заявки (уточнение / адаптация) и его хранилище."
             },
@@ -16251,8 +16281,8 @@
               "name": "MainWindow._gov_service_answer",
               "kind": "function/method",
               "lines": [
-                11542,
-                11624
+                11560,
+                11642
               ],
               "description": "Общее начало служебного разбора: (готово, очищенный ответ, сырьё)."
             },
@@ -16261,8 +16291,8 @@
               "name": "MainWindow._apply_plan_from_answer",
               "kind": "function/method",
               "lines": [
-                11626,
-                11662
+                11644,
+                11680
               ],
               "description": "Блок плана этапа 2 в ответе ИИ — пересборка остатка цепочки (v68)."
             },
@@ -16271,8 +16301,8 @@
               "name": "MainWindow._gov_drop_unrealized_steps",
               "kind": "function/method",
               "lines": [
-                11664,
-                11709
+                11682,
+                11727
               ],
               "description": "Убрать папки нереализованных шагов (v92, п.6, п.8, п.17, п.19)."
             },
@@ -16281,8 +16311,8 @@
               "name": "MainWindow._apply_gov_ib_clarify_preflight",
               "kind": "function/method",
               "lines": [
-                11711,
-                11769
+                11729,
+                11787
               ],
               "description": "Apply one distinct IB preflight result; never infer missing approval."
             },
@@ -16291,8 +16321,8 @@
               "name": "MainWindow._apply_gov_clarify",
               "kind": "function/method",
               "lines": [
-                11771,
-                12063
+                11789,
+                12081
               ],
               "description": "Ответ ИИ на заявку уточнения: вопросы раунда (+ возможно новый план)."
             },
@@ -16301,8 +16331,8 @@
               "name": "MainWindow._gov_adaptive_retry",
               "kind": "function/method",
               "lines": [
-                12065,
-                12104
+                12083,
+                12122
               ],
               "description": "Один автоповтор заявки адаптации, если ИИ не вернул блок плана (v71)."
             },
@@ -16311,8 +16341,8 @@
               "name": "MainWindow._apply_gov_adaptive",
               "kind": "function/method",
               "lines": [
-                12106,
-                12156
+                12124,
+                12174
               ],
               "description": "Ответ ИИ на заявку «Адаптировать цепочку»: новый порядок этапа 2."
             },
@@ -16321,8 +16351,8 @@
               "name": "MainWindow._on_gov_dossier_requested",
               "kind": "function/method",
               "lines": [
-                12160,
-                12175
+                12178,
+                12193
               ],
               "description": "Кнопка «Собрать дело»: заявка итогового дела (v72, `after_stage3`)."
             },
@@ -16331,8 +16361,8 @@
               "name": "MainWindow._dossier_prosecutor",
               "kind": "function/method",
               "lines": [
-                12177,
-                12221
+                12195,
+                12239
               ],
               "description": "Имя прокурора для номера дела (v78, решение `template_first`)."
             },
@@ -16341,8 +16371,8 @@
               "name": "MainWindow._gov_section_stores",
               "kind": "function/method",
               "lines": [
-                12223,
-                12240
+                12241,
+                12258
               ],
               "description": "Хранилища дел ВСЕГО раздела «Документы → Government» (v91)."
             },
@@ -16351,8 +16381,8 @@
               "name": "MainWindow._dossier_number",
               "kind": "function/method",
               "lines": [
-                12242,
-                12300
+                12260,
+                12318
               ],
               "description": "Номер DJA: общий реестр Government, суффикс отдельно по инициалам (v108.3)."
             },
@@ -16361,8 +16391,8 @@
               "name": "MainWindow._gov_dossier_folder",
               "kind": "function/method",
               "lines": [
-                12302,
-                12329
+                12320,
+                12347
               ],
               "description": "Папка итогового дела: `<корень>/Обращение №N/0001/Дело — итог`."
             },
@@ -16371,8 +16401,8 @@
               "name": "MainWindow._gov_dossier_links_gate",
               "kind": "function/method",
               "lines": [
-                12331,
-                12383
+                12349,
+                12401
               ],
               "description": "Открыть статическую форму материалов; форма не вызывает ИИ."
             },
@@ -16381,8 +16411,8 @@
               "name": "MainWindow._on_gov_dossier_links_answered",
               "kind": "function/method",
               "lines": [
-                12386,
-                12463
+                12404,
+                12481
               ],
               "description": "Зафиксировать статическую форму без запроса к ИИ (v99)."
             },
@@ -16391,8 +16421,8 @@
               "name": "MainWindow._gov_dossier_request",
               "kind": "function/method",
               "lines": [
-                12465,
-                12584
+                12483,
+                12602
               ],
               "description": "Заявка на итоговое «Дело» (v72, решение пользователя `ai_like_now`)."
             },
@@ -16401,8 +16431,8 @@
               "name": "MainWindow._gov_as_decision_request",
               "kind": "function/method",
               "lines": [
-                12586,
-                12639
+                12604,
+                12657
               ],
               "description": "Ask about AS only after the final HTML has been saved."
             },
@@ -16411,8 +16441,8 @@
               "name": "MainWindow._apply_gov_as_decision",
               "kind": "function/method",
               "lines": [
-                12641,
-                12663
+                12659,
+                12681
               ],
               "description": "Apply the post-HTML AS decision; append an AS document step only on yes."
             },
@@ -16421,8 +16451,8 @@
               "name": "MainWindow._gov_dossier_retry",
               "kind": "function/method",
               "lines": [
-                12665,
-                12697
+                12683,
+                12715
               ],
               "description": "Один автоповтор заявки дела, если ИИ не вернул блок `===ДЕЛО===`."
             },
@@ -16431,8 +16461,8 @@
               "name": "MainWindow._apply_gov_dossier",
               "kind": "function/method",
               "lines": [
-                12699,
-                12930
+                12717,
+                12948
               ],
               "description": "Ответ ИИ на заявку дела: страница HTML в нашем бланке (v72, v82)."
             },
@@ -16441,8 +16471,8 @@
               "name": "MainWindow._gov_dossier_clarify",
               "kind": "function/method",
               "lines": [
-                12932,
-                12999
+                12950,
+                13017
               ],
               "description": "Заявка «Дело-уточнение»: тот же номер, прямые ссылки (v80)."
             },
@@ -16451,8 +16481,8 @@
               "name": "MainWindow._open_dossier_page",
               "kind": "function/method",
               "lines": [
-                13001,
-                13017
+                13019,
+                13035
               ],
               "description": "Открыть страницу дела системным браузером (решение `system_browser`)."
             },
@@ -16461,8 +16491,8 @@
               "name": "MainWindow._apply_ib_unpublished_workflow_answer",
               "kind": "function/method",
               "lines": [
-                13019,
-                13109
+                13037,
+                13127
               ],
               "description": "Advance an IB appeal node internally without creating a draft/PNG."
             },
@@ -16471,8 +16501,8 @@
               "name": "MainWindow._apply_ib_petition_answer",
               "kind": "function/method",
               "lines": [
-                13112,
-                13269
+                13130,
+                13287
               ],
               "description": "Render an active IB→OGP petition as its own form, never as a decree."
             },
@@ -16481,8 +16511,8 @@
               "name": "MainWindow._apply_gov_answer",
               "kind": "function/method",
               "lines": [
-                13273,
-                13812
+                13291,
+                13830
               ],
               "description": "Документы прокурора: ответ ИИ → ИИ-ответ.txt → PNG."
             },
@@ -16491,8 +16521,8 @@
               "name": "MainWindow._open_prompts_folder",
               "kind": "function/method",
               "lines": [
-                13814,
-                13824
+                13832,
+                13842
               ],
               "description": "Открывает папку «Промт» в проводнике (v26: промты лежат локально)."
             },
@@ -16501,8 +16531,8 @@
               "name": "MainWindow._choose_prompt",
               "kind": "function/method",
               "lines": [
-                13826,
-                13874
+                13844,
+                13892
               ],
               "description": "Выбор промта из локальной папки «Промт» (v26, без сервера)."
             },
@@ -16511,8 +16541,8 @@
               "name": "MainWindow._stop_upload_before_prompt_refresh",
               "kind": "function/method",
               "lines": [
-                13876,
-                13892
+                13894,
+                13910
               ],
               "description": "Stop an active injection before a deliberate chip cleanup/reload."
             },
@@ -16521,8 +16551,8 @@
               "name": "MainWindow._reload_prompt",
               "kind": "function/method",
               "lines": [
-                13894,
-                13933
+                13912,
+                13951
               ],
               "description": "Пересобирает служебные файлы и обновляет вложения чата."
             },
@@ -16531,8 +16561,8 @@
               "name": "MainWindow._start_chrome",
               "kind": "function/method",
               "lines": [
-                13937,
-                13974
+                13955,
+                13992
               ],
               "description": "Обработчик «start chrome» в составе приложения."
             },
@@ -16541,8 +16571,8 @@
               "name": "MainWindow._browser_candidates",
               "kind": "function/method",
               "lines": [
-                13977,
-                13983
+                13995,
+                14001
               ],
               "description": "Обработчик «browser candidates» в составе приложения."
             },
@@ -16551,8 +16581,8 @@
               "name": "MainWindow._has_branded_browser",
               "kind": "function/method",
               "lines": [
-                13986,
-                13991
+                14004,
+                14009
               ],
               "description": "Настоящий Chrome (установленный или закреплённый) — есть?"
             },
@@ -16561,8 +16591,8 @@
               "name": "MainWindow._offer_browser_install",
               "kind": "function/method",
               "lines": [
-                13993,
-                14021
+                14011,
+                14039
               ],
               "description": "Предложить поставить Chrome for Testing."
             },
@@ -16571,8 +16601,8 @@
               "name": "MainWindow._start_browser_install",
               "kind": "function/method",
               "lines": [
-                14023,
-                14044
+                14041,
+                14062
               ],
               "description": "Обработчик «start browser install» в составе приложения."
             },
@@ -16581,8 +16611,8 @@
               "name": "MainWindow._on_fetch_progress",
               "kind": "function/method",
               "lines": [
-                14046,
-                14052
+                14064,
+                14070
               ],
               "description": "Обработчик «on fetch progress» в составе приложения."
             },
@@ -16591,8 +16621,8 @@
               "name": "MainWindow._close_fetch_dialog",
               "kind": "function/method",
               "lines": [
-                14054,
-                14061
+                14072,
+                14079
               ],
               "description": "Обработчик «close fetch dialog» в составе приложения."
             },
@@ -16601,8 +16631,8 @@
               "name": "MainWindow._on_fetch_done",
               "kind": "function/method",
               "lines": [
-                14065,
-                14073
+                14083,
+                14091
               ],
               "description": "Обработчик «on fetch done» в составе приложения."
             },
@@ -16611,8 +16641,8 @@
               "name": "MainWindow._on_fetch_failed",
               "kind": "function/method",
               "lines": [
-                14077,
-                14095
+                14095,
+                14113
               ],
               "description": "Обработчик «on fetch failed» в составе приложения."
             },
@@ -16621,8 +16651,8 @@
               "name": "MainWindow._schedule_revive",
               "kind": "function/method",
               "lines": [
-                14099,
-                14126
+                14117,
+                14144
               ],
               "description": "Обработчик «schedule revive» в составе приложения."
             },
@@ -16631,8 +16661,8 @@
               "name": "MainWindow._settle_watchdog",
               "kind": "function/method",
               "lines": [
-                14128,
-                14133
+                14146,
+                14151
               ],
               "description": "Снять шторку принудительно, если стабилизация не завершилась."
             },
@@ -16641,8 +16671,8 @@
               "name": "MainWindow._browser_sync_args",
               "kind": "function/method",
               "lines": [
-                14135,
-                14155
+                14153,
+                14173
               ],
               "description": "(user32, hwnd, parent, inset) для СИНХРОННОГО переноса окна браузера."
             },
@@ -16651,8 +16681,8 @@
               "name": "MainWindow._sync_browser_now",
               "kind": "function/method",
               "lines": [
-                14157,
-                14170
+                14175,
+                14188
               ],
               "description": "Поставить окно браузера на место СИНХРОННО (в фоновом потоке)."
             },
@@ -16661,8 +16691,8 @@
               "name": "MainWindow._sync_browser_now.task",
               "kind": "function/method",
               "lines": [
-                14164,
-                14168
+                14182,
+                14186
               ],
               "description": "Обработчик «task» в составе приложения."
             },
@@ -16671,8 +16701,8 @@
               "name": "MainWindow._revive_browser",
               "kind": "function/method",
               "lines": [
-                14173,
-                14256
+                14191,
+                14274
               ],
               "description": "Держать GUI прогрузки, пока браузер не встанет на место (v18.3)."
             },
@@ -16681,8 +16711,8 @@
               "name": "MainWindow._revive_browser.task",
               "kind": "function/method",
               "lines": [
-                14214,
-                14254
+                14232,
+                14272
               ],
               "description": "Обработчик «task» в составе приложения."
             },
@@ -16691,8 +16721,8 @@
               "name": "MainWindow._finalize_and_reveal",
               "kind": "function/method",
               "lines": [
-                14259,
-                14350
+                14277,
+                14368
               ],
               "description": "ОДИН раз поставить окно и раскладку, пока GUI прогрузки ещё стоит."
             },
@@ -16701,8 +16731,8 @@
               "name": "MainWindow._finalize_and_reveal.task",
               "kind": "function/method",
               "lines": [
-                14273,
-                14348
+                14291,
+                14366
               ],
               "description": "Обработчик «task» в составе приложения."
             },
@@ -16711,8 +16741,8 @@
               "name": "MainWindow._layout_repair",
               "kind": "function/method",
               "lines": [
-                14352,
-                14378
+                14370,
+                14396
               ],
               "description": "Ремонт раскладки: объявить «форму окна» и проверить ЗАМЕРОМ."
             },
@@ -16721,8 +16751,8 @@
               "name": "MainWindow._layout_watch",
               "kind": "function/method",
               "lines": [
-                14380,
-                14411
+                14398,
+                14429
               ],
               "description": "Держать раскладку в цели замером, пока возмущение не кончилось (v20)."
             },
@@ -16731,8 +16761,8 @@
               "name": "MainWindow._final_selfchecks",
               "kind": "function/method",
               "lines": [
-                14413,
-                14474
+                14431,
+                14492
               ],
               "description": "Вердикты, которые известны только в КОНЦЕ сессии (v20, ТЗ § 4)."
             },
@@ -16741,8 +16771,8 @@
               "name": "MainWindow._layout_watchdog",
               "kind": "function/method",
               "lines": [
-                14476,
-                14491
+                14494,
+                14509
               ],
               "description": "Тот же замер, но фоном и уже после снятия шторки (v20)."
             },
@@ -16751,8 +16781,8 @@
               "name": "MainWindow._probe_surface",
               "kind": "function/method",
               "lines": [
-                14493,
-                14530
+                14511,
+                14548
               ],
               "description": "Проверить, что открыто в браузере, и записать это в лог (v19)."
             },
@@ -16761,8 +16791,8 @@
               "name": "MainWindow._probe_surface.task",
               "kind": "function/method",
               "lines": [
-                14500,
-                14527
+                14518,
+                14545
               ],
               "description": "Обработчик «task» в составе приложения."
             },
@@ -16771,8 +16801,8 @@
               "name": "MainWindow._wait_page_complete",
               "kind": "function/method",
               "lines": [
-                14532,
-                14551
+                14550,
+                14569
               ],
               "description": "Дождаться `readyState == \"complete\"`, но не дольше `limit_ms` (v19)."
             },
@@ -16781,8 +16811,8 @@
               "name": "MainWindow._layout_signature",
               "kind": "function/method",
               "lines": [
-                14553,
-                14571
+                14571,
+                14589
               ],
               "description": "Подпись текущего состояния: (innerWidth, dpr, размер окна, сдвиг)."
             },
@@ -16791,8 +16821,8 @@
               "name": "MainWindow._finish_settle",
               "kind": "function/method",
               "lines": [
-                14573,
-                14585
+                14591,
+                14603
               ],
               "description": "Снять шторку (сигнал уходит в главный поток Qt)."
             },
@@ -16801,8 +16831,8 @@
               "name": "MainWindow._nudge_metrics",
               "kind": "function/method",
               "lines": [
-                14587,
-                14624
+                14605,
+                14642
               ],
               "description": "На 1 px изменить ЛОГИЧЕСКУЮ ширину и вернуть: Chromium рисует новый кадр."
             },
@@ -16811,8 +16841,8 @@
               "name": "MainWindow._on_browser_ready",
               "kind": "function/method",
               "lines": [
-                14629,
-                14731
+                14647,
+                14749
               ],
               "description": "Обработчик «on browser ready» в составе приложения."
             },
@@ -16821,8 +16851,8 @@
               "name": "MainWindow._on_browser_failed",
               "kind": "function/method",
               "lines": [
-                14735,
-                14739
+                14753,
+                14757
               ],
               "description": "Обработчик «on browser failed» в составе приложения."
             },
@@ -16831,8 +16861,8 @@
               "name": "MainWindow._start_embedded_fallback",
               "kind": "function/method",
               "lines": [
-                14742,
-                14795
+                14760,
+                14813
               ],
               "description": "Резерв: встроенный QtWebEngine."
             },
@@ -16841,8 +16871,8 @@
               "name": "MainWindow._poll_browser_focus",
               "kind": "function/method",
               "lines": [
-                14797,
-                14817
+                14815,
+                14835
               ],
               "description": "Внепроцессное окно имеет свою очередь ввода: отдаём фокус по клику."
             },
@@ -16851,8 +16881,8 @@
               "name": "MainWindow._mic_reset_state",
               "kind": "function/method",
               "lines": [
-                14837,
-                14844
+                14855,
+                14862
               ],
               "description": "Снять «активную запись»: следующее нажатие снова НАЧИНАЕТ запись."
             },
@@ -16861,8 +16891,8 @@
               "name": "MainWindow._mic_cancel",
               "kind": "function/method",
               "lines": [
-                14846,
-                14852
+                14864,
+                14870
               ],
               "description": "Повторное нажатие без распознанного текста: НИКОГДА не отправляем пустой запрос в чат ИИ (реальный дефект v6)."
             },
@@ -16871,8 +16901,8 @@
               "name": "MainWindow._on_speech_error",
               "kind": "function/method",
               "lines": [
-                14854,
-                14892
+                14872,
+                14910
               ],
               "description": "Обработчик «on speech error» в составе приложения."
             },
@@ -16881,8 +16911,8 @@
               "name": "MainWindow._hook_speech_feedback",
               "kind": "function/method",
               "lines": [
-                14894,
-                14954
+                14912,
+                14972
               ],
               "description": "Видимая обратная связь диктовки: слушаю / распознано / ошибка."
             },
@@ -16891,8 +16921,8 @@
               "name": "MainWindow._hook_speech_feedback.on_started",
               "kind": "function/method",
               "lines": [
-                14909,
-                14926
+                14927,
+                14944
               ],
               "description": "Обработчик «on started» в составе приложения."
             },
@@ -16901,8 +16931,8 @@
               "name": "MainWindow._hook_speech_feedback.on_hypothesis",
               "kind": "function/method",
               "lines": [
-                14928,
-                14930
+                14946,
+                14948
               ],
               "description": "Обработчик «on hypothesis» в составе приложения."
             },
@@ -16911,8 +16941,8 @@
               "name": "MainWindow._hook_speech_feedback.on_result",
               "kind": "function/method",
               "lines": [
-                14932,
-                14935
+                14950,
+                14953
               ],
               "description": "Обработчик «on result» в составе приложения."
             },
@@ -16921,8 +16951,8 @@
               "name": "MainWindow._hook_speech_feedback.on_error",
               "kind": "function/method",
               "lines": [
-                14937,
-                14938
+                14955,
+                14956
               ],
               "description": "Обработчик «on error» в составе приложения."
             },
@@ -16931,8 +16961,8 @@
               "name": "MainWindow._hook_speech_feedback.on_ended",
               "kind": "function/method",
               "lines": [
-                14940,
-                14945
+                14958,
+                14963
               ],
               "description": "Обработчик «on ended» в составе приложения."
             },
@@ -16941,8 +16971,8 @@
               "name": "MainWindow._start_web_automation",
               "kind": "function/method",
               "lines": [
-                14956,
-                14976
+                14974,
+                14994
               ],
               "description": "Обработчик «start web automation» в составе приложения."
             },
@@ -16951,8 +16981,8 @@
               "name": "MainWindow._web_load_finished",
               "kind": "function/method",
               "lines": [
-                14978,
-                15008
+                14996,
+                15026
               ],
               "description": "Обработчик «web load finished» в составе приложения."
             },
@@ -16961,8 +16991,8 @@
               "name": "MainWindow._reveal_page",
               "kind": "function/method",
               "lines": [
-                15010,
-                15013
+                15028,
+                15031
               ],
               "description": "Обработчик «reveal page» в составе приложения."
             },
@@ -16971,8 +17001,8 @@
               "name": "MainWindow._recover_web",
               "kind": "function/method",
               "lines": [
-                15015,
-                15034
+                15033,
+                15052
               ],
               "description": "Обработчик «recover web» в составе приложения."
             },
@@ -16981,8 +17011,8 @@
               "name": "MainWindow._on_hwnd",
               "kind": "function/method",
               "lines": [
-                15038,
-                15095
+                15056,
+                15113
               ],
               "description": "Обработчик «on hwnd» в составе приложения."
             },
@@ -16991,8 +17021,8 @@
               "name": "MainWindow._check_speech_surface",
               "kind": "function/method",
               "lines": [
-                15097,
-                15123
+                15115,
+                15141
               ],
               "description": "Проверяем, умеет ли этот браузер штатный голосовой ввод страницы."
             },
@@ -17001,8 +17031,8 @@
               "name": "MainWindow._restart_browser_next",
               "kind": "function/method",
               "lines": [
-                15125,
-                15141
+                15143,
+                15159
               ],
               "description": "Обработчик «restart browser next» в составе приложения."
             },
@@ -17011,8 +17041,8 @@
               "name": "MainWindow._auto_select_local_prompt",
               "kind": "function/method",
               "lines": [
-                15143,
-                15164
+                15161,
+                15182
               ],
               "description": "Берёт единственный промт из локальной папки автоматически (v26)."
             },
@@ -17021,8 +17051,8 @@
               "name": "MainWindow._load_prompt",
               "kind": "function/method",
               "lines": [
-                15166,
-                15218
+                15184,
+                15236
               ],
               "description": "Обработчик «load prompt» в составе приложения."
             },
@@ -17031,8 +17061,8 @@
               "name": "MainWindow._on_prompt_loaded",
               "kind": "function/method",
               "lines": [
-                15220,
-                15257
+                15238,
+                15275
               ],
               "description": "Обработчик «on prompt loaded» в составе приложения."
             },
@@ -17041,8 +17071,8 @@
               "name": "MainWindow._start_upload_thread",
               "kind": "function/method",
               "lines": [
-                15259,
-                15344
+                15277,
+                15362
               ],
               "description": "Обработчик «start upload thread» в составе приложения."
             },
@@ -17051,8 +17081,8 @@
               "name": "MainWindow._on_upload_blocked",
               "kind": "function/method",
               "lines": [
-                15347,
-                15366
+                15365,
+                15384
               ],
               "description": "Вложение не работает: сообщаем об этом, НЕ меняя адрес (v55)."
             },
@@ -17061,8 +17091,8 @@
               "name": "MainWindow._restart_automation",
               "kind": "function/method",
               "lines": [
-                15368,
-                15384
+                15386,
+                15402
               ],
               "description": "Перезапустить автоматизацию страницы (v19): ворота пройдут заново."
             },
@@ -17071,8 +17101,8 @@
               "name": "MainWindow._current_page",
               "kind": "function/method",
               "lines": [
-                15386,
-                15393
+                15404,
+                15411
               ],
               "description": "Актуальный CDP page воркера (None, если воркера/соединения нет)."
             },
@@ -17081,8 +17111,8 @@
               "name": "MainWindow._upload_wait_expired",
               "kind": "function/method",
               "lines": [
-                15396,
-                15397
+                15414,
+                15415
               ],
               "description": "Обработчик «upload wait expired» в составе приложения."
             },
@@ -17091,8 +17121,8 @@
               "name": "MainWindow._on_upload_failed",
               "kind": "function/method",
               "lines": [
-                15400,
-                15420
+                15418,
+                15438
               ],
               "description": "Обработчик «on upload failed» в составе приложения."
             },
@@ -17101,8 +17131,8 @@
               "name": "MainWindow._on_files_attached",
               "kind": "function/method",
               "lines": [
-                15422,
-                15474
+                15440,
+                15492
               ],
               "description": "Обработчик «on files attached» в составе приложения."
             },
@@ -17111,8 +17141,8 @@
               "name": "MainWindow._refresh_balance",
               "kind": "function/method",
               "lines": [
-                15476,
-                15478
+                15494,
+                15496
               ],
               "description": "Баланса больше нет (v26): запросов на сервер не уходит."
             },
@@ -17121,8 +17151,8 @@
               "name": "MainWindow._on_balance",
               "kind": "function/method",
               "lines": [
-                15481,
-                15483
+                15499,
+                15501
               ],
               "description": "Пустой обработчик совместимости (v26)."
             },
@@ -17131,8 +17161,8 @@
               "name": "MainWindow._on_decrement",
               "kind": "function/method",
               "lines": [
-                15485,
-                15487
+                15503,
+                15505
               ],
               "description": "Счётчик запросов удалён (v26): списывать нечего."
             },
@@ -17141,8 +17171,8 @@
               "name": "MainWindow._check_response_end_from_ui",
               "kind": "function/method",
               "lines": [
-                15489,
-                15504
+                15507,
+                15522
               ],
               "description": "Обработчик «check response end from ui» в составе приложения."
             },
@@ -17151,8 +17181,8 @@
               "name": "MainWindow._check_response_end_from_ui.task",
               "kind": "function/method",
               "lines": [
-                15496,
-                15503
+                15514,
+                15521
               ],
               "description": "Обработчик «task» в составе приложения."
             },
@@ -17161,8 +17191,8 @@
               "name": "MainWindow._apply_response_poll",
               "kind": "function/method",
               "lines": [
-                15507,
-                15510
+                15525,
+                15528
               ],
               "description": "Ответ ИИ отслеживается только для индикатора — без списаний (v26)."
             },
@@ -17171,8 +17201,8 @@
               "name": "MainWindow._on_decrement_finished",
               "kind": "function/method",
               "lines": [
-                15512,
-                15514
+                15530,
+                15532
               ],
               "description": "Списанных запросов больше нет (v26)."
             },
@@ -17181,8 +17211,8 @@
               "name": "MainWindow._on_failed",
               "kind": "function/method",
               "lines": [
-                15518,
-                15539
+                15536,
+                15557
               ],
               "description": "Обработчик «on failed» в составе приложения."
             },
@@ -17191,8 +17221,8 @@
               "name": "MainWindow._cleanup",
               "kind": "function/method",
               "lines": [
-                15542,
-                15646
+                15560,
+                15664
               ],
               "description": "Обработчик «cleanup» в составе приложения."
             },
@@ -17201,8 +17231,8 @@
               "name": "MainWindow._close_app",
               "kind": "function/method",
               "lines": [
-                15650,
-                15664
+                15668,
+                15682
               ],
               "description": "Обработчик «close app» в составе приложения."
             },
@@ -17211,8 +17241,8 @@
               "name": "MainWindow._restart",
               "kind": "function/method",
               "lines": [
-                15668,
-                15676
+                15686,
+                15694
               ],
               "description": "Обработчик «restart» в составе приложения."
             },
@@ -17221,8 +17251,8 @@
               "name": "MainWindow.mousePressEvent",
               "kind": "function/method",
               "lines": [
-                15678,
-                15682
+                15696,
+                15700
               ],
               "description": "Обработчик «mousePressEvent» в составе приложения."
             },
@@ -17231,8 +17261,8 @@
               "name": "MainWindow.mouseMoveEvent",
               "kind": "function/method",
               "lines": [
-                15684,
-                15689
+                15702,
+                15707
               ],
               "description": "Обработчик «mouseMoveEvent» в составе приложения."
             },
@@ -17241,8 +17271,8 @@
               "name": "MainWindow.mouseReleaseEvent",
               "kind": "function/method",
               "lines": [
-                15691,
-                15693
+                15709,
+                15711
               ],
               "description": "Обработчик «mouseReleaseEvent» в составе приложения."
             },
@@ -17251,8 +17281,8 @@
               "name": "MainWindow.closeEvent",
               "kind": "function/method",
               "lines": [
-                15695,
-                15697
+                15713,
+                15715
               ],
               "description": "Обработчик «closeEvent» в составе приложения."
             },
@@ -17261,8 +17291,8 @@
               "name": "_pid_journal_read",
               "kind": "function/method",
               "lines": [
-                15700,
-                15708
+                15718,
+                15726
               ],
               "description": "pid браузера, который запускал ПРОШЛЫЙ экземпляр приложения."
             },
@@ -17271,8 +17301,8 @@
               "name": "_pid_journal_write",
               "kind": "function/method",
               "lines": [
-                15711,
-                15717
+                15729,
+                15735
               ],
               "description": "Обработчик «pid journal write» в составе приложения."
             },
@@ -17281,8 +17311,8 @@
               "name": "_kill_leftover_browsers",
               "kind": "function/method",
               "lines": [
-                15720,
-                15744
+                15738,
+                15762
               ],
               "description": "Добить браузер, оставшийся от прошлого запуска (только СВОЙ)."
             },
@@ -17291,8 +17321,8 @@
               "name": "_migrate_config_secrets",
               "kind": "function/method",
               "lines": [
-                15747,
-                15764
+                15765,
+                15782
               ],
               "description": "Совместимость со старыми конфигами (v26)."
             },
@@ -17301,8 +17331,8 @@
               "name": "purge_stray_sources",
               "kind": "function/method",
               "lines": [
-                15767,
-                15800
+                15785,
+                15818
               ],
               "description": "Удалить .py/.pyc, если они всё-таки оказались в хранилище (v16)."
             },
@@ -17311,8 +17341,8 @@
               "name": "main",
               "kind": "function/method",
               "lines": [
-                15804,
-                15910
+                15822,
+                15928
               ],
               "description": "Обработчик «main» в составе приложения."
             },
@@ -17321,8 +17351,8 @@
               "name": "_trial_gate_or_exit",
               "kind": "function/method",
               "lines": [
-                15913,
-                15950
+                15931,
+                15968
               ],
               "description": "Проверка 30-дневного лимита при запуске (v82, `startup_only`)."
             },
@@ -17331,8 +17361,8 @@
               "name": "_enforce_latest_version",
               "kind": "function/method",
               "lines": [
-                15954,
-                15961
+                15972,
+                15979
               ],
               "description": "Проверки версии на сервере больше нет (v26)."
             }
@@ -18323,8 +18353,8 @@
               "name": "Константы и настройки #97",
               "kind": "configuration",
               "lines": [
-                4220,
-                4261
+                4238,
+                4279
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -18333,8 +18363,8 @@
               "name": "Константы и настройки #98",
               "kind": "configuration",
               "lines": [
-                4263,
-                4295
+                4281,
+                4313
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -18343,8 +18373,8 @@
               "name": "Константы и настройки #99",
               "kind": "configuration",
               "lines": [
-                5207,
-                5229
+                5225,
+                5247
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -18353,8 +18383,8 @@
               "name": "AudioUploadThread._observe_state",
               "kind": "behavioral section",
               "lines": [
-                5277,
-                5331
+                5295,
+                5349
               ],
               "description": "Изменение фактического сигнала composer: наличие/загрузка/error/Send."
             },
@@ -18363,8 +18393,8 @@
               "name": "AudioUploadThread._wait_for_base_upload",
               "kind": "behavioral section",
               "lines": [
-                5346,
-                5373
+                5364,
+                5391
               ],
               "description": "Ожидание базовых вложений и фиксация переходов состояния потока."
             },
@@ -18373,8 +18403,8 @@
               "name": "MainWindow._set_status",
               "kind": "behavioral section",
               "lines": [
-                6070,
-                6117
+                6088,
+                6135
               ],
               "description": "Переход главной строки статуса с безопасной записью fingerprint и цвета."
             },
@@ -18383,8 +18413,8 @@
               "name": "MainWindow._on_audio_upload_complete",
               "kind": "behavioral section",
               "lines": [
-                7053,
-                7065
+                7071,
+                7083
               ],
               "description": "Завершение аудио upload: снять busy, показать итог и записать код результата."
             },
@@ -18393,8 +18423,8 @@
               "name": "Точка входа #100",
               "kind": "entrypoint",
               "lines": [
-                15964,
-                15965
+                15982,
+                15983
               ],
               "description": "Запуск приложения при непосредственном вызове файла."
             }
@@ -22003,6 +22033,110 @@
               "lines": [
                 401,
                 401
+              ],
+              "description": "Значения уровня модуля и таблицы конфигурации."
+            }
+          ]
+        },
+        {
+          "level": 1,
+          "name": "png_output.py",
+          "path": "png_output.py",
+          "lines": [
+            1,
+            107
+          ],
+          "description": "Режимы PNG, очистка устаревшего вывода и сохранение длинного непрерывного холста.",
+          "level_2_callables": [
+            {
+              "level": 2,
+              "name": "normalize_png_mode",
+              "kind": "function/method",
+              "lines": [
+                17,
+                21
+              ],
+              "description": "Обработчик «normalize png mode» в составе приложения."
+            },
+            {
+              "level": 2,
+              "name": "configured_png_mode",
+              "kind": "function/method",
+              "lines": [
+                24,
+                31
+              ],
+              "description": "Обработчик «configured png mode» в составе приложения."
+            },
+            {
+              "level": 2,
+              "name": "continuous_png_enabled",
+              "kind": "function/method",
+              "lines": [
+                34,
+                35
+              ],
+              "description": "Обработчик «continuous png enabled» в составе приложения."
+            },
+            {
+              "level": 2,
+              "name": "_remove_alternate_outputs",
+              "kind": "function/method",
+              "lines": [
+                38,
+                44
+              ],
+              "description": "Обработчик «remove alternate outputs» в составе приложения."
+            },
+            {
+              "level": 2,
+              "name": "save_page_images",
+              "kind": "function/method",
+              "lines": [
+                47,
+                107
+              ],
+              "description": "Save rendered pages according to the selected output mode."
+            }
+          ],
+          "level_3_fragments": [
+            {
+              "level": 3,
+              "name": "Прочая логика модуля #1",
+              "kind": "module_logic",
+              "lines": [
+                1,
+                5
+              ],
+              "description": "Инициализация и другие фрагменты вне функций/методов."
+            },
+            {
+              "level": 3,
+              "name": "Импорты #2",
+              "kind": "imports",
+              "lines": [
+                6,
+                6
+              ],
+              "description": "Подключение библиотек и внутренних модулей."
+            },
+            {
+              "level": 3,
+              "name": "Импорты #3",
+              "kind": "imports",
+              "lines": [
+                8,
+                8
+              ],
+              "description": "Подключение библиотек и внутренних модулей."
+            },
+            {
+              "level": 3,
+              "name": "Константы и настройки #4",
+              "kind": "configuration",
+              "lines": [
+                10,
+                14
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             }
@@ -31389,6 +31523,100 @@
                 8
               ],
               "description": "Подключение библиотек и внутренних модулей."
+            }
+          ]
+        },
+        {
+          "level": 1,
+          "name": "test_continuous_png_render.py",
+          "path": "tests/test_continuous_png_render.py",
+          "lines": [
+            1,
+            84
+          ],
+          "description": "Обработчик «участок кода» в составе приложения.",
+          "level_2_callables": [
+            {
+              "level": 2,
+              "name": "test_legacy_configuration_keeps_separate_pages_by_default",
+              "kind": "function/method",
+              "lines": [
+                12,
+                14
+              ],
+              "description": "Обработчик «test legacy configuration keeps separate pages by default» в составе приложения."
+            },
+            {
+              "level": 2,
+              "name": "_long_decree",
+              "kind": "function/method",
+              "lines": [
+                17,
+                43
+              ],
+              "description": "Обработчик «long decree» в составе приложения."
+            },
+            {
+              "level": 2,
+              "name": "test_continuous_render_reflows_a_multipage_document_without_page_counters",
+              "kind": "function/method",
+              "lines": [
+                46,
+                72
+              ],
+              "description": "Обработчик «test continuous render reflows a multipage document without page counters» в составе приложения."
+            },
+            {
+              "level": 2,
+              "name": "test_output_switch_removes_old_page_files_and_does_not_stack_in_save_helper",
+              "kind": "function/method",
+              "lines": [
+                75,
+                84
+              ],
+              "description": "Обработчик «test output switch removes old page files and does not stack in save helper» в составе приложения."
+            }
+          ],
+          "level_3_fragments": [
+            {
+              "level": 3,
+              "name": "Импорты #1",
+              "kind": "imports",
+              "lines": [
+                1,
+                1
+              ],
+              "description": "Подключение библиотек и внутренних модулей."
+            },
+            {
+              "level": 3,
+              "name": "Импорты #2",
+              "kind": "imports",
+              "lines": [
+                3,
+                3
+              ],
+              "description": "Подключение библиотек и внутренних модулей."
+            },
+            {
+              "level": 3,
+              "name": "Импорты #3",
+              "kind": "imports",
+              "lines": [
+                5,
+                7
+              ],
+              "description": "Подключение библиотек и внутренних модулей."
+            },
+            {
+              "level": 3,
+              "name": "Константы и настройки #4",
+              "kind": "configuration",
+              "lines": [
+                9,
+                9
+              ],
+              "description": "Значения уровня модуля и таблицы конфигурации."
             }
           ]
         },

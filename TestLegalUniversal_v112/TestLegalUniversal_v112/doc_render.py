@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import random
 import sys
+from contextvars import ContextVar
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
@@ -30,6 +31,14 @@ from PIL import Image, ImageDraw, ImageFont
 DPI = 200
 PAGE_W = int(8.27 * DPI)   # 1654
 PAGE_H = int(11.69 * DPI)  # 2339
+_PAGE_HEIGHT_OVERRIDE = ContextVar("doc_render_page_height", default=None)
+
+
+def current_page_height() -> int:
+    """Current renderer canvas height (A4 normally, tall in continuous mode)."""
+    value = _PAGE_HEIGHT_OVERRIDE.get()
+    return int(value) if value else PAGE_H
+
 
 MARGIN_X = 150
 MARGIN_TOP = 120
@@ -896,7 +905,8 @@ def _watermark(page: Image.Image, path: Path | None, opacity: float = 0.10) -> N
     watermark.putalpha(alpha)
     page.alpha_composite(
         watermark,
-        ((PAGE_W - logo.width) // 2, (PAGE_H - logo.height) // 2),
+        ((PAGE_W - logo.width) // 2,
+         (current_page_height() - logo.height) // 2),
     )
 
 
@@ -1119,7 +1129,7 @@ def diag_silent() -> None:
 
 
 def _new_page(assets: DocAssets) -> Image.Image:
-    page = Image.new("RGBA", (PAGE_W, PAGE_H), (255, 255, 255, 255))
+    page = Image.new("RGBA", (PAGE_W, current_page_height()), (255, 255, 255, 255))
     _watermark(page, assets.coat)
     return page
 
@@ -1233,14 +1243,15 @@ def stamp_geometry(text_bottom, government: bool = False) -> tuple:
     бланк не становится хуже v78 даже на короткой странице.
     """
     stamp_size = GOV_STAMP_SIZE if government else IAD_STAMP_SIZE
-    bottom = PAGE_H - MARGIN_BOTTOM
+    page_height = current_page_height()
+    bottom = page_height - MARGIN_BOTTOM
     safe_top = int(text_bottom or 0) + 8
     stamp_top = bottom - stamp_size - 30
     if not government:
         stamp_top -= IAD_STAMP_SHIFT_UP
     # не поднимаемся выше safe-линии текста
     stamp_top = max(stamp_top, safe_top)
-    available = PAGE_H - FOOTER_CLEARANCE - stamp_top
+    available = page_height - FOOTER_CLEARANCE - stamp_top
     if available < stamp_size:
         stamp_size = max(MIN_IAD_STAMP_SIZE, int(available))
     # v35 (замечание): печать чуть правее — ближе к центру левой части,
@@ -1266,7 +1277,8 @@ def stamp_tilt() -> float:
 def _draw_footer(page: Image.Image, draw, doc, assets: DocAssets, page_no: int, total: int,
                  last: bool) -> None:
     """Подписи, печать и колонтитул. Подписи — только на последней странице."""
-    bottom = PAGE_H - MARGIN_BOTTOM
+    page_height = current_page_height()
+    bottom = page_height - MARGIN_BOTTOM
     # v36: бланк Прокурора подписывает прокурор — рядом с должностью печатаем
     # номер удостоверения (так в примерах Офиса Генерального прокурора).
     government = hasattr(doc, "number_line") and callable(getattr(doc, "number_line"))
@@ -1298,15 +1310,48 @@ def _draw_footer(page: Image.Image, draw, doc, assets: DocAssets, page_no: int, 
         draw.text((right, bottom - 66), role, font=f_role, fill=MUTED, anchor="ra")
 
     f_foot = assets.fonts.get(22, "sans")
-    draw.text((PAGE_W // 2, PAGE_H - 84), f"стр. {page_no} из {total}",
+    foot_y = current_page_height() - 84
+    draw.text((PAGE_W // 2, foot_y), f"стр. {page_no} из {total}",
               font=f_foot, fill=MUTED, anchor="ma")
-    draw.text((MARGIN_X, PAGE_H - 84), doc.get("vedomstvo", "")[:60],
+    draw.text((MARGIN_X, foot_y), doc.get("vedomstvo", "")[:60],
               font=f_foot, fill=MUTED, anchor="la")
 
 
-def render_document(doc, assets: DocAssets | None = None) -> list:
-    """Рендер постановления в список страниц PNG (PIL.Image), A4 200 dpi."""
-    assets = assets or DocAssets()
+def _draw_continuous_footer(page, draw, doc, assets: DocAssets) -> int:
+    """Place the seal and signature immediately after the flowing text.
+
+    Unlike the A4 footer, this has no page counter, footer rule, or reserved
+    bottom-of-sheet block; the returned crop boundary follows the signature.
+    """
+    government = callable(getattr(doc, "number_line", None))
+    text_bottom = int(getattr(doc, "_text_bottom", 0) or 0)
+    footer_top = text_bottom + 28
+    stamp_size = GOV_STAMP_SIZE if government else IAD_STAMP_SIZE
+    stamp_center = MARGIN_X + stamp_size // 2 + 70
+    if not government:
+        stamp_center += IAD_STAMP_SHIFT_X
+    if assets.stamp and Path(assets.stamp).is_file():
+        _paste_logo(page, assets.stamp, stamp_size, stamp_center, footer_top,
+                    opacity=0.92, tilt=stamp_tilt())
+
+    f_script = assets.fonts.get(104, "script")
+    f_role = assets.fonts.get(26, "body")
+    right = PAGE_W - MARGIN_X
+    _draw_signature(page, doc.signature() or "—", f_script, right,
+                    footer_top + 12, assets.fonts.script_is_handwritten)
+    line_y = footer_top + 152
+    draw.line((right - 460, line_y, right, line_y), fill=LINE, width=2)
+    role = str(doc.get("author_rank") or "")
+    ident = doc.get("author_id") if government else ""
+    if ident:
+        role = f"{role}, удостоверение № {ident}" if role else f"Удостоверение № {ident}"
+    if role:
+        draw.text((right, line_y + 14), role, font=f_role, fill=MUTED, anchor="ra")
+    return max(footer_top + stamp_size, line_y + 56) + 48
+
+
+def _render_document_layout(doc, assets: DocAssets, *, continuous: bool = False) -> list:
+    """Render the decree layout using the active page-height context."""
     # Прокурорский бланк определяется собственным полем нумерации.
     # `facts_text()` есть и у IAD/ID: с v87 оно содержит раздел «УСТАНОВИЛ»
     # и не является признаком Офиса Генерального прокурора.
@@ -1335,7 +1380,8 @@ def render_document(doc, assets: DocAssets | None = None) -> list:
     # рисуется на `PAGE_H - 84`, то есть ВЫШЕ этой границы почти на 70 px.
     # Из-за этого последняя строка абзаца наезжала на колонтитул (видно на
     # выгрузке AG-2). Теперь граница — над колонтитулом с честным зазором.
-    limit = PAGE_H - MARGIN_BOTTOM - 120
+    page_height = current_page_height()
+    limit = page_height - MARGIN_BOTTOM - 120
 
     f_body = assets.fonts.get(28, "body")
     f_head = assets.fonts.get(30, "body")
@@ -1351,6 +1397,11 @@ def render_document(doc, assets: DocAssets | None = None) -> list:
         # не выше `_text_bottom` (это уже сделано в _draw_footer).
         if y + height <= limit:
             return
+        if continuous:
+            raise ValueError(
+                "Документ не помещается в предел непрерывного PNG; "
+                "увеличьте высоту документа или выберите отдельные страницы."
+            )
         pages.append(page)
         page = _new_page(assets)
         draw = ImageDraw.Draw(page)
@@ -1492,8 +1543,13 @@ def render_document(doc, assets: DocAssets | None = None) -> list:
         doc._text_bottom = y             # type: ignore[attr-defined]
     except Exception:
         pass
-    pages.append(page)
+    if continuous:
+        cropped_height = _draw_continuous_footer(page, draw, doc, assets)
+        cropped = page.crop((0, 0, PAGE_W, min(page_height, cropped_height)))
+        page.close()
+        return [cropped]
 
+    pages.append(page)
     total = len(pages)
     for index, page_item in enumerate(pages, 1):
         draw_item = ImageDraw.Draw(page_item)
@@ -1501,38 +1557,61 @@ def render_document(doc, assets: DocAssets | None = None) -> list:
     return pages
 
 
-def save_pages(pages: list, target_dir: Path, stem: str,
-               numbered: bool = False) -> list:
-    """Сохраняет страницы в PNG. Одна страница — `<stem>.png`, много — с номерами.
+def render_document(doc, assets: DocAssets | None = None,
+                    continuous: bool | None = None) -> list:
+    """Render A4 pages by default, or reflow the document onto one tall canvas.
 
-    v66 (согласованная схема хранения): у постановлений нового образца КАЖДАЯ
-    страница получает номер — «0001-1 — Этап 1 — стр. 1.png». Постоянные имена
-    нужны по двум причинам:
-
-    * комплект версии переносится в `Архив/Версия-NNN` целиком, и по имени
-      видно, какая это страница;
-    * если в новой версии страниц стало меньше, старые страницы не остаются
-      лежать рядом с новыми (критерий 12 приёмки).
-
-    `numbered=False` сохраняет прежнее поведение: одна страница — без номера.
-    Режим IAD и старые дела не затрагиваются.
+    Continuous mode first measures the normal page count, then renders the
+    body once on a taller canvas. It never assembles separate A4 sheets, so
+    inner page counters, repeated page headings, and page-break gaps disappear.
     """
-    target_dir = Path(target_dir)
-    target_dir.mkdir(parents=True, exist_ok=True)
-    written = []
-    if len(pages) == 1 and not numbered:
-        path = target_dir / f"{stem}.png"
-        pages[0].convert("RGB").save(path, "PNG", dpi=(DPI, DPI))
-        return [path]
-    for index, page in enumerate(pages, 1):
-        suffix = f" — стр. {index}.png" if numbered else f" — стр.{index}.png"
-        path = target_dir / f"{stem}{suffix}"
-        page.convert("RGB").save(path, "PNG", dpi=(DPI, DPI))
-        written.append(path)
-    return written
+    assets = assets or DocAssets()
+    if continuous is None:
+        import png_output
+        continuous = png_output.continuous_png_enabled()
+    if not continuous:
+        return _render_document_layout(doc, assets, continuous=False)
+
+    import png_output
+    measured_pages = _render_document_layout(doc, assets, continuous=False)
+    page_count = max(1, len(measured_pages))
+    for sheet in measured_pages:
+        try:
+            sheet.close()
+        except Exception:
+            pass
+    page_height = min(
+        png_output.MAX_CONTINUOUS_HEIGHT,
+        page_count * PAGE_H + 600,
+    )
+    token = _PAGE_HEIGHT_OVERRIDE.set(page_height)
+    try:
+        result = _render_document_layout(doc, assets, continuous=True)
+    finally:
+        _PAGE_HEIGHT_OVERRIDE.reset(token)
+    if result and result[0].height > png_output.MAX_CONTINUOUS_HEIGHT:
+        for image in result:
+            image.close()
+        raise ValueError(
+            f"Непрерывный PNG превышает предел {png_output.MAX_CONTINUOUS_HEIGHT}px."
+        )
+    return result
+
+
+def save_pages(pages: list, target_dir: Path, stem: str,
+               numbered: bool = False, mode: str | None = None) -> list:
+    """Save renderer output using per-page or continuous PNG naming."""
+    import png_output
+    suffix = " — стр. {page}.png" if numbered else " — стр.{page}.png"
+    return png_output.save_page_images(
+        pages, target_dir, stem, dpi=(DPI, DPI), numbered=numbered,
+        mode=mode, page_suffix=suffix)
 
 
 def render_to_png(doc, target_dir: Path, stem: str, assets: DocAssets | None = None,
                   numbered: bool = False) -> list:
-    return save_pages(render_document(doc, assets), target_dir, stem,
-                      numbered=numbered)
+    import png_output
+    mode = png_output.configured_png_mode()
+    pages = render_document(
+        doc, assets, continuous=(mode == png_output.PNG_MODE_CONTINUOUS))
+    return save_pages(pages, target_dir, stem, numbered=numbered, mode=mode)

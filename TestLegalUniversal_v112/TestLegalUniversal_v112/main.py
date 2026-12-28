@@ -2890,6 +2890,23 @@ class TemplateWindow(DraggableDialog):
         self.profile_hint.setWordWrap(True)
         root.addWidget(self.profile_hint)
 
+        png_row = QHBoxLayout()
+        png_label = QLabel("Формат постановлений PNG")
+        png_label.setStyleSheet(f"color: {THEME['muted']}; font-size: 12px;")
+        png_row.addWidget(png_label)
+        self.png_output_combo = QComboBox()
+        self.png_output_combo.addItem("Отдельные страницы A4", "pages")
+        self.png_output_combo.addItem("Одно непрерывное длинное изображение", "continuous")
+        mode_index = self.png_output_combo.findData(
+            str(cfg.get("png_output_mode", "pages") or "pages"))
+        self.png_output_combo.setCurrentIndex(max(0, mode_index))
+        self.png_output_combo.setToolTip(
+            "Для постановлений общего рендерера: непрерывный режим заново размещает "
+            "текст на одном высоком холсте без «стр. 1 из N», повторных шапок и "
+            "разрывов между листами. Старые настройки по умолчанию сохраняют A4-листы.")
+        png_row.addWidget(self.png_output_combo, 1)
+        root.addLayout(png_row)
+
         root.addSpacing(10)
 
         form = QFormLayout()
@@ -3105,6 +3122,7 @@ class TemplateWindow(DraggableDialog):
         # v26: шаблон сохраняется только локально (config.json + Шаблон.txt).
         # v35: и обязательно в профиль ТЕКУЩЕГО персонажа.
         save_template(self.cfg, self.get_template())
+        self.cfg["png_output_mode"] = self.png_output_combo.currentData() or "pages"
         save_config(self.cfg)
         self.accept()
 
