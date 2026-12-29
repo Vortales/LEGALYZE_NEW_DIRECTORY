@@ -5,9 +5,11 @@ it does not generate legal conclusions or certify that a citation is correct.
 """
 from __future__ import annotations
 
+import json
 import re
 import time
-from typing import Any
+import uuid
+from typing import Any, Callable
 
 import production_cases
 
@@ -63,12 +65,17 @@ def unresolved_questions(step: dict) -> list[dict]:
 class ProductionWorkflow:
     """Mutations for one separate production record and its own document chain."""
 
+    AI_DOCUMENT_START = "===PRODUCTION_DOCUMENT_JSON==="
+    AI_DOCUMENT_END = "===END_PRODUCTION_DOCUMENT_JSON==="
+
     def __init__(self, store: production_cases.ProductionCaseStore,
-                 case: production_cases.ProductionCase):
+                 case: production_cases.ProductionCase,
+                 document_number_allocator: Callable | None = None):
         if case.production_type != store.production_type:
             raise ValueError("production type does not match its storage")
         self.store = store
         self.case = case
+        self.document_number_allocator = document_number_allocator
 
     def _active(self) -> None:
         if self.case.status != production_cases.STATUS_ACTIVE:
@@ -108,6 +115,106 @@ class ProductionWorkflow:
             raise ValueError("step identifier already exists")
         self.store.save(self.case)
         return row
+
+    def add_incoming_petition(self, *, text: str, petitioner: str = "",
+                              received_at: str = "", attachments=None) -> dict:
+        self._active()
+        row = self.case.add_incoming_petition(
+            text=text, petitioner=petitioner, received_at=received_at,
+            attachments=attachments)
+        self.store.save(self.case)
+        return row
+
+    def apply_adaptive_plan(self, proposed_steps: list[dict]) -> list[dict]:
+        """Replace only the unfinished tail; retain completed work and state."""
+        self._active()
+        completed = [dict(row) for row in self.case.steps
+                     if row.get("status") == "completed"]
+        pending_by_title = {
+            str(row.get("title") or "").strip().casefold(): row
+            for row in self.case.steps if row.get("status") != "completed"
+        }
+        result = []
+        for row in completed:
+            row["number"] = len(result) + 1
+            result.append(row)
+        seen = {str(row.get("title") or "").strip().casefold() for row in completed}
+        for raw in proposed_steps or []:
+            if not isinstance(raw, dict):
+                continue
+            title = str(raw.get("title") or "").strip()
+            instruction = str(raw.get("instruction") or raw.get("activity") or "").strip()
+            if not title or title.casefold() in seen:
+                continue
+            previous = pending_by_title.get(title.casefold(), {})
+            row = dict(previous) if previous else {
+                "id": f"step-{uuid.uuid4().hex[:12]}", "status": "pending",
+                "clarification_rounds": [], "document_ids": [],
+                "created_at": time.time(),
+            }
+            row.update({"number": len(result) + 1, "title": title,
+                        "instruction": instruction or title})
+            result.append(row)
+            seen.add(title.casefold())
+        if not result and self.case.steps:
+            raise ValueError("adaptive plan cannot remove every started step")
+        self.case.steps = result
+        self.store.save(self.case)
+        return [dict(row) for row in result]
+
+    def document_generation_request(self, step_id: str) -> str:
+        """Build the AI request for a final, source-grounded production document."""
+        self._active()
+        step = self._step(step_id)
+        if unresolved_questions(step):
+            raise ValueError("unanswered clarification blocks document generation")
+        basis = dict(step.get("legal_basis") or {})
+        if not all(str(basis.get(key) or "").strip()
+                   for key in ("source", "citation", "rule")):
+            raise ValueError("document generation requires the step's specific legal basis")
+        if not (step.get("confirmations") or {}).get("competence_confirmed"):
+            raise ValueError("competence must be confirmed before document generation")
+        if not (step.get("confirmations") or {}).get("procedure_confirmed"):
+            raise ValueError("procedure must be confirmed before document generation")
+        facts = []
+        for fact in self.case.facts:
+            facts.append({key: fact.get(key) for key in
+                          ("key", "value", "status", "source", "source_ref")
+                          if fact.get(key) not in (None, "")})
+        answers = []
+        for round_row in step.get("clarification_rounds") or []:
+            for question in round_row.get("questions") or []:
+                answers.append({"question": question.get("text", ""),
+                                "answer": question.get("answer", "")})
+        payload = {
+            "production_type": self.case.production_type,
+            "production_number": self.case.production_number,
+            "source_case_id": self.case.source_case_id,
+            "source_document_id": self.case.source_episode_id,
+            "subject": self.case.subject,
+            "event_summary": self.case.event_summary,
+            "step_title": step.get("title", ""),
+            "requested_action": step.get("instruction", ""),
+            "legal_basis": basis,
+            "facts_with_status_and_sources": facts,
+            "clarification_answers": answers,
+            "administrative_articles": self.case.administrative_articles,
+        }
+        return (
+            "Подготовь окончательный документ именно для указанного шага и вида "
+            "производства. Название и содержание частей документа выбери по "
+            "ситуации и приведённой применимой норме; не используй закрытый список "
+            "заголовков. Не выдумывай факты, источники, нормы, полномочия или "
+            "процессуальные действия. Факт со статусом reported/unknown/no_material/"
+            "no_response/disputed/refuted не описывай как доказанный. Если источник "
+            "подтверждённого факта отсутствует или основание не позволяет оформить "
+            "документ, верни в body явное указание на этот пробел и не утверждай "
+            "неподтверждённый вывод. Верни только JSON между точными маркерами:\n"
+            f"{self.AI_DOCUMENT_START}\n{{\"title\":\"...\",\"body\":\"...\","
+            "\"outcome\":\"\"}}\n"
+            f"{self.AI_DOCUMENT_END}\n\n"
+            + json.dumps(payload, ensure_ascii=False, indent=2)
+        )
 
     def add_clarifications(self, step_id: str, text: str) -> list[dict]:
         self._active()
@@ -160,27 +267,72 @@ class ProductionWorkflow:
         self.store.save(self.case)
 
     def issue_document(self, *, step_id: str, document_id: str,
-                       title: str, body: str, kind: str = "step") -> dict:
+                       title: str, body: str, kind: str = "step",
+                       outcome: str = "") -> dict:
         self._active()
         step = self._step(step_id)
-        document_id = str(document_id or "").strip()
+        requested_id = str(document_id or "").strip()
         title = str(title or "").strip()
         body = str(body or "").strip()
-        if not document_id or not title or not body:
-            raise ValueError("document number, title and text are required")
+        if not title or not body or (not requested_id and not self.document_number_allocator):
+            raise ValueError("document title and text are required; number must be allocated")
+        if self.document_number_allocator:
+            document_id = str(self.document_number_allocator(
+                self.case, step, requested_id) or "").strip()
+        else:
+            document_id = requested_id
+        if not document_id:
+            raise ValueError("shared source document number could not be allocated")
+        normalized_outcome = str(outcome or "").strip().casefold()
+        if step.get("mandatory_petition_response") and normalized_outcome not in {
+                "full", "partial", "refused"}:
+            raise ValueError("petition response requires full, partial or refused outcome")
         if unresolved_questions(step):
             raise ValueError("unanswered clarification blocks document issuance")
         relative_path = self.store.write_document(self.case, document_id, title, body)
         row = {"id": document_id, "kind": str(kind or "step"),
                "title": title, "path": str(relative_path), "status": "issued",
-               "step_id": step["id"], "issued_at": time.time()}
+               "step_id": step["id"], "outcome": normalized_outcome,
+               "requested_number": requested_id,
+               "issued_at": time.time()}
         if not self.case.add_document(row):
             raise ValueError("document identifier is already used")
         step.setdefault("document_ids", []).append(document_id)
         step["status"] = "completed"
         step["completed_at"] = time.time()
+        if step.get("mandatory_petition_response"):
+            petition = next((item for item in self.case.incoming_petitions
+                             if item.get("id") == step.get("petition_id")), None)
+            if petition is None:
+                raise ValueError("registered petition for mandatory answer is missing")
+            petition["status"] = "answered"
+            petition["response_document_id"] = document_id
+            petition["outcome"] = normalized_outcome
         self.store.save(self.case)
         return row
+
+    def issue_ai_document(self, *, step_id: str, response: str,
+                          document_id: str = "") -> dict:
+        """Parse the structured AI result and persist it as the final document."""
+        text = str(response or "").strip()
+        start = text.find(self.AI_DOCUMENT_START)
+        end = text.find(self.AI_DOCUMENT_END, start + len(self.AI_DOCUMENT_START))
+        if start < 0 or end < 0:
+            raise ValueError("AI document response markers are missing")
+        payload_text = text[start + len(self.AI_DOCUMENT_START):end].strip()
+        try:
+            payload = json.loads(payload_text)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("AI document response is not valid JSON") from exc
+        if not isinstance(payload, dict):
+            raise ValueError("AI document response must be a JSON object")
+        title = str(payload.get("title") or "").strip()
+        body = str(payload.get("body") or "").strip()
+        if not title or not body:
+            raise ValueError("AI final document must contain title and body")
+        return self.issue_document(
+            step_id=step_id, document_id=document_id, title=title, body=body,
+            kind="ai_final", outcome=str(payload.get("outcome") or ""))
 
     def close(self, *, reason: str, legal_basis: dict, document_id: str,
               title: str, body: str, user_confirmed: bool,

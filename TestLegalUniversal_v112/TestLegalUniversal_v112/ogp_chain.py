@@ -339,6 +339,10 @@ def step_kind_from_text(text: str) -> str:
     normalized = re.sub(r"[«»\"'`]+", "", low).strip(" .:;—–- ")
     if normalized in {"дело", "итоговое дело", "итоговое уголовное дело"}:
         return "dossier"
+    if ("производств" in low
+            and any(word in low for word in ("административ", "уголовн"))
+            and any(word in low for word in ("отдельн", "возбуд", "начать", "открыть"))):
+        return "production_branch"
     for kind in ("personal_case", "court", "audp", "attestation", "dismiss",
                  "discipline", "suspend", "resume", "video", "interrogation",
                  "personnel", "demand", "amend", "cancel", "warrant",

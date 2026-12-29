@@ -2094,6 +2094,18 @@ def wait_for_chat_surface(page, timeout=SURFACE_READY_TIMEOUT, poll=SURFACE_POLL
             result["blocked"] = verdict
             diag.warn("surface_blocked", reason=verdict)
             return result
+        if verdict not in ("gemini", "ai_mode"):
+            # Наличие textbox на странице входа/ошибки/произвольном сайте не
+            # означает, что открыт целевой чат. Не даём unknown/other поверхностям
+            # выставить технический статус «готово».
+            stable = 0
+            result["blocked"] = ("unknown_surface" if verdict == "unknown"
+                                 else "unsupported_surface")
+            if verdict in ("unknown", "other", "blank", "google_other"):
+                time.sleep(max(0.05, float(poll) / 1000.0))
+                continue
+            diag.warn("surface_blocked", reason=result["blocked"], verdict=verdict)
+            return result
         if light and surface.get("ready") == "complete" \
                 and result["theme_repairs"] < THEME_MAX_REPAIRS \
                 and measure_theme(page, surface):
@@ -7998,6 +8010,9 @@ class MainWindow(QMainWindow):
             if hasattr(dlg, "production_start_requested"):
                 dlg.production_start_requested.connect(
                     self._on_gov_production_start_requested)
+            if hasattr(dlg, "incoming_petition_requested"):
+                dlg.incoming_petition_requested.connect(
+                    self._on_gov_incoming_petition_requested)
             # v86 (п.3): ответ раунда «Уточнение дела» — заявка «Дела» уходит
             # снова, уже с прямыми ссылками прокурора на материалы.
             if hasattr(dlg, "dossier_links_answered"):
@@ -12178,6 +12193,37 @@ class MainWindow(QMainWindow):
 
     # --- v72: итоговое «Дело» после этапа 3 -------------------------------- #
 
+    def _on_gov_incoming_petition_requested(self, case, payload):
+        """Persist an incoming motion and its mandatory response step in an appeal."""
+        try:
+            if case is None or not str(getattr(case, "number", "") or "").strip():
+                raise ValueError("Исходное обращение не сохранено")
+            mode = gmodes.normalize(getattr(case, "mode", "") or self._gov_mode)
+            if mode not in (gmodes.MODE_REVIEW, gmodes.MODE_IB_REVIEW):
+                raise ValueError("Ходатайства доступны только в обращениях Government/IB")
+            store = self._document_case_store(mode)
+            current = store.load(str(case.number))
+            if current is None:
+                raise ValueError("Не удалось повторно загрузить обращение")
+            data = dict(payload or {})
+            petition = current.add_incoming_petition(
+                text=str(data.get("text") or ""),
+                petitioner=str(data.get("petitioner") or ""),
+                attachments=data.get("attachments") or [])
+            if store.save(current, force=True) is None:
+                raise OSError("Входящее ходатайство не сохранено")
+            dialog = getattr(self, "_gov_dialog", None)
+            if dialog is not None and str(getattr(dialog.case, "number", "")) == str(case.number):
+                dialog.refresh_case(current)
+            self._set_status(
+                "Входящее ходатайство зарегистрировано; добавлен обязательный "
+                f"отдельный шаг ответа 2.{petition['response_step']}",
+                THEME["accent"])
+        except Exception as exc:
+            diag.exception("gov.incoming_petition")
+            QMessageBox.warning(self, "Ходатайство не зарегистрировано",
+                                str(exc) or type(exc).__name__)
+
     def _on_gov_production_start_requested(self, case, episode, payload):
         """Create a separately stored production from a completed chain document."""
         try:
@@ -12189,7 +12235,8 @@ class MainWindow(QMainWindow):
             if current is None:
                 raise ValueError("Не удалось повторно загрузить исходное дело")
             step_number = int(dict(episode or {}).get("step_number") or 0)
-            verified_episode = pcases.completed_source_episode(current, step_number)
+            import production_cases
+            verified_episode = production_cases.completed_source_episode(current, step_number)
             expected_id = str(dict(episode or {}).get("source_episode_id") or "")
             if (not verified_episode
                     or verified_episode["source_episode_id"] != expected_id):
@@ -12197,6 +12244,7 @@ class MainWindow(QMainWindow):
                     "Выбранный шаг изменился или больше не содержит выданного документа")
 
             from production_cases import ProductionCaseStore
+            import production_registry
             from production_registry import normalize_type
             kind = normalize_type(dict(payload or {}).get("production_type", ""))
             data = dict(payload or {})
@@ -12205,6 +12253,91 @@ class MainWindow(QMainWindow):
             initials = (str(data.get("initials") or "").strip()
                         or dossier.prosecutor_initials(name))
             store = ProductionCaseStore.for_application(kind)
+            def allocate_shared_production_document(branch, step, local_id):
+                refreshed = source_store.load(str(current.number))
+                if refreshed is None:
+                    raise ValueError("исходное дело недоступно для общей нумерации")
+                reference_key = ":".join((
+                    str(branch.production_id), str(step.get("id") or "step"),
+                    str(local_id or "document")))
+                number = refreshed.allocate_linked_document_number(reference_key)
+                if source_store.save(refreshed, force=True) is None:
+                    raise OSError("общий номер документа не сохранён в исходном деле")
+                return number
+            if kind == production_registry.ADMINISTRATIVE:
+                existing_admin = next((item for item in store.list_for_source(current.number)
+                                       if item.source_episode_id
+                                       == verified_episode["source_episode_id"]
+                                       and item.mode == mode), None)
+                if existing_admin is not None:
+                    gate = production_cases.production_start_gate(
+                        user_confirmed=bool(data.get("user_confirmed")),
+                        legal_basis=basis,
+                        competence_confirmed=bool(data.get("competence_confirmed")),
+                        procedure_confirmed=bool(data.get("procedure_confirmed")))
+                    if not gate.get("allowed"):
+                        QMessageBox.warning(
+                            self, "Административная ветвь не обновлена",
+                            "Для добавления статей к существующему делу заново "
+                            "подтвердите основание, компетенцию, порядок и действие. "
+                            + str(gate.get("reason") or ""))
+                        return
+                    if existing_admin.status != production_cases.STATUS_ACTIVE:
+                        QMessageBox.warning(
+                            self, "Административное дело уже закрыто",
+                            "Статьи одного эпизода ведутся в одной записи. "
+                            "Закрытое дело автоматически не переоткрывается; "
+                            "нужна ручная оценка.")
+                        return
+                    article_rows = [dict(item) for item in
+                                    (data.get("administrative_articles") or [])
+                                    if isinstance(item, dict)]
+                    known_articles = {json.dumps(row, ensure_ascii=False,
+                                                sort_keys=True)
+                                      for row in existing_admin.administrative_articles}
+                    for article in article_rows:
+                        signature = json.dumps(article, ensure_ascii=False,
+                                               sort_keys=True)
+                        if signature not in known_articles:
+                            existing_admin.administrative_articles.append(article)
+                            known_articles.add(signature)
+                    basis_signature = json.dumps(basis, ensure_ascii=False, sort_keys=True)
+                    if basis_signature not in {
+                            json.dumps(row, ensure_ascii=False, sort_keys=True)
+                            for row in existing_admin.legal_basis}:
+                        existing_admin.legal_basis.append(dict(basis))
+                    for fact in (data.get("facts") or []):
+                        if not isinstance(fact, dict):
+                            continue
+                        if any(str(old.get("key") or "") == str(fact.get("key") or "")
+                               and str(old.get("value") or "") == str(fact.get("value") or "")
+                               for old in existing_admin.facts):
+                            continue
+                        existing_admin.add_fact(fact)
+                    store.save(existing_admin)
+                    reference = {
+                        "production_id": existing_admin.production_id,
+                        "production_type": existing_admin.production_type,
+                        "production_number": existing_admin.production_number,
+                        "source_episode_id": existing_admin.source_episode_id,
+                        "route": existing_admin.route, "mode": existing_admin.mode,
+                        "status": existing_admin.status,
+                    }
+                    current.add_production_ref(reference)
+                    source_store.save(current, force=True)
+                    dialog = getattr(self, "_gov_dialog", None)
+                    if dialog is not None and str(getattr(dialog.case, "number", "")) == str(case.number):
+                        dialog.refresh_case(current)
+                    QMessageBox.information(
+                        self, "Статьи добавлены в существующее дело",
+                        f"Административные статьи добавлены в {existing_admin.production_number}; "
+                        "второй DJA-номер для того же эпизода не создавался.")
+                    from production_ui import ProductionWorkflowDialog
+                    ProductionWorkflowDialog(
+                        store, existing_admin, self,
+                        document_number_allocator=allocate_shared_production_document
+                    ).exec()
+                    return
             duplicate = next((item for item in store.list_for_source(current.number)
                               if item.mode == mode
                               and item.source_episode_id
@@ -12233,14 +12366,18 @@ class MainWindow(QMainWindow):
                 subject=str(data.get("subject") or "").strip(),
                 event_summary=str(data.get("event_summary") or "").strip(),
                 administrative_articles=(
-                    [{"source": str(basis.get("source") or ""),
-                      "citation": str(basis.get("citation") or "")}]
+                    [dict(item) for item in (data.get("administrative_articles") or [])
+                     if isinstance(item, dict)]
                     if kind == "administrative" else []),
-                facts=[{"source_document_number": verified_episode["source_episode_id"],
+                facts=[{"key": "source_material", "value": verified_episode["answer_context"],
+                        "status": "reported",
+                        "source": verified_episode["source_episode_id"],
+                        "source_document_number": verified_episode["source_episode_id"],
                         "step_number": step_number,
                         "step_title": verified_episode["step_title"],
-                        "source_context": verified_episode["answer_context"],
-                        "legal_basis": basis}],
+                        "legal_basis": basis}]
+                      + [dict(item) for item in (data.get("facts") or [])
+                         if isinstance(item, dict)],
             )
             if not result.get("allowed"):
                 if production is not None:
@@ -12264,11 +12401,15 @@ class MainWindow(QMainWindow):
                 dialog.refresh_case(current)
             self._set_status(
                 f"Создано и связано отдельное производство "
-                f"{production.production_number}; исходная последовательность документов не изменена.",
+                f"{production.production_number}; связанный шаг добавлен в исходную цепочку, "
+                "а документы ветви продолжают общую нумерацию.",
                 THEME["accent"])
             try:
                 from production_ui import ProductionWorkflowDialog
-                ProductionWorkflowDialog(store, production, self).exec()
+                ProductionWorkflowDialog(
+                    store, production, self,
+                    document_number_allocator=allocate_shared_production_document
+                ).exec()
             except Exception as exc:
                 diag.exception("gov.production.workflow_ui")
                 QMessageBox.warning(

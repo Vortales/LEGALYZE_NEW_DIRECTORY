@@ -26,6 +26,7 @@ import json
 import re
 import shutil       # v92 (п.6, п.8): папка нереализованного шага удаляется
 import time
+import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -553,6 +554,9 @@ class GovCase:
     #: Links to separately persisted criminal/administrative production files.
     #: The source-case document sequence stays here; DJA belongs to each branch.
     production_refs: list = field(default_factory=list)
+    #: Incoming motions received while an appeal/review is active; each has a
+    #: mandatory, separately numbered response step in the shared source chain.
+    incoming_petitions: list = field(default_factory=list)
     #: v80, пункт 4.1: режим дела — «review» (рассмотрение обращения, прежнее
     #: поведение) или «decree» (постановление прокурора по надзорной
     #: деятельности: обращение не подаётся, этапов решения по обращению и
@@ -816,11 +820,42 @@ class GovCase:
             return ""
         index = int(self.doc_index.get(key) or 0)
         if not index:
-            index = dl.node_index(self.doc_index, key,
-                                  plan_size=len(self.current_plan() or []),
-                                  mode=self.case_mode())
+            if self.production_refs:
+                # Once independent production documents join the source's
+                # shared stream, the next emitted document follows the last
+                # frozen source/branch ordinal rather than a plan-position
+                # estimate that could collide with a branch document.
+                used = {int(value) for value in (self.doc_index or {}).values()
+                        if int(value or 0) > 0}
+                index = max(used, default=0) + 1
+            else:
+                index = dl.node_index(self.doc_index, key,
+                                      plan_size=len(self.current_plan() or []),
+                                      mode=self.case_mode())
             self.doc_index[key] = int(index)
         return dl.document_number(base, index)
+
+    def allocate_linked_document_number(self, reference_key: str) -> str:
+        """Allocate the next number from the source material's shared 0001-N series.
+
+        Separate production documents use this same persisted index map as
+        Government/IB documents, so their identifiers cannot collide with the
+        source-chain outputs. The reference key makes retries idempotent.
+        """
+        key = "linked:" + _clean(reference_key)
+        if key == "linked:":
+            raise ValueError("linked document reference is required")
+        base = self.ensure_doc_base()
+        if not base:
+            raise ValueError("source document base number is unavailable")
+        existing = int((self.doc_index or {}).get(key) or 0)
+        if existing <= 0:
+            used = {int(value) for value in (self.doc_index or {}).values()
+                    if int(value or 0) > 0}
+            existing = max(used, default=0) + 1
+            self.doc_index[key] = existing
+            self.touch()
+        return dl.document_number(base, existing)
 
     def doc_index_table(self) -> dict:
         """Копия зафиксированных индексов (для журнала и тестов)."""
@@ -1092,14 +1127,44 @@ class GovCase:
                     # действия. Его выполняет статическая форма итогового дела.
                     dossier_planned = True
                     continue
-                steps.append({"n": len(steps) + 1,
-                              "kind": kind,
-                              "title": title,
-                              "activity": _clean(step.get("activity", "")),
-                              "why": _clean(step.get("why", ""))})
+                row = {"n": len(steps) + 1,
+                       "kind": kind,
+                       "title": title,
+                       "activity": _clean(step.get("activity", "")),
+                       "why": _clean(step.get("why", ""))}
+                if step.get("mandatory_petition_response") and step.get("petition_id"):
+                    row.update({"petition_id": step.get("petition_id"),
+                                "mandatory_petition_response": True})
+                if kind == "production_branch":
+                    row["production_type"] = (_production_type_from_title(title)
+                                               or step.get("production_type", ""))
+                steps.append(row)
             # Первый узел ситуации/принятия уже рисуется общей цепочкой и не
             # должен повторно становиться обычным постановлением.
             steps = self._drop_intake_duplicate(steps)
+            required_steps = [dict(item) for item in self.current_plan()
+                              if ((item.get("mandatory_petition_response")
+                                   and item.get("petition_id"))
+                                  or (str(item.get("kind") or "")
+                                      == "production_branch"
+                                      and item.get("production_id")))]
+            for required in required_steps:
+                match = next((item for item in steps
+                              if (_gov_title_key(item.get("title", ""))
+                                  == _gov_title_key(required.get("title", ""))
+                                  or (required.get("production_id")
+                                      and item.get("production_id")
+                                      == required.get("production_id")))), None)
+                if match is not None:
+                    for key in ("petition_id", "mandatory_petition_response",
+                                "production_id", "production_type", "production_number"):
+                        if required.get(key) not in (None, ""):
+                            match[key] = required[key]
+                    if required.get("kind") == "production_branch":
+                        match["kind"] = "production_branch"
+                    continue
+                required["n"] = len(steps) + 1
+                steps.append(required)
             if not steps and not dossier_planned:
                 continue
             chain = {"letter": letter or ogp_stages.chain_letters(
@@ -1294,7 +1359,13 @@ class GovCase:
                               "png": step.get("png", ""),
                               "when": step.get("when", ""),
                               "note": step.get("note", ""),
-                              "verdict": step.get("verdict", "")})
+                              "verdict": step.get("verdict", ""),
+                              "petition_id": step.get("petition_id", ""),
+                              "mandatory_petition_response": bool(
+                                  step.get("mandatory_petition_response")),
+                              "production_id": step.get("production_id", ""),
+                              "production_type": step.get("production_type", ""),
+                              "production_number": step.get("production_number", "")})
         done_count = len(new_steps)
         dossier_planned = bool(chain.get("dossier_planned"))
         incoming_steps = []
@@ -1307,10 +1378,47 @@ class GovCase:
             if kind == "dossier":
                 dossier_planned = True
                 continue
-            incoming_steps.append({"n": len(incoming_steps) + 1,
-                                   "kind": kind,
-                                   "title": title,
-                                   "why": _clean(raw.get("why", ""))})
+            incoming = {"n": len(incoming_steps) + 1,
+                        "kind": kind,
+                        "title": title,
+                        "why": _clean(raw.get("why", ""))}
+            if raw.get("mandatory_petition_response") and raw.get("petition_id"):
+                incoming.update({"petition_id": raw.get("petition_id"),
+                                 "mandatory_petition_response": True})
+            incoming_steps.append(incoming)
+        # Required answers to received motions cannot disappear when the AI
+        # adapts the unfinished plan. Keep their exact association and append
+        # any omitted obligation after the proposed steps.
+        incoming_titles = {_gov_title_key(item.get("title", ""))
+                           for item in incoming_steps}
+        for old in old_steps:
+            title_key = _gov_title_key(old.get("title", ""))
+            petition_required = bool(old.get("mandatory_petition_response")
+                                     and old.get("petition_id"))
+            branch_required = (str(old.get("kind") or "") == "production_branch"
+                               and old.get("production_id"))
+            if not (petition_required or branch_required):
+                continue
+            match = next((row for row in incoming_steps
+                          if (_gov_title_key(row.get("title", "")) == title_key
+                              or (branch_required and row.get("production_id")
+                                  == old.get("production_id")))), None)
+            preserved = ({"petition_id": old.get("petition_id"),
+                          "mandatory_petition_response": True}
+                         if petition_required else
+                         {key: old.get(key) for key in
+                          ("production_id", "production_type", "production_number")})
+            if match is not None:
+                match.update(preserved)
+                if branch_required:
+                    match["kind"] = "production_branch"
+            elif not any(_same_step(row.get("title", ""), old.get("title", ""))
+                         for row in new_steps):
+                incoming_steps.append({"n": len(incoming_steps) + 1,
+                                       "kind": old.get("kind", "request"),
+                                       "title": old.get("title", ""),
+                                       "why": old.get("why", ""), **preserved})
+                incoming_titles.add(title_key)
         if incoming_steps:
             incoming_steps = self._drop_intake_duplicate(incoming_steps)
         for raw in incoming_steps:
@@ -1318,11 +1426,20 @@ class GovCase:
             if not title or any(_same_step(step["title"], title)
                                 for step in new_steps):
                 continue
-            new_steps.append({"n": len(new_steps) + 1,
-                              "kind": _clean(raw.get("kind", "")) or
-                                      ogp_chain.step_kind_from_text(title),
-                              "title": title,
-                              "why": _clean(raw.get("why", ""))})
+            row = {"n": len(new_steps) + 1,
+                   "kind": _clean(raw.get("kind", "")) or
+                           ogp_chain.step_kind_from_text(title),
+                   "title": title,
+                   "why": _clean(raw.get("why", ""))}
+            if raw.get("mandatory_petition_response") and raw.get("petition_id"):
+                row.update({"petition_id": raw.get("petition_id"),
+                            "mandatory_petition_response": True})
+            if str(row.get("kind") or "") == "production_branch":
+                row.update({key: raw.get(key, "") for key in
+                            ("production_id", "production_type", "production_number")})
+                row["production_type"] = (row.get("production_type")
+                                          or _production_type_from_title(title))
+            new_steps.append(row)
         if not new_steps and not dossier_planned:
             return 0
         new_nodes = {}
@@ -1539,8 +1656,39 @@ class GovCase:
         «Уточнение» и пишет в статус «ИИ: сведений достаточно».
         """
         text = str(text or "").replace("\r\n", "\n").strip()
+        raw_text = str(raw or "").replace("\r\n", "\n").strip()
+        evidence_source = (raw_text if EVIDENCE_BLOCK_START in raw_text else text)
+        has_evidence_block = EVIDENCE_BLOCK_START in evidence_source
+        clean_source, evidence_rows, evidence_error = _extract_evidence_block(
+            evidence_source)
+        if has_evidence_block:
+            if EVIDENCE_BLOCK_START in text:
+                text, _ignored_rows, _ignored_error = _extract_evidence_block(text)
+            elif EVIDENCE_BLOCK_START in raw_text:
+                raw_text = clean_source
+            if evidence_error:
+                data = dict(self.clarify_node(kind))
+                failed_at = datetime.now().strftime("%d.%m.%Y %H:%M")
+                data.update({"unparsed": failed_at,
+                             "unparsed_text": (evidence_error + "\n" + evidence_source)
+                                              [:CLARIFY_ANSWER_CHARS],
+                             "evidence_error": evidence_error})
+                self.set_work_node(kind, clarify=data)
+                return {"questions": [], "unparsed": True,
+                        "evidence_error": evidence_error}
+            data = dict(self.clarify_node(kind))
+            stored_facts = [dict(row) for row in (data.get("evidence_facts") or [])
+                            if isinstance(row, dict)]
+            for fact in evidence_rows:
+                signature = (fact.get("key"), fact.get("value"), fact.get("status"),
+                             fact.get("source"))
+                if not any((old.get("key"), old.get("value"), old.get("status"),
+                            old.get("source")) == signature for old in stored_facts):
+                    stored_facts.append(fact)
+            data["evidence_facts"] = stored_facts[-100:]
+            self.set_work_node(kind, clarify=data)
+        raw = raw_text
         if not ogp_chain.parse_questions(text):
-            raw_text = str(raw or "").replace("\r\n", "\n").strip()
             block = ogp_chain.clarify_lines(raw_text)
             if block:
                 # Границы блока возвращаются на место: без них
@@ -2591,12 +2739,21 @@ class GovCase:
         """Завершить шаг, с документом или как формальное действие без него."""
         for step in self.work_plan:
             if step.get("n") == number:
+                if step.get("mandatory_petition_response") and not _clean(doc_number):
+                    raise ValueError("incoming petition requires a separately issued response")
                 step.update({"done": True,
                              "doc_number": _clean(doc_number),
                              "png": png,
                              "note": _clean(note),
                              "verdict": _clean(verdict) or step.get("verdict", ""),
                              "when": datetime.now().strftime("%d.%m.%Y %H:%M")})
+                if step.get("petition_id"):
+                    petition = next((item for item in self.incoming_petitions
+                                     if item.get("id") == step.get("petition_id")), None)
+                    if petition is not None:
+                        petition["status"] = "answered"
+                        petition["response_document_number"] = _clean(doc_number)
+                        petition["outcome"] = _clean(verdict)
                 if self.work_chains:
                     active = self.active_chain()
                     for chain_step in active.get("steps") or []:
@@ -2669,6 +2826,52 @@ class GovCase:
             self.touch()
         return changed
 
+    def add_incoming_petition(self, *, text: str, petitioner: str = "",
+                              attachments=None, received_at: str = "") -> dict:
+        """Register a motion in an active appeal and append its mandatory answer step."""
+        route_mode = self.case_mode()
+        if route_mode not in (modes.MODE_REVIEW, modes.MODE_IB_REVIEW):
+            raise ValueError("incoming motions are available only in Government/IB appeals")
+        if self.status == STATUS_CLOSED or self.closed_at:
+            raise ValueError("the appeal is already complete")
+        body = str(text or "").strip()
+        if not body:
+            raise ValueError("incoming motion text is required")
+        petition_id = uuid.uuid4().hex
+        row = {
+            "id": petition_id, "text": body,
+            "petitioner": _clean(petitioner),
+            "attachments": [str(item).strip() for item in (attachments or [])
+                            if str(item).strip()],
+            "received_at": _clean(received_at) or datetime.now().strftime("%d.%m.%Y %H:%M"),
+            "status": "received", "response_document_number": "",
+            "created_at": time.time(),
+        }
+        self.incoming_petitions.append(row)
+        step = {"n": len(self.current_plan() or []) + 1,
+                "kind": "request",
+                "title": "Рассмотреть входящее ходатайство и дать отдельный ответ",
+                "activity": "Подготовить обязательный ответ на входящее ходатайство",
+                "why": "Ответить по существу; исход и форма определяются применимыми нормами.",
+                "petition_id": petition_id,
+                "mandatory_petition_response": True,
+                "done": False, "doc_number": "", "png": "", "when": ""}
+        if self.work_chains:
+            chain = self.active_chain()
+            chain_steps = [dict(item) for item in chain.get("steps") or []]
+            step["n"] = len(chain_steps) + 1
+            chain_steps.append(step)
+            chain["steps"] = chain_steps
+            self.work_plan = [dict(item) for item in chain_steps]
+        else:
+            self.work_plan = [dict(item) for item in (self.work_plan or [])]
+            step["n"] = len(self.work_plan) + 1
+            self.work_plan.append(step)
+        self.work_step = int(step["n"])
+        row["response_step"] = int(step["n"])
+        self.touch()
+        return dict(row)
+
     # ------------------------------------------------- v72: итоговое «Дело»
 
     def add_production_ref(self, production: dict) -> bool:
@@ -2683,11 +2886,52 @@ class GovCase:
                 if isinstance(item, dict)]
         existing = next((item for item in refs
                          if _clean(item.get("production_id")) == production_id), None)
+        is_new = existing is None
         if existing:
             existing.update(row)
         else:
             refs.append(row)
         self.production_refs = refs
+        type_key = production_type.casefold()
+        branch_name = ("административное" if type_key in {
+            "administrative", "административное"} else "уголовное")
+        plan = [dict(item) for item in self.current_plan()]
+        proposed = next((item for item in plan
+                         if item.get("kind") == "production_branch"
+                         and not item.get("production_id")
+                         and str(item.get("production_type") or "").casefold()
+                             in {type_key, ""}), None)
+        if is_new or proposed is not None:
+            if proposed is not None:
+                proposed.update({"production_id": production_id,
+                                 "production_type": production_type,
+                                 "production_number": production_number,
+                                 "activity": f"Продолжить связанное {branch_name} "
+                                             f"производство {production_number}"})
+                selected_step = proposed
+                plan = [dict(item) for item in plan]
+            else:
+                selected_step = {
+                    "n": len(plan) + 1,
+                    "kind": "production_branch",
+                    "title": f"Отдельное {branch_name} производство",
+                    "activity": f"Продолжить связанное {branch_name} производство "
+                                f"{production_number}",
+                    "why": "Самостоятельная ветвь связана с исходным документом; "
+                           "её история и DJA-нумеруются отдельно.",
+                    "production_id": production_id,
+                    "production_type": production_type,
+                    "production_number": production_number,
+                    "done": False, "doc_number": "", "png": "", "when": "",
+                }
+                plan.append(selected_step)
+            if self.work_chains:
+                chain = self.active_chain()
+                chain["steps"] = [dict(item) for item in plan]
+                self.work_plan = [dict(item) for item in plan]
+            else:
+                self.work_plan = [dict(item) for item in plan]
+            self.work_step = int(selected_step.get("n") or len(plan))
         self.touch()
         return True
 
@@ -3047,6 +3291,9 @@ class GovCase:
         case = cls(**kwargs)
         case.production_refs = [dict(row) for row in (data.get("production_refs") or [])
                                 if isinstance(row, dict)]
+        case.incoming_petitions = [dict(row) for row in
+                                   (data.get("incoming_petitions") or [])
+                                   if isinstance(row, dict)]
         case.stages = [dict(stage) for stage in (data.get("stages") or [])
                        if isinstance(stage, dict)]
         # v49: реквизиты из ответа ИИ читаются как словарь (старые case.json
@@ -3303,6 +3550,40 @@ def _clean(text) -> str:
     return " ".join(str(text or "").split())
 
 
+def _extract_evidence_block(text: str) -> tuple[str, list[dict], str]:
+    """Separate a machine-readable fact/status/source block from AI prose."""
+    value = str(text or "").replace("\r\n", "\n")
+    start = value.find(EVIDENCE_BLOCK_START)
+    if start < 0:
+        return value, [], ""
+    end = value.find(EVIDENCE_BLOCK_END, start + len(EVIDENCE_BLOCK_START))
+    if end < 0:
+        return value[:start].rstrip(), [], "evidence_block_end_missing"
+    payload_text = value[start + len(EVIDENCE_BLOCK_START):end].strip()
+    remainder = value[end + len(EVIDENCE_BLOCK_END):]
+    cleaned = (value[:start] + "\n" + remainder).strip()
+    try:
+        payload = json.loads(payload_text)
+    except (TypeError, ValueError):
+        return cleaned, [], "evidence_block_invalid_json"
+    if not isinstance(payload, list):
+        return cleaned, [], "evidence_block_must_be_array"
+    rows = []
+    for raw in payload:
+        if not isinstance(raw, dict):
+            return cleaned, [], "evidence_fact_must_be_object"
+        fact = {"key": _clean(raw.get("key") or raw.get("fact")),
+                "value": _clean(raw.get("value") or raw.get("fact")),
+                "status": _clean(raw.get("status")).casefold(),
+                "source": _clean(raw.get("source") or raw.get("source_ref"))}
+        if not fact["key"] or not fact["value"] or fact["status"] not in EVIDENCE_STATUSES:
+            return cleaned, [], "evidence_fact_fields_invalid"
+        if fact["status"] == "confirmed" and not fact["source"]:
+            return cleaned, [], "confirmed_fact_source_missing"
+        rows.append(fact)
+    return cleaned, rows, ""
+
+
 def _key(text) -> str:
     return _clean(text).lower().strip(" .:;")
 
@@ -3310,6 +3591,17 @@ def _key(text) -> str:
 def _gov_title_key(text) -> str:
     """Comparison key for Government titles across prefixed legacy records."""
     return _key(modes.clean_document_title(text))
+
+
+def _production_type_from_title(text) -> str:
+    title = str(text or "").casefold()
+    if "производств" not in title:
+        return ""
+    if "административ" in title:
+        return "administrative"
+    if "уголовн" in title:
+        return "criminal"
+    return ""
 
 
 #: v92 (пункты 10 и 21 «Обратная связь.docx» выгрузки «Постановление_92.7z»:
@@ -3663,6 +3955,12 @@ def _same_step(one, two) -> bool:
 #: (список вопросов), а `case.json` раздувать нельзя — дело и так несёт ответы
 #: всех узлов.
 CLARIFY_ANSWER_CHARS = 4000
+EVIDENCE_BLOCK_START = "===ФАКТЫ_ИСТОЧНИКИ_JSON==="
+EVIDENCE_BLOCK_END = "===КОНЕЦ_ФАКТОВ_ИСТОЧНИКОВ_JSON==="
+EVIDENCE_STATUSES = frozenset({
+    "reported", "confirmed", "unknown", "no_material", "declined",
+    "no_response", "disputed", "refuted",
+})
 
 
 def answer_line(chosen, own: str = "") -> str:
@@ -6384,6 +6682,29 @@ def node_document_request(case: GovCase, kind, prosecutor: str = "") -> str:
             lines.append(f"ВИД ДЕЯТЕЛЬНОСТИ НА ЭТОМ ШАГЕ: {activity}")
         if current.get("why"):
             lines.append(f"ЗАЧЕМ ЭТОТ ШАГ: {current.get('why')}")
+        node_evidence = [dict(item) for item in
+                         (case.clarify_node(f"2.{step}").get("evidence_facts") or [])
+                         if isinstance(item, dict)]
+        if node_evidence:
+            lines.append("СТАТУСЫ И ИСТОЧНИКИ ФАКТОВ ИЗ УТОЧНЕНИЙ ЭТОГО ШАГА:")
+            for fact in node_evidence:
+                lines.append(f"- {fact.get('value', '')} | статус: "
+                             f"{fact.get('status', '')} | источник: "
+                             f"{fact.get('source') or 'не указан'}")
+        if current.get("mandatory_petition_response") and current.get("petition_id"):
+            petition = next((row for row in case.incoming_petitions
+                             if row.get("id") == current.get("petition_id")), {})
+            lines.extend([
+                "ОБЯЗАТЕЛЬНЫЙ ОТДЕЛЬНЫЙ ОТВЕТ НА ВХОДЯЩЕЕ ХОДАТАЙСТВО.",
+                "Исход должен быть одним из обоснованных вариантов: удовлетворить "
+                "полностью, удовлетворить частично или отказать. Не пропускай шаг "
+                "и не подменяй ответ общим итогом обращения.",
+                "Форма и название ответа выбираются по применимой норме; не считай "
+                "постановление обязательным, если закон требует другую форму.",
+                "Текст ходатайства: " + str(petition.get("text") or ""),
+                "Податель: " + str(petition.get("petitioner") or "не указан"),
+                "Приложения: " + "; ".join(petition.get("attachments") or []),
+            ])
         if str(current.get("kind", "")) == "as":
             lines.append("Это отдельный закрывающий документ после сохранённого HTML-дела. "
                          "Подготовь именно ордер AS; название документа должно "
@@ -6936,6 +7257,15 @@ def clarify_request(case: GovCase, kind, prosecutor: str = "") -> str:
     lines.extend(dossier_number_lines(case, kind))
     if prosecutor:
         lines.append(f"{modes.operator_role(case.case_mode(), 'label')}: {prosecutor}")
+    saved_evidence = [dict(item) for item in
+                      (case.clarify_node(kind).get("evidence_facts") or [])
+                      if isinstance(item, dict)]
+    if saved_evidence:
+        lines.append("СОХРАНЁННЫЕ СТАТУСЫ СУЩЕСТВЕННЫХ ФАКТОВ ЭТОГО УЗЛА:")
+        for fact in saved_evidence:
+            lines.append(f"- факт: {fact.get('value', '')}; статус: "
+                         f"{fact.get('status', '')}; источник: "
+                         f"{fact.get('source') or 'не указан'}")
     lines.append("")
     if situation:
         # v89: постановление этого узла не выносится — описание ситуации
@@ -6978,6 +7308,24 @@ def clarify_request(case: GovCase, kind, prosecutor: str = "") -> str:
                      f"{actor_dat} вопросы, без ответов на которые {where} нельзя "
                      f"вынести верно и нельзя правильно определить дальнейший "
                      f"порядок {_chain_of(case)}.")
+    lines.extend([
+        "РАЗДЕЛЯЙ СВЯЗАННЫЕ ПРОИЗВОДСТВА ПО ФАКТАМ, А НЕ ПО ОДНОМУ НАЗВАНИЮ:",
+        "Если подтверждённые данные показывают полный состав преступления "
+        "в том же деянии, по которому идёт административное производство, "
+        "предложи адаптивной цепочке два отдельных последовательных документа: "
+        "документ о завершении административного производства и документ о "
+        "возбуждении уголовного. Не выноси два итоговых решения по одному деянию; "
+        "сохрани обе ветви и их историю.",
+        "Если выявлены самостоятельные административные факты/составы рядом с "
+        "уголовным, уточни, требуется ли отдельное административное производство. "
+        "Несколько относящихся к одному эпизоду административных статей помещай "
+        "в одно административное дело. Не включай дисциплинарные/этические нормы "
+        "как административные без прямого основания в применимой базе.",
+        "Добавляй шаг открытия отдельной ветви только после ясного ответа "
+        "уполномоченного сотрудника и заполнения правового основания, компетенции "
+        "и порядка; если ответ не получен, ветвь не запускай и не считай молчание "
+        "согласием.",
+    ])
     if situation:
         # v89: по описанию ситуации постановление не выносится вовсе.
         lines.append("Документ в этом ответе НЕ нужен: по описанию ситуации "
@@ -7168,6 +7516,18 @@ def clarify_request(case: GovCase, kind, prosecutor: str = "") -> str:
                  "сведение (документ, дата, номер, лицо, полномочие, результат "
                  "действия, норма). Не спрашивай то, что уже есть в сведениях "
                  "по делу.")
+    lines.append("ОБЯЗАТЕЛЬНО верни рядом с вопросами отдельный машинный блок "
+                 "существенных фактов в точном формате ниже. Для каждого факта "
+                 "укажи статус reported / confirmed / unknown / no_material / "
+                 "declined / no_response / disputed / refuted. Для confirmed "
+                 "обязательно укажи конкретный source (документ, файл, ссылка, "
+                 "страница, запись или тайм-код); одного слова «подтверждено» мало. "
+                 "Молчание не трактуй как ответ. Если существенных фактов пока "
+                 "нет, верни пустой JSON-массив.")
+    lines.append(EVIDENCE_BLOCK_START)
+    lines.append("[{\"key\":\"краткий ключ\",\"value\":\"факт\","
+                 "\"status\":\"reported\",\"source\":\"источник или пусто\"}]")
+    lines.append(EVIDENCE_BLOCK_END)
     # Every transition gets one explicit, node-scoped check on whether more
     # action is needed. Keep it out of the initial route/intake question and do
     # not repeat a gate already asked in this node's saved clarification rounds.

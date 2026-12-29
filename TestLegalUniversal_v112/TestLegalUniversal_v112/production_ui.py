@@ -4,7 +4,7 @@ from __future__ import annotations
 from PyQt6.QtWidgets import (
     QCheckBox, QDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit,
     QListWidget, QMessageBox, QPushButton, QPlainTextEdit, QVBoxLayout,
-    QInputDialog,
+    QInputDialog, QApplication,
 )
 
 import production_workflow
@@ -13,11 +13,13 @@ import production_workflow
 class ProductionWorkflowDialog(QDialog):
     """Create steps, record clarifications, issue documents and close a branch."""
 
-    def __init__(self, store, case, parent=None):
+    def __init__(self, store, case, parent=None,
+                 document_number_allocator=None):
         super().__init__(parent)
         self.store = store
         self.case = case
-        self.workflow = production_workflow.ProductionWorkflow(store, case)
+        self.workflow = production_workflow.ProductionWorkflow(
+            store, case, document_number_allocator=document_number_allocator)
         self.setWindowTitle(f"Производство {case.production_number}")
         self.resize(900, 790)
         root = QVBoxLayout(self)
@@ -74,10 +76,21 @@ class ProductionWorkflowDialog(QDialog):
         root.addLayout(clarification_actions)
 
         self.document_id = QLineEdit()
+        self.document_id.setReadOnly(bool(document_number_allocator))
         self.document_title = QLineEdit()
         self.document_body = QPlainTextEdit()
-        self.document_body.setPlaceholderText("Текст документа, подготовленный оператором")
+        self.document_body.setPlaceholderText("Текст документа; итоговый текст формируется ИИ по заявке")
         self.document_body.setMaximumHeight(110)
+        self.ai_response = QPlainTextEdit()
+        self.ai_response.setPlaceholderText("Вставьте ответ ИИ с маркерами PRODUCTION_DOCUMENT_JSON")
+        self.ai_response.setMaximumHeight(120)
+        self.ai_request_button = QPushButton("Скопировать заявку ИИ для выбранного шага")
+        self.ai_request_button.clicked.connect(self._copy_ai_request)
+        self.ai_apply_button = QPushButton("Сохранить окончательный документ из ответа ИИ")
+        self.ai_apply_button.clicked.connect(self._issue_ai_document)
+        root.addWidget(self.ai_request_button)
+        root.addWidget(self.ai_response)
+        root.addWidget(self.ai_apply_button)
         document_form = QFormLayout()
         document_form.addRow("Номер документа", self.document_id)
         document_form.addRow("Заголовок", self.document_title)
@@ -198,6 +211,33 @@ class ProductionWorkflowDialog(QDialog):
         self._run(lambda: self.workflow.answer_clarification(
             step_id, round_row["id"], question["id"], answer),
             "Ответ пользователя сохранён.")
+
+    def _copy_ai_request(self) -> None:
+        step_id = self._current_step()
+        try:
+            request = self.workflow.document_generation_request(step_id)
+        except Exception as exc:
+            QMessageBox.warning(self, "Заявка не подготовлена", str(exc))
+            return
+        QApplication.clipboard().setText(request)
+        QMessageBox.information(
+            self, "Заявка ИИ скопирована",
+            "Заявка скопирована в буфер обмена. Получите ответ ИИ и вставьте "
+            "его ниже, не изменяя служебные маркеры.")
+
+    def _issue_ai_document(self) -> None:
+        step_id = self._current_step()
+        made = {}
+        def action():
+            made.update(self.workflow.issue_ai_document(
+                step_id=step_id, response=self.ai_response.toPlainText(),
+                document_id=self.document_id.text()))
+        self._run(action,
+                  "Окончательный документ из структурированного ответа ИИ сохранён.")
+        if made:
+            self.document_id.setText(made.get("id", ""))
+            self.document_title.setText(made.get("title", ""))
+            self.document_body.setPlainText("")
 
     def _issue_document(self) -> None:
         step_id = self._current_step()

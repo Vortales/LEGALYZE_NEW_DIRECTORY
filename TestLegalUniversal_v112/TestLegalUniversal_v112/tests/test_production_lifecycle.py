@@ -252,8 +252,7 @@ class ProductionLifecycleTests(unittest.TestCase):
                 Path(root) / "source", mode=gov_modes.MODE_REVIEW)
             source = gov_case.GovCase(number="1", appeal_raw="Source material")
             source_store.save(source, force=True)
-            original_sequence_state = (source.number, list(source.work_plan),
-                                      dict(source.work_nodes))
+            original_number_and_nodes = (source.number, dict(source.work_nodes))
             branch_store = production_cases.ProductionCaseStore(
                 Path(root) / "shared", "administrative")
             branch, result = branch_store.create_for_source(
@@ -264,8 +263,10 @@ class ProductionLifecycleTests(unittest.TestCase):
                 route="government_review", mode=gov_modes.MODE_REVIEW)
             self.assertTrue(result["allowed"])
             reloaded = source_store.load("1")
-            self.assertEqual((reloaded.number, list(reloaded.work_plan),
-                              dict(reloaded.work_nodes)), original_sequence_state)
+            self.assertEqual((reloaded.number, dict(reloaded.work_nodes)),
+                             original_number_and_nodes)
+            self.assertEqual(len(reloaded.work_plan), 1)
+            self.assertEqual(reloaded.work_plan[0]["kind"], "production_branch")
             self.assertEqual(reloaded.production_refs[0]["production_id"],
                              branch.production_id)
             with patch.object(production_registry, "registry_root",
@@ -354,6 +355,52 @@ class ProductionLifecycleTests(unittest.TestCase):
             competent_person_confirmed=True, procedure_confirmed=True,
             closure_document_id="0001-5", criminal_start_document_id="0001-6")["allowed"])
 
+    def test_adaptive_source_plan_can_propose_and_preserve_separate_production_step(self):
+        source = gov_case.GovCase(
+            number="1", mode=gov_modes.MODE_REVIEW, adaptive=True,
+            work_plan=[{"n": 1, "kind": "collect", "title": "Проверить материалы"}],
+            work_chains=[])
+        source.apply_new_order([
+            {"title": "Возбудить отдельное административное производство",
+             "why": "Самостоятельный административный факт"},
+            {"title": "Запросить видеозапись", "why": "Проверить событие"},
+        ])
+        proposed = source.current_plan()[0]
+        self.assertEqual(proposed["kind"], "production_branch")
+        self.assertEqual(proposed["production_type"], "administrative")
+        source.add_production_ref({
+            "production_id": "admin-proposed", "production_type": "administrative",
+            "production_number": "DJA-01122026MN-01-АД", "source_episode_id": "0001-2"})
+        bound = source.current_plan()[0]
+        self.assertEqual(bound["production_id"], "admin-proposed")
+        source.apply_new_order([{"title": "Запросить письменные материалы",
+                                 "why": "Адаптация по ответам"}])
+        self.assertTrue(any(row.get("production_id") == "admin-proposed"
+                            for row in source.current_plan()))
+
+    def test_same_act_transition_links_closed_admin_to_separate_criminal_start(self):
+        admin = production_cases.ProductionCase(
+            production_id="admin-transition", production_type="administrative",
+            source_case_id="0001", source_episode_id="0001-4", route="review",
+            mode="review", production_number="DJA-01122026MN-01-АД",
+            documents=[{"id": "0001-5", "kind": "closure", "status": "issued"}])
+        criminal = production_cases.ProductionCase(
+            production_id="crime-transition", production_type="criminal",
+            source_case_id="0001", source_episode_id="0001-4", route="review",
+            mode="review", production_number="DJA-01122026MN-01-УГ",
+            documents=[{"id": "0001-6", "kind": "start", "status": "issued"}])
+        result = production_cases.record_same_act_transition(
+            admin, criminal, criminal_start_basis=self.legal_basis,
+            administrative_closure_basis=self.legal_basis,
+            competent_person_confirmed=True, procedure_confirmed=True,
+            closure_document_id="0001-5", criminal_start_document_id="0001-6")
+        self.assertTrue(result["allowed"])
+        self.assertEqual(admin.status, production_cases.STATUS_CLOSED)
+        self.assertIn(criminal.production_id, admin.linked_productions)
+        self.assertIn(admin.production_id, criminal.linked_productions)
+        self.assertNotEqual(result["transition"]["administrative_closure_document_id"],
+                            result["transition"]["criminal_start_document_id"])
+
     def test_independent_chain_parses_clarifications_issues_documents_and_closes(self):
         with tempfile.TemporaryDirectory() as root:
             store = production_cases.ProductionCaseStore(root, "administrative")
@@ -366,6 +413,11 @@ class ProductionLifecycleTests(unittest.TestCase):
             self.assertTrue(result["allowed"])
             sequence_before = ["0001-1", "0001-2"]
             workflow = production_workflow.ProductionWorkflow(store, case)
+            opening = case.steps[0]
+            workflow.issue_document(
+                step_id=opening["id"], document_id="opening-1",
+                title="Документ о начале производства", body="Начать производство",
+                kind="start")
             step = workflow.add_step(
                 title="Проверка материалов", instruction="Запросить документы",
                 legal_basis=self.legal_basis, user_confirmed=True,
@@ -409,6 +461,168 @@ class ProductionLifecycleTests(unittest.TestCase):
                                 for row in case.documents))
             self.assertEqual(store.load(case.production_id).status,
                              production_cases.STATUS_CLOSED)
+
+    def test_clarification_evidence_block_persists_status_and_rejects_confirmed_without_source(self):
+        source = gov_case.GovCase(
+            number="1", mode=gov_modes.MODE_REVIEW, adaptive=True,
+            work_plan=[{"n": 1, "kind": "collect", "title": "Проверить материалы"}],
+            work_chains=[{"letter": "A", "title": "План",
+                          "steps": [{"n": 1, "kind": "collect",
+                                     "title": "Проверить материалы"}],
+                          "nodes": {}}], work_letter="A")
+        good = (gov_case.EVIDENCE_BLOCK_START
+                + '[{"key":"location","value":"событие произошло в офисе",'
+                  '"status":"reported","source":"обращение 0001"}]'
+                + gov_case.EVIDENCE_BLOCK_END + "\n"
+                + "===УТОЧНЕНИЕ ЭТАПА===\n1. Кто подтвердил место?\n"
+                + "===КОНЕЦ УТОЧНЕНИЯ===")
+        result = source.apply_clarify_answer("2.1", good, raw=good)
+        self.assertEqual(len(result["questions"]), 1)
+        self.assertEqual(source.clarify_node("2.1")["evidence_facts"][0]["status"],
+                         "reported")
+        bad = (gov_case.EVIDENCE_BLOCK_START
+               + '[{"key":"location","value":"подтверждено",'
+                 '"status":"confirmed","source":""}]'
+               + gov_case.EVIDENCE_BLOCK_END + "\n"
+               + "===УТОЧНЕНИЕ ЭТАПА===\n1. Кто подтвердил место?\n"
+               + "===КОНЕЦ УТОЧНЕНИЯ===")
+        rejected = source.apply_clarify_answer("2.1", bad, raw=bad)
+        self.assertTrue(rejected["unparsed"])
+        self.assertEqual(rejected["evidence_error"], "confirmed_fact_source_missing")
+
+    def test_government_and_ib_appeals_register_motions_with_mandatory_chain_response(self):
+        for mode in (gov_modes.MODE_REVIEW, gov_modes.MODE_IB_REVIEW):
+            source = gov_case.GovCase(
+                number="1", mode=mode, status=gov_case.STATUS_IN_PROGRESS,
+                work_plan=[{"n": 1, "kind": "request", "title": "Проверить факт"}])
+            petition = source.add_incoming_petition(
+                text="Прошу исследовать видеозапись", petitioner="Заявитель",
+                attachments=["video.mp4"])
+            self.assertEqual(petition["response_step"], 2)
+            step = source.current_plan()[1]
+            self.assertTrue(step["mandatory_petition_response"])
+            self.assertEqual(step["petition_id"], petition["id"])
+            request = gov_case.node_document_request(source, "2.2")
+            self.assertIn("ОБЯЗАТЕЛЬНЫЙ ОТДЕЛЬНЫЙ ОТВЕТ", request)
+            self.assertIn("Прошу исследовать видеозапись", request)
+            restored = gov_case.GovCase.from_dict(source.to_dict())
+            self.assertEqual(restored.incoming_petitions[0]["id"], petition["id"])
+        situation = gov_case.GovCase(
+            number="2", mode=gov_modes.MODE_DECREE,
+            status=gov_case.STATUS_IN_PROGRESS)
+        with self.assertRaisesRegex(ValueError, "only in Government/IB appeals"):
+            situation.add_incoming_petition(text="Не применяется")
+
+    def test_external_production_documents_share_source_numbering_and_are_idempotent(self):
+        with tempfile.TemporaryDirectory() as root:
+            source = gov_case.GovCase(number="1", mode=gov_modes.MODE_REVIEW,
+                                      doc_base="0001", numbering="v66",
+                                      doc_index={"2.1": 1})
+            first = source.allocate_linked_document_number("prod-x:step-1:first")
+            retry = source.allocate_linked_document_number("prod-x:step-1:first")
+            second = source.allocate_linked_document_number("prod-x:step-2:second")
+            self.assertEqual((first, retry, second), ("0001-2", "0001-2", "0001-3"))
+            self.assertEqual(set(source.doc_index.values()), {1, 2, 3})
+
+    def test_evidence_statuses_require_a_concrete_source_for_confirmed_facts(self):
+        case = production_cases.ProductionCase(
+            production_id="admin-facts", production_type="administrative",
+            source_case_id="0001", source_episode_id="0001-2", route="review",
+            mode="review", production_number="DJA-01122026MN-01-АД")
+        with self.assertRaisesRegex(ValueError, "specific source"):
+            case.add_fact({"key": "event", "value": "Occurred", "status": "confirmed"})
+        fact = case.add_fact({"key": "event", "value": "Occurred",
+                              "status": "confirmed", "source": "video.mp4 00:14"})
+        unknown = case.add_fact({"key": "intent", "status": "unknown"})
+        self.assertEqual(fact["source"], "video.mp4 00:14")
+        self.assertEqual(unknown["status"], "unknown")
+        with self.assertRaisesRegex(ValueError, "recognized evidence status"):
+            case.add_fact({"key": "event", "status": "proven"})
+
+    def test_incoming_petition_requires_separate_mandatory_answer_in_review_route(self):
+        case = production_cases.ProductionCase(
+            production_id="admin-petition", production_type="administrative",
+            source_case_id="0001", source_episode_id="0001-2", route="review",
+            mode="review", production_number="DJA-01122026MN-01-АД")
+        store = production_cases.ProductionCaseStore(tempfile.mkdtemp(), "administrative")
+        workflow = production_workflow.ProductionWorkflow(store, case)
+        petition = workflow.add_incoming_petition(
+            text="Прошу приобщить запись", petitioner="Заявитель",
+            attachments=["evidence/video.mp4"])
+        self.assertEqual(petition["status"], "received")
+        response_step = next(row for row in case.steps
+                             if row["id"] == petition["response_step_id"])
+        self.assertTrue(response_step["mandatory_petition_response"])
+        with self.assertRaisesRegex(ValueError, "full, partial or refused"):
+            workflow.issue_document(step_id=response_step["id"],
+                                    document_id="0001-3", title="Ответ",
+                                    body="Обоснованный ответ")
+        with self.assertRaisesRegex(ValueError, "appeal/review"):
+            situation = production_cases.ProductionCase(
+                production_id="admin-situation", production_type="administrative",
+                source_case_id="0002", source_episode_id="0002-1", route="situation",
+                mode="decree", production_number="DJA-01122026MN-02-АД")
+            situation.add_incoming_petition(text="Не применяется в ситуации")
+
+    def test_adaptive_chain_preserves_done_steps_and_unresolved_clarification_state(self):
+        with tempfile.TemporaryDirectory() as root:
+            store = production_cases.ProductionCaseStore(root, "criminal")
+            case, _ = store.create(
+                initials="MN", source_case_id="0001", source_episode_id="0001-2",
+                route="review", mode="review", legal_basis=self.legal_basis,
+                user_confirmed=True, competence_confirmed=True,
+                procedure_confirmed=True)
+            workflow = production_workflow.ProductionWorkflow(store, case)
+            completed = workflow.add_step(
+                title="Сохранить запись", instruction="Сохранить источник",
+                legal_basis=self.legal_basis, user_confirmed=True,
+                competence_confirmed=True, procedure_confirmed=True)
+            workflow.issue_document(step_id=completed["id"], document_id="d-1",
+                                    title="Акт сохранения", body="Запись сохранена")
+            pending = workflow.add_step(
+                title="Опросить свидетеля", instruction="Получить показания",
+                legal_basis=self.legal_basis, user_confirmed=True,
+                competence_confirmed=True, procedure_confirmed=True)
+            workflow.add_clarifications(pending["id"], "1. Кто присутствовал?")
+            adapted = workflow.apply_adaptive_plan([
+                {"title": "Опросить свидетеля", "instruction": "Уточнить показания"},
+                {"title": "Получить видеозапись", "instruction": "Запросить видео"},
+            ])
+            self.assertEqual([row["title"] for row in adapted],
+                             ["Сохранить запись", "Опросить свидетеля",
+                              "Получить видеозапись"])
+            self.assertEqual(adapted[0]["status"], "completed")
+            self.assertEqual(adapted[1]["id"], pending["id"])
+            self.assertEqual(adapted[1]["clarification_rounds"][0]["questions"][0]["text"],
+                             "Кто присутствовал?")
+
+    def test_ai_document_request_and_final_response_use_flexible_title(self):
+        with tempfile.TemporaryDirectory() as root:
+            store = production_cases.ProductionCaseStore(root, "administrative")
+            case, _ = store.create(
+                initials="MN", source_case_id="0001", source_episode_id="0001-2",
+                route="review", mode="review", legal_basis=self.legal_basis,
+                user_confirmed=True, competence_confirmed=True,
+                procedure_confirmed=True,
+                facts=[{"key": "event", "value": "reported", "status": "reported",
+                        "source": "appeal text"}])
+            workflow = production_workflow.ProductionWorkflow(store, case)
+            step = workflow.add_step(
+                title="Оценить материалы", instruction="Сопоставить факт",
+                legal_basis=self.legal_basis, user_confirmed=True,
+                competence_confirmed=True, procedure_confirmed=True)
+            prompt = workflow.document_generation_request(step["id"])
+            self.assertIn("не используй закрытый список", prompt)
+            self.assertIn("facts_with_status_and_sources", prompt)
+            response = (workflow.AI_DOCUMENT_START +
+                        '{"title":"Определение о приобщении материалов",'
+                        '"body":"УСТАНОВИЛ: сведения поступили со слов заявителя.",'
+                        '"outcome":""}' + workflow.AI_DOCUMENT_END)
+            result = workflow.issue_ai_document(step_id=step["id"], response=response,
+                                                document_id="ai-doc-1")
+            self.assertEqual(result["status"], "issued")
+            self.assertEqual(result["title"], "Определение о приобщении материалов")
+            self.assertEqual(result["kind"], "ai_final")
 
     def test_ib_source_can_link_branch_only_from_existing_issued_decision(self):
         with tempfile.TemporaryDirectory() as root:

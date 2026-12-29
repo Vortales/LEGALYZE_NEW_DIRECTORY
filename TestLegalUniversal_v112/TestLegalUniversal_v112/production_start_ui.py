@@ -13,7 +13,7 @@ import production_registry
 class ProductionStartDialog(QDialog):
     """Collect explicit operator confirmations; never infer authority from AI."""
 
-    def __init__(self, source_episode: dict, parent=None):
+    def __init__(self, source_episode: dict, parent=None, preferred_type: str = ""):
         super().__init__(parent)
         self.source_episode = dict(source_episode or {})
         self.setWindowTitle("Начало отдельного производства")
@@ -21,8 +21,9 @@ class ProductionStartDialog(QDialog):
         layout = QVBoxLayout(self)
         notice = QLabel(
             "Производство будет создано как отдельная ветвь из выбранного "
-            "завершённого шага. Исходное дело и его последовательность "
-            "документов не изменяются. Ответ ИИ и второй слой уточнения сами "
+            "завершённого шага или предложенного адаптивной цепочкой шага. "
+            "В исходную цепочку добавляется ссылка на отдельную ветвь, а документы "
+            "ветви продолжают общую нумерацию 0001-N. Ответ ИИ и второй слой уточнения сами "
             "по себе не подтверждают полномочия или правовое основание. Форма "
             "проверяет только заполнение полей, а не юридическую правильность нормы.")
         notice.setWordWrap(True)
@@ -39,6 +40,14 @@ class ProductionStartDialog(QDialog):
                                  production_registry.CRIMINAL)
         self.type_combo.addItem("Административное производство · DJA-…-АД",
                                  production_registry.ADMINISTRATIVE)
+        preferred = production_registry.normalize_type(preferred_type) if preferred_type else ""
+        if preferred:
+            self.type_combo.setCurrentIndex(
+                max(0, self.type_combo.findData(preferred)))
+            self.type_combo.setEnabled(False)
+            self.type_combo.setToolTip(
+                "Вид производства предложен адаптивной цепочкой и зафиксирован "
+                "для этого шага; правовое основание всё равно проверяется отдельно.")
         self.source_context = QPlainTextEdit()
         self.source_context.setReadOnly(True)
         self.source_context.setMaximumHeight(170)
@@ -59,6 +68,18 @@ class ProductionStartDialog(QDialog):
         self.basis_rule = QPlainTextEdit()
         self.basis_rule.setPlaceholderText(
             "Какое правило применимо к этому производству и почему")
+        self.articles = QPlainTextEdit()
+        self.articles.setPlaceholderText(
+            "Административные статьи: одна точная статья/часть на строку; "
+            "все статьи этого эпизода войдут в одно дело")
+        self.articles.setMaximumHeight(72)
+        self.facts = QPlainTextEdit()
+        self.facts.setPlaceholderText(
+            "По строке: status | факт | конкретный источник. Статусы: reported, "
+            "confirmed, unknown, no_material, declined, no_response, disputed, refuted. "
+            "Для confirmed источник обязателен.")
+        self.facts.setMaximumHeight(85)
+        self.type_combo.currentIndexChanged.connect(self._sync_type_fields)
 
         form = QFormLayout()
         form.addRow("Вид ветви", self.type_combo)
@@ -69,7 +90,11 @@ class ProductionStartDialog(QDialog):
         form.addRow("Источник нормы", self.basis_source)
         form.addRow("Реквизиты нормы", self.basis_citation)
         form.addRow("Применимое правило", self.basis_rule)
+        form.addRow("Административные статьи", self.articles)
+        self.articles_label = form.labelForField(self.articles)
+        form.addRow("Существенные факты / статус / источник", self.facts)
         layout.addLayout(form)
+        self._sync_type_fields()
 
         self.user_confirmed = QCheckBox(
             "Я явно подтверждаю начало отдельного производства")
@@ -90,12 +115,50 @@ class ProductionStartDialog(QDialog):
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 
+    def _sync_type_fields(self) -> None:
+        is_admin = (str(self.type_combo.currentData() or "")
+                    == production_registry.ADMINISTRATIVE)
+        self.articles.setVisible(is_admin)
+        if getattr(self, "articles_label", None) is not None:
+            self.articles_label.setVisible(is_admin)
+
     def payload(self) -> dict:
+        fact_rows = []
+        facts_error = ""
+        for line in self.facts.toPlainText().splitlines():
+            if not line.strip():
+                continue
+            parts = [part.strip() for part in line.split("|", 2)]
+            if len(parts) != 3 or not parts[1]:
+                facts_error = "Каждый факт задайте как status | факт | источник."
+                continue
+            status, value, source = parts
+            if status not in production_cases.FACT_STATUSES:
+                facts_error = f"Неизвестный статус факта: {status}"
+                continue
+            if status == "confirmed" and not source:
+                facts_error = "Для подтверждённого факта укажите конкретный источник."
+                continue
+            fact_rows.append({"key": f"fact-{len(fact_rows) + 1}",
+                              "value": value, "status": status, "source": source})
+        article_rows = [
+            {"article": line.strip(), "source": self.basis_source.text().strip()}
+            for line in self.articles.toPlainText().splitlines() if line.strip()
+        ]
+        if (str(self.type_combo.currentData() or "")
+                == production_registry.ADMINISTRATIVE and not article_rows):
+            citation = self.basis_citation.text().strip()
+            if citation:
+                article_rows.append({"article": citation,
+                                     "source": self.basis_source.text().strip()})
         return {
             "production_type": str(self.type_combo.currentData() or ""),
             "initials": self.initials.text().strip(),
             "subject": self.subject.text().strip(),
             "event_summary": self.event_summary.toPlainText().strip(),
+            "administrative_articles": article_rows,
+            "facts": fact_rows,
+            "facts_error": facts_error,
             "legal_basis": {
                 "source": self.basis_source.text().strip(),
                 "citation": self.basis_citation.text().strip(),
@@ -109,6 +172,8 @@ class ProductionStartDialog(QDialog):
     def _accept_if_complete(self) -> None:
         data = self.payload()
         missing = []
+        if data.get("facts_error"):
+            missing.append(data["facts_error"])
         for key, label in (("subject", "субъект"),
                            ("event_summary", "описание события")):
             if not data[key]:

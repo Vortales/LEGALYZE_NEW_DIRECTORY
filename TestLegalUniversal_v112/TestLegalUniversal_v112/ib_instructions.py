@@ -5,6 +5,7 @@ from pathlib import Path
 
 import instruction_resources as resources
 
+EVIDENCE_COMMON_FILE = "evidence_statuses.txt"
 IB_COMMON_FILE = "ib_common.txt"
 IB_MODE_FILES = {
     "ib_review": "ib_review.txt",
@@ -39,7 +40,7 @@ def files_for_ib(mode: str = "ib_review") -> tuple[str, ...]:
     own = IB_MODE_FILES.get(selected)
     if not own:
         return ()
-    return IB_COMMON_FILE, own
+    return EVIDENCE_COMMON_FILE, IB_COMMON_FILE, own
 
 
 def paths_for_ib(mode: str = "ib_review") -> list[Path]:

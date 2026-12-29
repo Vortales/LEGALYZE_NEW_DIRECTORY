@@ -11,7 +11,6 @@ PNG_MODE_PAGES = "pages"
 PNG_MODE_CONTINUOUS = "continuous"
 PNG_MODE_KEY = "png_output_mode"
 CONTINUOUS_SUFFIX = " — единый"
-MAX_CONTINUOUS_HEIGHT = 60_000
 
 
 def normalize_png_mode(value) -> str:
@@ -64,13 +63,6 @@ def save_page_images(pages, folder, stem: str, *, dpi=(200, 200),
             "Непрерывный режим требует одного перевёрстанного холста, "
             "а не набора страниц."
         )
-    height = int(pages[0].height)
-    if mode == PNG_MODE_CONTINUOUS and height > MAX_CONTINUOUS_HEIGHT:
-        raise ValueError(
-            f"Непрерывный PNG слишком высок: {height}px; "
-            f"предел — {MAX_CONTINUOUS_HEIGHT}px."
-        )
-
     _remove_alternate_outputs(folder, stem)
     if mode == PNG_MODE_CONTINUOUS:
         path = folder / f"{stem}{CONTINUOUS_SUFFIX}.png"

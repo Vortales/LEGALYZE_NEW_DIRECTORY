@@ -72,6 +72,17 @@ def test_continuous_render_reflows_a_multipage_document_without_page_counters(tm
             page.close()
 
 
+def test_continuous_output_has_no_application_height_cap(tmp_path):
+    canvas = Image.new("RGB", (8, 60_001), "white")
+    try:
+        paths = png_output.save_page_images(
+            [canvas], tmp_path, "tall", mode=png_output.PNG_MODE_CONTINUOUS)
+        with Image.open(paths[0]) as saved:
+            assert saved.size == (8, 60_001)
+    finally:
+        canvas.close()
+
+
 def test_output_switch_removes_old_page_files_and_does_not_stack_in_save_helper(tmp_path):
     (tmp_path / "sample — стр. 1.png").write_bytes(b"old")
     continuous = Image.new("RGB", (20, 3000), "white")

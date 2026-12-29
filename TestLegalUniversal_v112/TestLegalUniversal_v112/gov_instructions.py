@@ -9,6 +9,7 @@ from pathlib import Path
 
 import instruction_resources as resources
 
+EVIDENCE_COMMON_FILE = "evidence_statuses.txt"
 GOVERNMENT_COMMON_FILE = "gov_common.txt"
 GOVERNMENT_MODE_FILES = {
     "review": "gov_review.txt",
@@ -22,7 +23,7 @@ def files_for_mode(mode: str = "review") -> tuple[str, ...]:
     own = GOVERNMENT_MODE_FILES.get(key)
     if not own:
         return ()
-    return GOVERNMENT_COMMON_FILE, own
+    return EVIDENCE_COMMON_FILE, GOVERNMENT_COMMON_FILE, own
 
 
 def paths_for_mode(mode: str = "review") -> list[Path]:

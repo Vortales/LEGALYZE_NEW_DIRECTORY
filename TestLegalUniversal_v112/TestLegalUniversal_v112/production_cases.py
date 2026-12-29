@@ -26,6 +26,10 @@ STATUS_WAITING_REVIEW = "waiting_review"
 STATUS_CLOSED = "closed"
 STATUS_DECLINED_BEFORE_START = "declined_before_start"
 
+FACT_STATUSES = frozenset({
+    "reported", "confirmed", "unknown", "no_material", "declined",
+    "no_response", "disputed", "refuted",
+})
 CLOSE_REASON_SAME_ACT_CRIMINAL_TRANSITION = "same_act_criminal_transition"
 
 
@@ -265,6 +269,7 @@ class ProductionCase:
     legal_basis: list[dict] = field(default_factory=list)
     start_confirmations: dict = field(default_factory=dict)
     linked_productions: list[str] = field(default_factory=list)
+    incoming_petitions: list[dict] = field(default_factory=list)
     documents: list[dict] = field(default_factory=list)
     steps: list[dict] = field(default_factory=list)
     closure_reason: str = ""
@@ -294,6 +299,8 @@ class ProductionCase:
                                     if isinstance(self.start_confirmations, dict) else {})
         self.linked_productions = list(dict.fromkeys(
             _text(row) for row in self.linked_productions if _text(row)))
+        self.incoming_petitions = [dict(row) for row in self.incoming_petitions
+                                   if isinstance(row, dict)]
         self.documents = [dict(row) for row in self.documents if isinstance(row, dict)]
         self.steps = [dict(row) for row in self.steps if isinstance(row, dict)]
 
@@ -306,7 +313,7 @@ class ProductionCase:
         allowed = set(cls.__dataclass_fields__)
         values = {key: value for key, value in data.items() if key in allowed}
         for key in ("administrative_articles", "facts", "legal_basis",
-                    "linked_productions", "documents", "steps"):
+                    "linked_productions", "incoming_petitions", "documents", "steps"):
             values[key] = list(data.get(key) or [])
         return cls(**values)
 
@@ -332,6 +339,61 @@ class ProductionCase:
         self.updated_at = time.time()
         return True
 
+    def add_fact(self, fact: dict) -> dict:
+        """Record a material fact with an explicit knowledge state and source.
+
+        A fact labelled confirmed must identify the concrete document, record,
+        URL or timestamp that supports it; a bare assertion is not evidence.
+        """
+        row = dict(fact or {})
+        key = _text(row.get("key") or row.get("fact"))
+        status = _text(row.get("status")).casefold()
+        if not key or status not in FACT_STATUSES:
+            raise ValueError("fact key and a recognized evidence status are required")
+        source = _text(row.get("source") or row.get("source_ref"))
+        if status == "confirmed" and not source:
+            raise ValueError("confirmed fact requires a specific source reference")
+        row.update({"key": key, "status": status, "source": source,
+                    "recorded_at": row.get("recorded_at") or time.time()})
+        self.facts.append(row)
+        self.updated_at = time.time()
+        return row
+
+    def add_incoming_petition(self, *, text: str, petitioner: str = "",
+                              received_at: str = "", attachments=None) -> dict:
+        """Register a motion in an appeal/review file and require an answer step."""
+        if self.status != STATUS_ACTIVE:
+            raise ValueError("incoming motions are accepted only while the file is active")
+        mode = (_text(self.mode) + " " + _text(self.route)).casefold()
+        if "situation" in mode or "review" not in mode:
+            raise ValueError("incoming motions are available only in appeal/review routes")
+        body = _text(text)
+        if not body:
+            raise ValueError("incoming motion text is required")
+        petition_id = f"petition-{uuid.uuid4().hex[:12]}"
+        row = {"id": petition_id, "text": body,
+               "petitioner": _text(petitioner), "received_at": _text(received_at),
+               "attachments": [_text(item) for item in (attachments or []) if _text(item)],
+               "status": "received", "response_step_id": "",
+               "created_at": time.time()}
+        self.incoming_petitions.append(row)
+        number = max((int(item.get("number") or 0) for item in self.steps), default=0) + 1
+        step_id = "answer-" + petition_id
+        self.steps.append({
+            "id": step_id, "number": number,
+            "title": "Рассмотреть входящее ходатайство и дать ответ",
+            "instruction": ("Подготовить отдельный ответ по зарегистрированному "
+                            "ходатайству: удовлетворить полностью, частично либо отказать; "
+                            "форма определяется применимыми нормами."),
+            "status": "pending", "mandatory_petition_response": True,
+            "petition_id": petition_id, "legal_basis": [],
+            "confirmations": {}, "clarification_rounds": [],
+            "document_ids": [], "created_at": time.time(),
+        })
+        row["response_step_id"] = step_id
+        self.updated_at = time.time()
+        return row
+
     def close(self, *, reason: str, legal_basis: dict,
               document_id: str = "") -> None:
         reason = _text(reason)
@@ -356,6 +418,75 @@ class ProductionCase:
         self.closure_reason = reason
         self.closure_basis = basis
         self.updated_at = time.time()
+
+
+def record_same_act_transition(administrative_case: ProductionCase,
+                               criminal_case: ProductionCase, *,
+                               criminal_start_basis: dict,
+                               administrative_closure_basis: dict,
+                               competent_person_confirmed: bool,
+                               procedure_confirmed: bool,
+                               closure_document_id: str,
+                               criminal_start_document_id: str) -> dict:
+    """Close the same-act administrative branch and link a criminal branch.
+
+    This records a user-authorized workflow transition only after both final
+    documents already exist as separate issued records. It does not determine
+    whether the cited rules are legally correct.
+    """
+    if (administrative_case.production_type != production_registry.ADMINISTRATIVE
+            or criminal_case.production_type != production_registry.CRIMINAL):
+        return {"allowed": False, "reason": "production_type_mismatch", "missing": []}
+    if (administrative_case.source_case_id != criminal_case.source_case_id
+            or administrative_case.source_episode_id != criminal_case.source_episode_id):
+        return {"allowed": False, "reason": "source_material_mismatch", "missing": []}
+    closure = next((row for row in administrative_case.documents
+                    if _text(row.get("id")) == _text(closure_document_id)
+                    and row.get("kind") == "closure"
+                    and row.get("status") == "issued"), None)
+    start = next((row for row in criminal_case.documents
+                  if _text(row.get("id")) == _text(criminal_start_document_id)
+                  and row.get("kind") in {"start", "criminal_start", "ai_final"}
+                  and row.get("status") == "issued"), None)
+    gate = same_act_transition_gate(
+        same_act=True, criminal_start=criminal_start_basis,
+        administrative_closure=administrative_closure_basis,
+        competent_person_confirmed=competent_person_confirmed,
+        procedure_confirmed=procedure_confirmed,
+        closure_document_id=closure_document_id,
+        criminal_start_document_id=criminal_start_document_id)
+    if not gate["allowed"]:
+        return gate
+    if closure is None or start is None:
+        missing = []
+        if closure is None:
+            missing.append("issued_administrative_closure_document")
+        if start is None:
+            missing.append("issued_criminal_start_document")
+        return {"allowed": False, "reason": "transition_document_not_issued",
+                "missing": missing}
+    if administrative_case.status != STATUS_CLOSED:
+        administrative_case.close(
+            reason=CLOSE_REASON_SAME_ACT_CRIMINAL_TRANSITION,
+            legal_basis=administrative_closure_basis,
+            document_id=closure_document_id)
+    if administrative_case.production_id not in criminal_case.linked_productions:
+        criminal_case.linked_productions.append(administrative_case.production_id)
+    if criminal_case.production_id not in administrative_case.linked_productions:
+        administrative_case.linked_productions.append(criminal_case.production_id)
+    transition = {
+        "type": CLOSE_REASON_SAME_ACT_CRIMINAL_TRANSITION,
+        "administrative_closure_document_id": _text(closure_document_id),
+        "criminal_start_document_id": _text(criminal_start_document_id),
+        "criminal_basis": dict(criminal_start_basis or {}),
+        "administrative_closure_basis": dict(administrative_closure_basis or {}),
+        "recorded_at": time.time(),
+    }
+    administrative_case.steps.append({"event": "same_act_transition", **transition})
+    criminal_case.steps.append({"event": "same_act_transition", **transition})
+    administrative_case.updated_at = criminal_case.updated_at = time.time()
+    return {"allowed": True, "reason": "transition_recorded", "missing": [],
+            "transition": transition}
 
 
 class ProductionCaseStore:
@@ -429,6 +560,17 @@ class ProductionCaseStore:
         if not source_case_id or not source_episode_id:
             return None, {"allowed": False, "reason": "source_reference_missing",
                           "missing": []}
+        fact_rows = [dict(row) for row in (facts or []) if isinstance(row, dict)]
+        for fact in fact_rows:
+            status = _text(fact.get("status")).casefold()
+            if status not in FACT_STATUSES:
+                return None, {"allowed": False, "reason": "evidence_status_missing_or_invalid",
+                              "missing": ["fact_status"]}
+            if status == "confirmed" and not _text(
+                    fact.get("source") or fact.get("source_ref")):
+                return None, {"allowed": False,
+                              "reason": "confirmed_fact_source_missing",
+                              "missing": ["fact_source"]}
         production_id = uuid.uuid4().hex
         number = production_registry.reserve(
             self.root.parent, production_type=self.production_type,
@@ -443,13 +585,26 @@ class ProductionCaseStore:
             route=route, mode=mode, production_number=number,
             subject=subject, event_summary=event_summary,
             administrative_articles=list(administrative_articles or []),
-            facts=list(facts or []), legal_basis=basis_rows,
+            facts=fact_rows, legal_basis=basis_rows,
             start_confirmations={
                 "user_confirmed": bool(user_confirmed),
                 "competence_confirmed": bool(competence_confirmed),
                 "procedure_confirmed": bool(procedure_confirmed),
                 "confirmed_at": time.time(),
             })
+        branch_label = ("административного" if self.production_type
+                        == production_registry.ADMINISTRATIVE else "уголовного")
+        case.steps.append({
+            "id": "opening-001", "number": 1,
+            "title": f"Оформить документ о начале {branch_label} производства",
+            "instruction": ("ИИ формирует окончательный документ, его точное "
+                            "название и форму по подтверждённому основанию; "
+                            "не подменять документ предположением о норме."),
+            "legal_basis": dict(legal_basis or {}), "status": "pending",
+            "confirmations": dict(case.start_confirmations),
+            "clarification_rounds": [], "document_ids": [],
+            "created_at": time.time(),
+        })
         self.save(case)
         return case, {"allowed": True, "reason": "created", "missing": []}
 

@@ -49,7 +49,7 @@ from PyQt6.QtWidgets import (
     QCheckBox, QComboBox,
     QDialog, QFileDialog,
     QFormLayout, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
-    QListWidget, QListWidgetItem, QMessageBox,
+    QListWidget, QListWidgetItem, QMessageBox, QInputDialog,
     QPlainTextEdit, QProgressBar, QPushButton, QScrollArea,
     QSizePolicy, QTabWidget, QVBoxLayout, QWidget,
 )
@@ -569,6 +569,7 @@ class PostanovlenieProkuroraDialog(QDialog):
     dossier_requested = pyqtSignal(object)
     #: Start a separately stored production from a completed document step.
     production_start_requested = pyqtSignal(object, object, object)
+    incoming_petition_requested = pyqtSignal(object, object)
     #: v99: пользователь сохранил или пропустил статическую форму материалов;
     #: заявка «Дела» не отправляется этим сигналом — нужен отдельный клик шага.
     dossier_links_answered = pyqtSignal(str)
@@ -1238,6 +1239,13 @@ class PostanovlenieProkuroraDialog(QDialog):
             step_number = int(kind.split(".")[-1] or 0)
             step_info = next((row for row in self.case.current_plan()
                               if int(row.get("n") or 0) == step_number), {})
+            if step_info.get("kind") == "production_branch":
+                QMessageBox.information(
+                    self, "Отдельное производство",
+                    "Этот шаг открывает связанную уголовную/административную "
+                    "ветвь и не является постановлением исходного обращения. "
+                    "Используйте кнопку начала производства.")
+                return
             if (modes.is_ib_appeal(self.mode) and step_info
                     and not ogp_stages.step_requires_document(step_info)):
                 self.case.mark_work_step(
@@ -1631,7 +1639,7 @@ class PostanovlenieProkuroraDialog(QDialog):
             lambda: self._on_plan_selected())
         layout.addWidget(self.plan_list, 1)
         self.production_start_btn = QPushButton(
-            "Начать отдельное производство по выбранному завершённому шагу…")
+            "Начать производство по выбранному шагу цепочки…")
         self.production_start_btn.setToolTip(
             "Уголовная или административная ветвь создаётся из документа "
             "завершённого шага текущей цепочки с выданным документом. Неразобранный "
@@ -1645,6 +1653,14 @@ class PostanovlenieProkuroraDialog(QDialog):
         self.production_refs_label.setWordWrap(True)
         self.production_refs_label.setTextFormat(Qt.TextFormat.PlainText)
         layout.addWidget(self.production_refs_label)
+        self.incoming_petition_btn = QPushButton("Зарегистрировать входящее ходатайство…")
+        self.incoming_petition_btn.setToolTip(
+            "Доступно только в активном обращении Government/IB. Каждое "
+            "зарегистрированное ходатайство добавляет обязательный отдельный шаг ответа.")
+        self.incoming_petition_btn.clicked.connect(self._register_incoming_petition)
+        self.incoming_petition_btn.setVisible(
+            modes.normalize(self.mode) in (modes.MODE_REVIEW, modes.MODE_IB_REVIEW))
+        layout.addWidget(self.incoming_petition_btn)
 
         self.step_hint = self._label("", "Caption")
         self.step_hint.setWordWrap(True)
@@ -2398,17 +2414,52 @@ class PostanovlenieProkuroraDialog(QDialog):
             display.append(f"• {kind_label}: {number} · источник {episode} · {status}")
         label.setText("Связанные производства:\n" + "\n".join(display))
 
-    def _selected_completed_source_episode(self) -> dict | None:
-        """Only an issued document step in the current chain can start a branch."""
+    def _register_incoming_petition(self) -> None:
+        if modes.normalize(self.mode) not in (modes.MODE_REVIEW, modes.MODE_IB_REVIEW):
+            QMessageBox.warning(self, "Ходатайство", "Маршрут не является обращением.")
+            return
+        if str(getattr(self.case, "status", "")) == cases.STATUS_CLOSED:
+            QMessageBox.warning(self, "Ходатайство", "Обращение уже завершено.")
+            return
+        text, accepted = QInputDialog.getMultiLineText(
+            self, "Входящее ходатайство", "Полный текст ходатайства:")
+        if not accepted or not str(text or "").strip():
+            return
+        petitioner, _ = QInputDialog.getText(
+            self, "Входящее ходатайство", "Податель (если известен):")
+        attachments, _ = QFileDialog.getOpenFileNames(
+            self, "Приложения к ходатайству (необязательно)", "",
+            "Все файлы (*.*)")
+        self.incoming_petition_requested.emit(self.case, {
+            "text": str(text).strip(), "petitioner": str(petitioner or "").strip(),
+            "attachments": list(attachments or []),
+        })
+
+    def _selected_production_start(self) -> tuple[dict | None, str]:
+        """Resolve either an AI-proposed branch step or a completed source step."""
         selected_kind = str(getattr(self, "_selected_plan_kind", "") or "")
         if not selected_kind.startswith("2."):
-            return None
+            return None, ""
         try:
             number = int(selected_kind.split(".", 1)[1])
         except (TypeError, ValueError):
-            return None
+            return None, ""
+        plan = list(self.case.current_plan() or [])
+        selected = next((row for row in plan
+                         if int(row.get("n") or 0) == number), {})
         import production_cases
-        return production_cases.completed_source_episode(self.case, number)
+        if selected.get("kind") == "production_branch":
+            preferred = str(selected.get("production_type") or "")
+            for previous in reversed(plan[:max(0, number - 1)]):
+                episode = production_cases.completed_source_episode(
+                    self.case, int(previous.get("n") or 0))
+                if episode:
+                    return episode, preferred
+            return None, preferred
+        return production_cases.completed_source_episode(self.case, number), ""
+
+    def _selected_completed_source_episode(self) -> dict | None:
+        return self._selected_production_start()[0]
 
     def _update_production_start_button(self) -> None:
         button = getattr(self, "production_start_btn", None)
@@ -2416,7 +2467,7 @@ class PostanovlenieProkuroraDialog(QDialog):
             button.setEnabled(bool(self._selected_completed_source_episode()))
 
     def _start_separate_production(self) -> None:
-        episode = self._selected_completed_source_episode()
+        episode, preferred_type = self._selected_production_start()
         if not episode:
             QMessageBox.information(
                 self, "Нужен завершённый шаг",
@@ -2425,7 +2476,7 @@ class PostanovlenieProkuroraDialog(QDialog):
                 "изменения своей последовательности.")
             return
         from production_start_ui import ProductionStartDialog
-        dialog = ProductionStartDialog(episode, self)
+        dialog = ProductionStartDialog(episode, self, preferred_type=preferred_type)
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.production_start_requested.emit(
                 self.case, episode, dialog.payload())

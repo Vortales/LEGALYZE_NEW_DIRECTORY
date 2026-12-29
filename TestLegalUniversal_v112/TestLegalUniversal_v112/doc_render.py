@@ -1572,7 +1572,6 @@ def render_document(doc, assets: DocAssets | None = None,
     if not continuous:
         return _render_document_layout(doc, assets, continuous=False)
 
-    import png_output
     measured_pages = _render_document_layout(doc, assets, continuous=False)
     page_count = max(1, len(measured_pages))
     for sheet in measured_pages:
@@ -1580,21 +1579,14 @@ def render_document(doc, assets: DocAssets | None = None,
             sheet.close()
         except Exception:
             pass
-    page_height = min(
-        png_output.MAX_CONTINUOUS_HEIGHT,
-        page_count * PAGE_H + 600,
-    )
+    # Height is derived from actual pagination and grows with the document.
+    # No application-side maximum truncates a continuous document.
+    page_height = page_count * PAGE_H + 600
     token = _PAGE_HEIGHT_OVERRIDE.set(page_height)
     try:
         result = _render_document_layout(doc, assets, continuous=True)
     finally:
         _PAGE_HEIGHT_OVERRIDE.reset(token)
-    if result and result[0].height > png_output.MAX_CONTINUOUS_HEIGHT:
-        for image in result:
-            image.close()
-        raise ValueError(
-            f"Непрерывный PNG превышает предел {png_output.MAX_CONTINUOUS_HEIGHT}px."
-        )
     return result
 
 

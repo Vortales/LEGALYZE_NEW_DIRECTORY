@@ -13,17 +13,19 @@ def names(paths):
 class InstructionDomainRoutingTests(unittest.TestCase):
     def test_government_resolver_owns_only_government_mode_files(self):
         self.assertEqual(names(gov_instructions.paths_for_mode("review")), [
+            "evidence_statuses.txt",
             "gov_common.txt",
             "gov_review.txt",
         ])
         self.assertEqual(names(gov_instructions.paths_for_mode("decree")), [
+            "evidence_statuses.txt",
             "gov_common.txt",
             "gov_decree.txt",
         ])
         self.assertEqual(gov_instructions.paths_for_mode("ib_review"), [])
 
     def test_ib_resolver_keeps_its_aliases_and_owns_only_ib_files(self):
-        review_names = ["ib_common.txt", "ib_review.txt"]
+        review_names = ["evidence_statuses.txt", "ib_common.txt", "ib_review.txt"]
         for action in (
             "ib_review",
             "ib_appeal",
@@ -36,17 +38,17 @@ class InstructionDomainRoutingTests(unittest.TestCase):
             with self.subTest(action=action):
                 self.assertEqual(names(ib_instructions.paths_for_ib(action)), review_names)
 
-        situation_names = ["ib_common.txt", "ib_decree.txt"]
+        situation_names = ["evidence_statuses.txt", "ib_common.txt", "ib_decree.txt"]
         for action in ("ib_situation", "ib_decree", "situation", "decree"):
             with self.subTest(action=action):
                 self.assertEqual(names(ib_instructions.paths_for_ib(action)), situation_names)
 
     def test_shared_facade_routes_government_and_ib_to_their_own_resolvers(self):
         expected = {
-            "review": ["gov_common.txt", "gov_review.txt"],
-            "decree": ["gov_common.txt", "gov_decree.txt"],
-            "ib_review": ["ib_common.txt", "ib_review.txt"],
-            "ib_situation": ["ib_common.txt", "ib_decree.txt"],
+            "review": ["evidence_statuses.txt", "gov_common.txt", "gov_review.txt"],
+            "decree": ["evidence_statuses.txt", "gov_common.txt", "gov_decree.txt"],
+            "ib_review": ["evidence_statuses.txt", "ib_common.txt", "ib_review.txt"],
+            "ib_situation": ["evidence_statuses.txt", "ib_common.txt", "ib_decree.txt"],
         }
         for mode, files in expected.items():
             with self.subTest(mode=mode):
@@ -83,7 +85,7 @@ class InstructionDomainRoutingTests(unittest.TestCase):
         self.assertEqual(names(instructions.paths_for_record({
             "document_kind": "ib",
             "action": "ogp_referral_request",
-        })), ["ib_common.txt", "ib_review.txt"])
+        })), ["evidence_statuses.txt", "ib_common.txt", "ib_review.txt"])
         self.assertEqual(names(instructions.paths_for_record({
             "document_kind": "appeal_ogp",
             "action": "ogp_appeal",

@@ -277,7 +277,7 @@ Native keyboard-focus handoff for the embedded Chromium child.
 | `audit_export` | 1592–1714 | Безопасный аудит вложений: статусы/счётчики/размеры без имён файлов. |
 | `Константы и настройки #22` | 1721–1730 | Значения уровня модуля и таблицы конфигурации. |
 
-## Level 1 · `build_route_index.py` · lines 1–253
+## Level 1 · `build_route_index.py` · lines 1–259
 
 Build the three-level, code-free route index for this release.
 
@@ -285,17 +285,17 @@ Build the three-level, code-free route index for this release.
 
 | Name | Lines | Purpose |
 |---|---:|---|
-| `_display_name` | 56–57 | Обработчик «display name» в составе приложения. |
-| `_doc` | 60–66 | Обработчик «doc» в составе приложения. |
-| `_callables` | 69–88 | Обработчик «callables» в составе приложения. |
-| `_callables.visit` | 72–86 | Обработчик «visit» в составе приложения. |
-| `_module_fragments` | 91–118 | Обработчик «module fragments» в составе приложения. |
-| `_selected_fragments` | 121–160 | Обработчик «selected fragments» в составе приложения. |
-| `_selected_fragments.visit` | 128–141 | Обработчик «visit» в составе приложения. |
-| `_release_name` | 163–168 | Derive the displayed release from this versioned source directory. |
-| `_release_date` | 171–180 | Use the version's declared preparation/release date when available. |
-| `build` | 183–242 | Обработчик «build» в составе приложения. |
-| `main` | 245–249 | Обработчик «main» в составе приложения. |
+| `_display_name` | 62–63 | Обработчик «display name» в составе приложения. |
+| `_doc` | 66–72 | Обработчик «doc» в составе приложения. |
+| `_callables` | 75–94 | Обработчик «callables» в составе приложения. |
+| `_callables.visit` | 78–92 | Обработчик «visit» в составе приложения. |
+| `_module_fragments` | 97–124 | Обработчик «module fragments» в составе приложения. |
+| `_selected_fragments` | 127–166 | Обработчик «selected fragments» в составе приложения. |
+| `_selected_fragments.visit` | 134–147 | Обработчик «visit» в составе приложения. |
+| `_release_name` | 169–174 | Derive the displayed release from this versioned source directory. |
+| `_release_date` | 177–186 | Use the version's declared preparation/release date when available. |
+| `build` | 189–248 | Обработчик «build» в составе приложения. |
+| `main` | 251–255 | Обработчик «main» в составе приложения. |
 
 ### Level 3 · Other fragments
 
@@ -305,9 +305,9 @@ Build the three-level, code-free route index for this release.
 | `Импорты #2` | 2–2 | Подключение библиотек и внутренних модулей. |
 | `Импорты #3` | 4–8 | Подключение библиотек и внутренних модулей. |
 | `Константы и настройки #4` | 10–12 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #5` | 14–28 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #6` | 30–53 | Значения уровня модуля и таблицы конфигурации. |
-| `Точка входа #7` | 252–253 | Запуск приложения при непосредственном вызове файла. |
+| `Константы и настройки #5` | 14–33 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #6` | 35–59 | Значения уровня модуля и таблицы конфигурации. |
+| `Точка входа #7` | 258–259 | Запуск приложения при непосредственном вызове файла. |
 
 ## Level 1 · `chat_ready.py` · lines 1–196
 
@@ -590,7 +590,7 @@ doc_layout.py — нумерация постановлений и раскла�
 | `Константы и настройки #12` | 581–581 | Значения уровня модуля и таблицы конфигурации. |
 | `Константы и настройки #13` | 617–617 | Значения уровня модуля и таблицы конфигурации. |
 
-## Level 1 · `doc_render.py` · lines 1–1617
+## Level 1 · `doc_render.py` · lines 1–1609
 
 doc_render.py — постановление в PNG формата A4 (v27).
 
@@ -651,9 +651,9 @@ doc_render.py — постановление в PNG формата A4 (v27).
 | `_render_document_layout.ensure` | 1390–1412 | Перенос на новую страницу, если блок не помещается. |
 | `_render_document_layout.para` | 1414–1474 | Абзац документа. |
 | `_render_document_layout.section` | 1483–1494 | Ключевое слово раздела — по центру листа (v37). |
-| `render_document` | 1560–1598 | Render A4 pages by default, or reflow the document onto one tall canvas. |
-| `save_pages` | 1601–1608 | Save renderer output using per-page or continuous PNG naming. |
-| `render_to_png` | 1611–1617 | Обработчик «render to png» в составе приложения. |
+| `render_document` | 1560–1590 | Render A4 pages by default, or reflow the document onto one tall canvas. |
+| `save_pages` | 1593–1600 | Save renderer output using per-page or continuous PNG naming. |
+| `render_to_png` | 1603–1609 | Обработчик «render to png» в составе приложения. |
 
 ### Level 3 · Other fragments
 
@@ -897,7 +897,7 @@ Legalyze Encrypt Tool — шифрование готового PDF-промта
 | `Прочая логика модуля #3` | 14–29 | Инициализация и другие фрагменты вне функций/методов. |
 | `Точка входа #4` | 109–112 | Запуск приложения при непосредственном вызове файла. |
 
-## Level 1 · `gov_case.py` · lines 1–7636
+## Level 1 · `gov_case.py` · lines 1–7895
 
 gov_case.py — дело по обращению №X: состояния, этапы, артефакты (v42).
 
@@ -905,257 +905,260 @@ gov_case.py — дело по обращению №X: состояния, эт�
 
 | Name | Lines | Purpose |
 |---|---:|---|
-| `_normalize_stage_kind` | 194–199 | Узел цепочки приводится к виду этапа; виды этапов не меняются. |
-| `stage_meta` | 202–204 | Описание этапа (для незнакомого вида — описание санкции). |
-| `close_document_title` | 207–214 | Distinct route-specific title for the final closing document. |
-| `stage_short` | 217–219 | Короткое имя этапа для имён файлов. |
-| `stage_title` | 222–223 | Обработчик «stage title» в составе приложения. |
-| `doc_type_slug` | 230–250 | Вид решения для имени файла: «отказе-в-принятии-обращения» (v49). |
-| `stage_stem` | 253–286 | Имя файла документа этапа: «AG-1_Постановление_Этап_1_принятие…» (v49). |
-| `node_step_label` | 289–331 | Подпись подэтапа для имени папки: «истребование», «вызов-на-допрос». |
-| `node_folder` | 334–357 | Папка узла: v66 — новая схема, иначе прежняя «этап-N — label». |
-| `ib_petition_folder` | 360–368 | Descriptive-only folder for the standalone IB→OGP petition. |
-| `node_folder_guess` | 371–406 | Папка узла ДО разбора ответа ИИ (v67, находка 2). |
-| `node_stem` | 409–432 | Имя постановления без страниц: v66 — «0001-2 — Этап 2.1 — истребование». |
-| `node_doc_number` | 435–441 | Номер постановления узла: v66 — «0001-2», иначе прежний номер формы. |
-| `stage_index_for` | 444–462 | Номер этапа для имени файла: место этапа в цепочке дела (v43). |
-| `stage_folder` | 465–486 | Папка этапа постановления (v51/v53). |
-| `parse_intake_answer` | 515–532 | Результат проверки ИИ + состояние дела (обёртка над данными). |
-| `intake_block_present` | 535–536 | Обработчик «intake block present» в составе приложения. |
-| `GovCase.new_numbering` | 729–731 | Дело создано в v66 — действуют номера `0001` / `0001-N`. |
-| `GovCase.has_issued_document` | 733–749 | Номер базы уже использован документом и не должен меняться. |
-| `GovCase.has_issued_document.contains_issued` | 741–748 | Обработчик «contains issued» в составе приложения. |
-| `GovCase.ensure_doc_base` | 751–765 | Keep the editable shared case number; suggest one only when blank. |
-| `GovCase.doc_number_for` | 767–823 | Номер постановления узла: «0001-2» (индекс фиксируется в деле). |
-| `GovCase.doc_index_table` | 825–827 | Копия зафиксированных индексов (для журнала и тестов). |
-| `GovCase.auto_document_state` | 831–840 | Состояние автоматического запроса постановления узла. |
-| `GovCase.set_auto_document` | 842–844 | Отметить состояние автозапроса в узле (сохраняется в `case.json`). |
-| `GovCase.auto_document_due` | 846–881 | Нужен ли автоматический запрос постановления по этому узлу. |
-| `GovCase.stage_folder_v66` | 883–940 | Папка этапа по правилам v66 (с подпапкой цепочки для этапа 2). |
-| `GovCase._node_folder_in_use` | 942–964 | Уже созданная папка ЭТОГО узла: «Этап 1.3 — …» (v84, находка 2). |
-| `GovCase._rewrite_folder_paths` | 966–1007 | Папка узла переименована — записи дела смотрят на новое имя (v92). |
-| `GovCase._rewrite_folder_paths.fixed` | 983–998 | Обработчик «fixed» в составе приложения. |
-| `GovCase.active_chain` | 1011–1018 | Активный вариант цепочки этапа 2 ({} — цепочек ещё нет). |
-| `GovCase.use_chain` | 1020–1035 | Переключиться на другой вариант цепочки, не теряя прогресс (v62). |
-| `GovCase._drop_intake_duplicate` | 1037–1071 | Удалить из плана повтор уже существующего первого шага. |
-| `GovCase.apply_chains` | 1073–1140 | Сохраняет варианты цепочки из ответа ИИ, не теряя прогресс (v62). |
-| `GovCase._ib_is_petition_step` | 1144–1147 | Обработчик «ib is petition step» в составе приложения. |
-| `GovCase.sync_ib_route_steps` | 1149–1195 | Keep the OGP petition as a flexible first step only while relevant. |
-| `GovCase.ib_can_publish_document` | 1197–1211 | Before transfer only an active OGP petition may be issued. |
-| `GovCase._with_adaptive_chain` | 1213–1242 | Адаптивный вариант рядом с вариантами ИИ (v68, решение `from_first`). |
-| `GovCase.set_custom_order` | 1244–1248 | Ручной порядок цепочки (v62) — его согласует ИИ. |
-| `GovCase.apply_new_order` | 1250–1383 | Применяет согласованный ИИ порядок к оставшимся подэтапам (v62). |
-| `GovCase.work_node` | 1385–1402 | Узел цепочки: этап 1, подэтап 2.N или этап 3 (v62). |
-| `GovCase.set_work_node` | 1404–1443 | Записать узел (ввод прокурора, ответ ИИ, PNG, «устарело»). |
-| `GovCase.set_node_input` | 1445–1468 | Ввод прокурора (поле 1). |
-| `GovCase.clear_node` | 1470–1481 | Обработчик «clear node» в составе приложения. |
-| `GovCase.clarify_node` | 1490–1492 | Состояние уточнений узла: раунды, стоп-кран, последний ответ ИИ. |
-| `GovCase.archived_clarification` | 1494–1503 | Последнее уточнение, не перенесённое в новый порядок цепочки. |
-| `GovCase.apply_clarify_answer` | 1505–1818 | Ответ ИИ на заявку уточнения — раунд с вопросами (или «достаточно»). |
-| `GovCase.prosecutor_texts` | 1820–1849 | Собственные тексты прокурора дела (v81, `destination_checked`). |
-| `GovCase.prosecutor_texts.add` | 1829–1832 | Обработчик «add» в составе приложения. |
-| `GovCase.set_clarify_answers` | 1851–1908 | Ответы прокурора на вопросы раунда + свободный ввод (слой 2 окна). |
-| `GovCase.close_clarify` | 1910–1920 | Стоп-кран: «Достаточно — действовать по имеющейся информации». |
-| `GovCase.clarify_round_label` | 1922–1925 | Метка следующего раунда узла: «2.1-2», «2.1-3», «3-2». |
-| `GovCase.operator_answer_prefix` | 1933–1936 | Метка ответа пользователя, используемая в памяти и заявках. |
-| `GovCase.set_dossier_links` | 1938–1951 | Сохранить ручные записи статической формы материалов v99. |
-| `GovCase.dossier_links_answered` | 1953–1956 | Ручная форма материалов сохранена или пользователь выбрал пропуск. |
-| `GovCase.dossier_links_due` | 1958–1966 | Нужна ли статическая форма материалов перед итоговым «Делом». |
-| `GovCase.dossier_page_rows` | 1968–1980 | Ответ раунда «Дело-Уточнение» по страницам постановлений (v87, п.1). |
-| `GovCase.dossier_links_per_page_due` | 1982–1993 | Нужен ли раунд «Дело-Уточнение» ради раскладки ПО СТРАНИЦАМ (v87). |
-| `GovCase.dossier_links_lines` | 1995–2016 | Строки ссылок, которые дал прокурор (каждая — отдельная ссылка). |
-| `GovCase.prosecutor_answer_rows` | 2020–2079 | Ответы прокурора на уточнения всех узлов: (узел, раунд, вопрос, ответ). |
-| `GovCase.prosecutor_answer_lines` | 2081–2124 | Служебные строки ответов прокурора — по одной на ответ, без дублей. |
-| `GovCase.remember_prosecutor_answers` | 2126–2157 | Дописать ответы прокурора в «Решение прокурора» (без дублей). |
-| `GovCase.remember_ai_facts_with_answers` | 2159–2184 | `remember_ai_facts` + сохранение служебных строк прокурора (v86). |
-| `GovCase.status_label` | 2188–2197 | Обработчик «status label» в составе приложения. |
-| `GovCase.status_color` | 2199–2200 | Обработчик «status color» в составе приложения. |
-| `GovCase.accepted` | 2202–2204 | Обращение принято к производству (можно писать обстоятельства). |
-| `GovCase.refused` | 2206–2207 | Обработчик «refused» в составе приложения. |
-| `GovCase.can_measure` | 2209–2217 | Этап санкции открыт только после принятия обращения. |
-| `GovCase.prosecutor_facts` | 2219–2227 | ВСЁ содержимое блоков «Обстоятельства» одним текстом. |
-| `GovCase._facts_text` | 2230–2255 | Собирает текст обстоятельств из четырёх частей формы. |
-| `GovCase.has_facts` | 2257–2258 | Обработчик «has facts» в составе приложения. |
-| `GovCase.own_facts` | 2266–2287 | Только то, что в блоках написал человек (v56). |
-| `GovCase.own_facts_text` | 2289–2291 | «Обстоятельства» прокурора для заявки — только правки человека. |
-| `GovCase.remember_ai_facts` | 2293–2296 | Запоминает, что в блоки записал ИИ (v56). |
-| `GovCase.clear_facts` | 2298–2302 | Очищает блоки обстоятельств и память о тексте ИИ (v56). |
-| `GovCase.plan` | 2306–2320 | Запланированная цепочка этапов (v43). |
-| `GovCase.next_stage` | 2322–2332 | Следующий невыполненный этап: {kind, index} (или пустой словарь). |
-| `GovCase.intake_checked` | 2334–2344 | «Проверка ИИ» уже выполнена по этому обращению (v43). |
-| `GovCase.open_stage_kind` | 2346–2363 | Какой этап открывается по делу (v43). |
-| `GovCase.stage_number` | 2365–2377 | Номер этапа для файлов и папок (см. |
-| `GovCase.case_mode` | 2379–2381 | Режим дела: «review» или «decree» (v80, пункт 4.1). |
-| `GovCase.add_stage` | 2383–2391 | Добавляет этап в цепочку (если такого ещё нет). |
-| `GovCase.mark_stage` | 2393–2406 | Отмечает этап выполненным и запоминает артефакты. |
-| `GovCase.stage_by_kind` | 2408–2412 | Обработчик «stage by kind» в составе приложения. |
-| `GovCase.apply_intake` | 2416–2457 | Применяет результат проверки ИИ к состоянию дела (v42). |
-| `GovCase.set_outcome` | 2461–2490 | Исход этапа 1 (v60): один из пяти, см. |
-| `GovCase.apply_plan` | 2492–2540 | План этапа 2 из ответа ИИ (v60). |
-| `GovCase.add_work_step` | 2542–2555 | Прокурор добавляет свой шаг в цепочку (ТЗ: «вносить этапы самому»). |
-| `GovCase.remove_work_step` | 2557–2587 | Убирает шаг из активной цепочки (например, ходатайство IB). |
-| `GovCase.mark_work_step` | 2589–2617 | Завершить шаг, с документом или как формальное действие без него. |
-| `GovCase.sync_work_state` | 2619–2670 | v72: привести состояние дела в согласие с выполненными этапами. |
-| `GovCase.add_production_ref` | 2674–2692 | Link a separately stored production without merging its file history. |
-| `GovCase.production_reference` | 2694–2702 | Resolve an explicitly selected branch, or a sole unambiguous link. |
-| `GovCase.set_dossier` | 2704–2718 | Записать состояние итогового дела (заявка, ответ, PNG, HTML). |
-| `GovCase.dossier_number` | 2720–2722 | Номер делопроизводства итогового дела (`DJA-16112026DG-01`). |
-| `GovCase.reserved_dossier_number` | 2724–2739 | Номер делопроизводства, НАЗНАЧЕННЫЙ делу заранее (v91). |
-| `GovCase.dossier_printed` | 2741–2744 | Дело напечатано: PNG собран и страница HTML лежит рядом. |
-| `GovCase.dossier_last_node` | 2746–2776 | Последний выполненный документ общей цепочки (v106). |
-| `GovCase.dossier_due` | 2778–2798 | Пора формировать «Дело» после завершения всех действий цепочки. |
-| `GovCase.ensure_as_step` | 2800–2824 | Append the optional AS warrant after the HTML dossier, only for new cases. |
-| `GovCase.dossier_retry_allowed` | 2826–2828 | Повтор заявки дела ещё не исчерпан (один автоповтор, как у плана). |
-| `GovCase.dossier_clarify_allowed` | 2830–2837 | «Дело-уточнение» ещё не запрашивалось по этому делу (v80). |
-| `GovCase.add_dossier_history` | 2839–2849 | Журнал сборок дела: номер, дата, PNG, HTML (для `-01`, `-02`, …). |
-| `GovCase.current_plan` | 2851–2864 | Шаги активного варианта цепочки (v63). |
-| `GovCase.next_work_step` | 2866–2886 | Номер первого невыполненного шага этапа 2 (0 — все сделаны). |
-| `GovCase.work_done` | 2888–2889 | Обработчик «work done» в составе приложения. |
-| `GovCase.current_work_step` | 2891–2900 | Шаг этапа 2, с которым работает прокурор (пусто — цепочки нет). |
-| `GovCase.etap3_ready` | 2902–2914 | Этап 3: принятие + все шаги этапа 2 пройдены (ТЗ, п. |
-| `GovCase.etaps_summary` | 2916–2932 | Короткая строка состояния цепочки для формы и списка обращений. |
-| `GovCase.apply_keywords` | 2934–2951 | Сохраняет реквизиты обращения, присланные ИИ (v49). |
-| `GovCase.keyword` | 2953–2955 | Реквизит обращения из ответа ИИ (пусто — ИИ его не назвал). |
-| `GovCase.set_stage_kind` | 2957–2961 | Запоминает этап, выбранный прокурором (v43). |
-| `GovCase.set_status` | 2963–2966 | Обработчик «set status» в составе приложения. |
-| `GovCase.close_work` | 2968–2983 | Закрывает обращение как отработанное (v63). |
-| `GovCase.set_recommendations` | 2985–2996 | Рекомендации ИИ прокурору (блок «РЕКОМЕНДАЦИИ» ответа этапа 1). |
-| `GovCase.is_used` | 2998–3028 | Есть ли в деле содержание (v67, п.1 обратной связи 66v). |
-| `GovCase.touch` | 3030–3031 | Обработчик «touch» в составе приложения. |
-| `GovCase.human_updated` | 3033–3035 | Обработчик «human updated» в составе приложения. |
-| `GovCase.to_dict` | 3039–3040 | Обработчик «to dict» в составе приложения. |
-| `GovCase.from_dict` | 3043–3148 | Обработчик «from dict» в составе приложения. |
-| `GovCase.label` | 3150–3157 | Строка списка: «№1 · Lordik Claw · В процессе». |
-| `stage_progress` | 3161–3177 | Сколько этапов пройдено и какой следующий (v43). |
-| `intake_summary` | 3180–3205 | Реквизиты обращения, названные ИИ: «заявитель X 34074; нарушитель Y». |
-| `case_row` | 3208–3276 | Одна строка стартового окна «Обращения» (v43). |
-| `decree_plan_titles` | 3279–3294 | v87 (`title_without_appeal`): шаги цепочки надзорного режима хранятся без слова «обращение» — имена приходят от ИИ из общего промта и иначе печатаются в заголовках постановлений («О возбуждении уголовного дела по обращению» при том, что обращения в надзорном режиме нет). |
-| `case_rows` | 3297–3299 | Все дела для стартового окна, свежие сверху (v43). |
-| `_clean` | 3302–3303 | Обработчик «clean» в составе приложения. |
-| `_key` | 3306–3307 | Обработчик «key» в составе приложения. |
-| `_gov_title_key` | 3310–3312 | Comparison key for Government titles across prefixed legacy records. |
-| `question_key` | 3324–3335 | Ключ вопроса раунда для сравнения с вопросами прежних раундов. |
-| `asked_question_keys` | 3338–3350 | Ключи вопросов, которые ИИ уже задавал прокурору в раундах узла. |
-| `prior_question_answer` | 3353–3382 | Последний сохранённый ответ на тот же вопрос, если он есть. |
-| `_semantic_question_signature` | 3395–3442 | Крупные смысловые слоты + содержательные слова вопроса (v94). |
-| `semantically_same_question` | 3445–3460 | Консервативно сопоставить вопрос с перефразированным вопросом (v94). |
-| `_answer_covered_slots` | 3463–3502 | Оценить, какие явно названные слоты покрывает сохранённый ответ. |
-| `_answer_rows_with_questions` | 3505–3532 | Yield saved answers paired with their original question text. |
-| `question_missing_answered_slots` | 3535–3570 | Rewrite a compound query to ask only slots still missing (v94). |
-| `prior_semantic_question_answer` | 3573–3585 | Найти ответ на семантически тот же и полностью покрытый вопрос. |
-| `repeated_questions` | 3588–3597 | Вопросы с уже сохранённым ответом, включая смысловые перефразы. |
-| `_step_stems` | 3621–3628 | Осмысленные основы слов названия шага (первые `_STEP_STEM` символов). |
-| `should_defer_plan_after_clarify` | 3631–3634 | Не применять новый план поверх ещё не отвеченных вопросов раунда. |
-| `_same_step` | 3637–3659 | Один и тот же шаг цепочки, даже если ИИ назвал его чуть иначе (v71). |
-| `answer_line` | 3668–3678 | Строка ответа прокурора на вопрос раунда (v68). |
-| `_sentence` | 3681–3686 | Закрывает предложение точкой, чтобы части не склеивались (v42). |
-| `_rmtree_if_empty` | 3689–3716 | Убирает каталог, если он пуст (в том числе пустыми подкаталогами). |
-| `parse_applicant` | 3719–3731 | Имя заявителя из обращения — для подписи в списке дел. |
-| `GovCaseStore.__init__` | 3747–3750 | Обработчик «init» в составе приложения. |
-| `GovCaseStore.folder` | 3752–3754 | Обработчик «folder» в составе приложения. |
-| `GovCaseStore.path` | 3756–3757 | Обработчик «path» в составе приложения. |
-| `GovCaseStore.wrapper_name` | 3761–3768 | Точное имя корневой папки выбранного ведомственного маршрута. |
-| `GovCaseStore.legacy_folder_name` | 3770–3778 | Прежнее имя папки дела: «Обращение №1» / «Постановление прокурора №1». |
-| `GovCaseStore.appeal_folder` | 3780–3796 | Папка обращения в корне документов: `Обращение №1` (v53). |
-| `GovCaseStore.save` | 3798–3832 | Пишет дело на диск. |
-| `GovCaseStore.purge_empty` | 3834–3889 | Убирает «фантомные» дела, которые уже успели появиться (v67, п.1). |
-| `GovCaseStore.merge_save` | 3891–3921 | Обновить ОТДЕЛЬНЫЕ поля дела, не затирая остальные (v66). |
-| `GovCaseStore.load` | 3923–3930 | Обработчик «load» в составе приложения. |
-| `GovCaseStore.delete` | 3932–3938 | Обработчик «delete» в составе приложения. |
-| `GovCaseStore.find` | 3940–3954 | Дело по номеру или `None`, если номер пустой/некорректный (v43.4). |
-| `GovCaseStore.items` | 3956–3966 | Все дела, свежие сверху. |
-| `GovCaseStore.labels` | 3968–3969 | Обработчик «labels» в составе приложения. |
-| `GovCaseStore.next_number` | 3971–3982 | Следующий номер дела: максимальный + 1 (по всем делам). |
-| `GovCaseStore.dossier_registry_path` | 3992–3994 | Файл реестра порядковых номеров дел раздела Government (v91). |
-| `GovCaseStore.read_dossier_registry` | 3996–4024 | Назначенные суффиксы по ключу (инициалы, порядковый номер). |
-| `GovCaseStore.reserve_dossier_seq` | 4026–4052 | Зарезервировать порядковый суффикс в пространстве инициалов. |
-| `GovCaseStore.release_dossier_seq` | 4054–4093 | Освободить резерв; без инициалов удаляет только однозначное совпадение. |
-| `GovCaseStore.used_dossier_seqs` | 4095–4122 | Занятые суффиксы для инициалов в общем реестре двух режимов. |
-| `GovCaseStore.reserve_criminal_case_number_if_needed` | 4124–4148 | Reserve only when source facts or the active plan indicate a criminal case. |
-| `GovCaseStore.reserve_criminal_case_number` | 4150–4169 | Reserve an exact criminal-file number once across route stores. |
-| `GovCaseStore.reserve_dossier_number` | 4171–4243 | Назначить делу номер делопроизводства и записать его (v91). |
-| `GovCaseStore.next_dossier_seq` | 4245–4265 | ПЕРВЫЙ СВОБОДНЫЙ суффикс итогового дела для инициалов (v108.3). |
-| `GovCaseStore.find_by_appeal` | 4267–4275 | Дело по номеру обращения с форума (если такой уже заведён). |
-| `GovCaseStore.open_or_create` | 4277–4304 | Открывает дело по тексту обращения или заводит новое. |
-| `GovCaseStore.used_doc_bases` | 4306–4315 | Общие номера других дел; используются только для подсказки (v66). |
-| `_migrated_direction_lines` | 4341–4365 | Ответы отменённого раунда v85 — служебными строками памяти дела (v86). |
-| `document_title_from_text` | 4400–4420 | Название постановления из текста документа (v87, п.1). |
-| `folder_document_title` | 4423–4436 | Название постановления, напечатанного в папке узла (v87, п.1). |
-| `_natural_key` | 4450–4454 | Ключ естественной сортировки: «0001-2» раньше «0001-10». |
-| `case_png_root` | 4463–4474 | Папка дела в корне документов — откуда берутся страницы .png (v88). |
-| `step_link_rows` | 4477–4512 | Страницы .png ПРЕДЫДУЩЕГО шага и их прямые адреса (v88). |
-| `step_link_lines` | 4515–4531 | Адреса страниц постановления шага, которые прокурор уже дал: {строка: адрес}. |
-| `step_link_section` | 4534–4551 | Раздел заявки: ссылки на страницы постановления предыдущего шага (v88). |
-| `remember_step_links` | 4554–4586 | Записать адреса страниц шага в данные дела (v88). |
-| `rename_node_folder` | 4607–4622 | Переименовать папку узла вместе с файлами: число файлов, -1 — не вышло. |
-| `step_folder_has_document` | 4625–4634 | В папке шага есть напечатанный документ (.png или .html). |
-| `unrealized_step_folders` | 4637–4655 | Папки шагов дела без документа: [(номер шага, папка)] по возрастанию. |
-| `drop_unrealized_step_folders` | 4658–4696 | Удалить папки нереализованных шагов (v92, п.6, п.8, п.17, п.19). |
-| `png_page_rows` | 4699–4850 | Страницы .png постановлений дела ПО ПОРЯДКУ (v87, п.1). |
-| `plan_title_by_number` | 4853–4879 | Название постановления по номеру документа («0001-2») (v87, п.1). |
-| `parse_page_answer_row` | 4882–4896 | Строка ответа «Дело-Уточнение»: (страница .png, адрес) (v87, п.1). |
-| `parse_dossier_links` | 4899–4918 | Разбор ответа раунда «Уточнение дела»: (строки, ссылки) (v86, п.3). |
-| `dossier_links_text` | 4921–4957 | Содержимое «Уточнение дела.txt»: вопрос клиента и ответ прокурора (v86). |
-| `gap_request` | 4960–5072 | v81 (`no_intake_gap_round`): первый запрос режима постановления. |
-| `ib_pending_route_result` | 5080–5098 | Keep a pending IB petition route from inheriting Government closure. |
-| `parse_ib_route_status` | 5101–5114 | Read only the explicit route declaration returned after the user's answer. |
-| `parse_ib_route_answer` | 5117–5121 | Обработчик «parse ib route answer» в составе приложения. |
-| `ib_redirect_assessment_confirmed` | 5124–5131 | The Government→IB redirect preflight must explicitly pass both gates. |
-| `ib_clarify_preflight_answer_complete` | 5138–5143 | The explicit IB block terminator closes this service answer immediately. |
-| `parse_ib_clarify_preflight` | 5146–5220 | Parse one explicit IB preflight stage; absent evidence is never approval. |
-| `parse_ib_clarify_preflight.field` | 5156–5159 | Обработчик «field» в составе приложения. |
-| `parse_ib_clarify_preflight.has_citation` | 5161–5164 | Обработчик «has citation» в составе приложения. |
-| `ib_clarify_preflight_complete` | 5223–5232 | Has this IB node received both ordered legal/competence assessments? |
-| `ib_clarify_preflight_authorized` | 5235–5246 | Whether the screening explicitly confirmed every preflight condition. |
-| `ib_preflight_status_label` | 5249–5258 | Plain-language status shown to the operator after the two-part check. |
-| `ib_clarify_preflight_summary` | 5261–5274 | Readable overview: regulation and competence are separate findings. |
-| `classify_ib_route_answer` | 5277–5308 | Classify an explicit answer to the first, single IB route question. |
-| `ib_route_from_clarify_answers` | 5311–5324 | Extract the route only from an explicit answer to a route question. |
-| `ib_petition_route_pending` | 5327–5343 | True only for an IB appeal's first-step request awaiting OGP transfer. |
-| `ib_clarify_has_unanswered_questions` | 5346–5355 | IB appeal step 1 has questions in its latest round not answered yet. |
-| `ib_petition_default_slots` | 5358–5398 | Fields fixed for an IB→OGP petition; these are not clarification facts. |
-| `ib_petition_defaults_text` | 5401–5414 | Known defaults for a pending OGP petition; date refreshes per request. |
-| `ib_clarify_preflight_request` | 5417–5520 | Build one ordered, read-only IB assessment request for a single phase. |
-| `intake_request` | 5523–5859 | Текст запроса в чат: «проверь обращение и скажи, принято или отказано». |
-| `node_request` | 5863–6001 | Заявка в ИИ по конкретному узлу: этап 1, подэтап 2.N или этап 3 (v62). |
-| `criminal_case_number_lines` | 6004–6011 | Tell every document/clarification request the registered criminal number. |
-| `_number_lines` | 6014–6027 | Строка номера постановления для заявки узла (v66, критерий 15). |
-| `dossier_number_lines` | 6038–6059 | Строка назначенного номера делопроизводства для заявок итога (v91). |
-| `reserve_dossier_number_for` | 6062–6079 | Назначить делу номер делопроизводства ПЕРЕД заявкой итога (v91). |
-| `_facts_lines` | 6082–6103 | Блоки «Обстоятельства» прокурора для заявки (v66). |
-| `_decree` | 6146–6148 | Дело надзорного режима (постановление прокурора)? |
-| `_shown` | 6151–6164 | Шаг в нумерации окна: «2.1» → «Шаг 2» (v88, решение `flat_chain`). |
-| `_step_word` | 6167–6172 | Шаг строчными для текста заявки: «шаг 2», «описание ситуации». |
-| `_chain_of` | 6175–6182 | Родительный падеж: «цепочки шагов» (v88, решение `flat_chain`). |
-| `_final_word` | 6185–6192 | Чем заканчивается работа по делу: «итоговое дело» (v88). |
-| `_check_word` | 6195–6197 | Служебный блок проверки: «проверки обращения» / «проверки ситуации». |
-| `_chains_of` | 6200–6202 | «цепочки шагов» — список служебных блоков заявки (v88). |
-| `_variants_of` | 6205–6211 | «цепочек-вариантов шагов» (v88, решение `keep_chain_variants`). |
-| `_plan_header` | 6214–6216 | Заголовок раздела текущего порядка шагов в заявке (v88). |
-| `_plan_rows` | 6219–6229 | «УЖЕ ВЫНЕСЕНО ПО ДЕЛУ» / «ОСТАЛОСЬ ПО ПЛАНУ» в нумерации окна (v88). |
-| `node_document_request` | 6232–6531 | Заявка кнопки «Сформировать»: ДОКУМЕНТ по узлу (v64). |
-| `step_outcome_lines` | 6559–6578 | Строки заявки: итог шага — служебным блоком вне постановления (v91). |
-| `doc_placeholder` | 6581–6592 | Напоминание о формате документа (маркеры заданы в промте). |
-| `separate_document_rule` | 6595–6617 | Отдельный документ — отдельный шаг цепочки, его печатают в .png (v92). |
-| `reorder_request` | 6620–6652 | Заявка «согласовать новый порядок» цепочки этапа 2 (v62). |
-| `missing_requisites` | 6666–6696 | Чего не хватает перед первым постановлением (v87, п.2). |
-| `missing_requisites.blank` | 6679–6681 | Обработчик «blank» в составе приложения. |
-| `intake_clarify_due` | 6699–6725 | Поднимать ли раунд «Этап 1-Уточнение» (v87, п.2). |
-| `intake_clarify_label` | 6728–6739 | Подпись раунда перед первым постановлением (v87 п.2, v88 `flat_chain`). |
-| `intake_clarify_request_name` | 6742–6744 | Имя файла заявки раунда: «Этап 1-Уточнение.txt» (v87, п.2). |
-| `intake_clarify_request` | 6747–6836 | Заявка раунда «Этап 1-Уточнение»: вопросы о недостающем (v87, п.2). |
-| `clarify_request` | 6839–7340 | Заявка раунда уточнения: «ЗАЯВКА НА УТОЧНЕНИЕ ШАГА 2 …» (v68, v88). |
-| `adaptive_request` | 7343–7425 | Заявка кнопки «Адаптировать цепочку» (v68, решение пользователя `smart`). |
-| `clarify_shown_label` | 7428–7438 | Метка раунда уточнения в нумерации окна: «2.1-2» → «2-2» (v88). |
-| `clarify_request_name` | 7441–7454 | Имя файла заявки уточнения в папке этапа: «Уточнение 1.1-2.txt». |
-| `stage_artifacts` | 7457–7495 | Складывает ответ ИИ этапа: текст, поля и PNG — в свою папку (v42). |
-| `stage_kind_for_gov_stage` | 7529–7531 | Вид этапа дела по этапу документа («1. |
-| `gov_stage_for_kind` | 7534–7541 | Этап документа по виду этапа дела (v49). |
-| `stage_kind_for_node` | 7544–7563 | Вид этапа дела по узлу цепочки: «1» / «2.N» / «3» (v62.3). |
-| `primary_stage_kind` | 7566–7570 | Этап для печати документа об отказе: всегда этап первичного решения. |
-| `stage_block_reason` | 7573–7581 | Почему этот этап нельзя печатать по состоянию дела (пусто — можно). |
-| `stage_is_ready` | 7584–7589 | Доступен ли этап в списке (v43.2: отказ не блокирует этап 1). |
-| `dossier_form_state` | 7592–7636 | Восстановить статическую форму материалов из сохранённых ручных данных. |
+| `_normalize_stage_kind` | 195–200 | Узел цепочки приводится к виду этапа; виды этапов не меняются. |
+| `stage_meta` | 203–205 | Описание этапа (для незнакомого вида — описание санкции). |
+| `close_document_title` | 208–215 | Distinct route-specific title for the final closing document. |
+| `stage_short` | 218–220 | Короткое имя этапа для имён файлов. |
+| `stage_title` | 223–224 | Обработчик «stage title» в составе приложения. |
+| `doc_type_slug` | 231–251 | Вид решения для имени файла: «отказе-в-принятии-обращения» (v49). |
+| `stage_stem` | 254–287 | Имя файла документа этапа: «AG-1_Постановление_Этап_1_принятие…» (v49). |
+| `node_step_label` | 290–332 | Подпись подэтапа для имени папки: «истребование», «вызов-на-допрос». |
+| `node_folder` | 335–358 | Папка узла: v66 — новая схема, иначе прежняя «этап-N — label». |
+| `ib_petition_folder` | 361–369 | Descriptive-only folder for the standalone IB→OGP petition. |
+| `node_folder_guess` | 372–407 | Папка узла ДО разбора ответа ИИ (v67, находка 2). |
+| `node_stem` | 410–433 | Имя постановления без страниц: v66 — «0001-2 — Этап 2.1 — истребование». |
+| `node_doc_number` | 436–442 | Номер постановления узла: v66 — «0001-2», иначе прежний номер формы. |
+| `stage_index_for` | 445–463 | Номер этапа для имени файла: место этапа в цепочке дела (v43). |
+| `stage_folder` | 466–487 | Папка этапа постановления (v51/v53). |
+| `parse_intake_answer` | 516–533 | Результат проверки ИИ + состояние дела (обёртка над данными). |
+| `intake_block_present` | 536–537 | Обработчик «intake block present» в составе приложения. |
+| `GovCase.new_numbering` | 733–735 | Дело создано в v66 — действуют номера `0001` / `0001-N`. |
+| `GovCase.has_issued_document` | 737–753 | Номер базы уже использован документом и не должен меняться. |
+| `GovCase.has_issued_document.contains_issued` | 745–752 | Обработчик «contains issued» в составе приложения. |
+| `GovCase.ensure_doc_base` | 755–769 | Keep the editable shared case number; suggest one only when blank. |
+| `GovCase.doc_number_for` | 771–836 | Номер постановления узла: «0001-2» (индекс фиксируется в деле). |
+| `GovCase.allocate_linked_document_number` | 838–858 | Allocate the next number from the source material's shared 0001-N series. |
+| `GovCase.doc_index_table` | 860–862 | Копия зафиксированных индексов (для журнала и тестов). |
+| `GovCase.auto_document_state` | 866–875 | Состояние автоматического запроса постановления узла. |
+| `GovCase.set_auto_document` | 877–879 | Отметить состояние автозапроса в узле (сохраняется в `case.json`). |
+| `GovCase.auto_document_due` | 881–916 | Нужен ли автоматический запрос постановления по этому узлу. |
+| `GovCase.stage_folder_v66` | 918–975 | Папка этапа по правилам v66 (с подпапкой цепочки для этапа 2). |
+| `GovCase._node_folder_in_use` | 977–999 | Уже созданная папка ЭТОГО узла: «Этап 1.3 — …» (v84, находка 2). |
+| `GovCase._rewrite_folder_paths` | 1001–1042 | Папка узла переименована — записи дела смотрят на новое имя (v92). |
+| `GovCase._rewrite_folder_paths.fixed` | 1018–1033 | Обработчик «fixed» в составе приложения. |
+| `GovCase.active_chain` | 1046–1053 | Активный вариант цепочки этапа 2 ({} — цепочек ещё нет). |
+| `GovCase.use_chain` | 1055–1070 | Переключиться на другой вариант цепочки, не теряя прогресс (v62). |
+| `GovCase._drop_intake_duplicate` | 1072–1106 | Удалить из плана повтор уже существующего первого шага. |
+| `GovCase.apply_chains` | 1108–1205 | Сохраняет варианты цепочки из ответа ИИ, не теряя прогресс (v62). |
+| `GovCase._ib_is_petition_step` | 1209–1212 | Обработчик «ib is petition step» в составе приложения. |
+| `GovCase.sync_ib_route_steps` | 1214–1260 | Keep the OGP petition as a flexible first step only while relevant. |
+| `GovCase.ib_can_publish_document` | 1262–1276 | Before transfer only an active OGP petition may be issued. |
+| `GovCase._with_adaptive_chain` | 1278–1307 | Адаптивный вариант рядом с вариантами ИИ (v68, решение `from_first`). |
+| `GovCase.set_custom_order` | 1309–1313 | Ручной порядок цепочки (v62) — его согласует ИИ. |
+| `GovCase.apply_new_order` | 1315–1500 | Применяет согласованный ИИ порядок к оставшимся подэтапам (v62). |
+| `GovCase.work_node` | 1502–1519 | Узел цепочки: этап 1, подэтап 2.N или этап 3 (v62). |
+| `GovCase.set_work_node` | 1521–1560 | Записать узел (ввод прокурора, ответ ИИ, PNG, «устарело»). |
+| `GovCase.set_node_input` | 1562–1585 | Ввод прокурора (поле 1). |
+| `GovCase.clear_node` | 1587–1598 | Обработчик «clear node» в составе приложения. |
+| `GovCase.clarify_node` | 1607–1609 | Состояние уточнений узла: раунды, стоп-кран, последний ответ ИИ. |
+| `GovCase.archived_clarification` | 1611–1620 | Последнее уточнение, не перенесённое в новый порядок цепочки. |
+| `GovCase.apply_clarify_answer` | 1622–1935 | Ответ ИИ на заявку уточнения — раунд с вопросами (или «достаточно»). |
+| `GovCase.prosecutor_texts` | 1937–1966 | Собственные тексты прокурора дела (v81, `destination_checked`). |
+| `GovCase.prosecutor_texts.add` | 1946–1949 | Обработчик «add» в составе приложения. |
+| `GovCase.set_clarify_answers` | 1968–2025 | Ответы прокурора на вопросы раунда + свободный ввод (слой 2 окна). |
+| `GovCase.close_clarify` | 2027–2037 | Стоп-кран: «Достаточно — действовать по имеющейся информации». |
+| `GovCase.clarify_round_label` | 2039–2042 | Метка следующего раунда узла: «2.1-2», «2.1-3», «3-2». |
+| `GovCase.operator_answer_prefix` | 2050–2053 | Метка ответа пользователя, используемая в памяти и заявках. |
+| `GovCase.set_dossier_links` | 2055–2068 | Сохранить ручные записи статической формы материалов v99. |
+| `GovCase.dossier_links_answered` | 2070–2073 | Ручная форма материалов сохранена или пользователь выбрал пропуск. |
+| `GovCase.dossier_links_due` | 2075–2083 | Нужна ли статическая форма материалов перед итоговым «Делом». |
+| `GovCase.dossier_page_rows` | 2085–2097 | Ответ раунда «Дело-Уточнение» по страницам постановлений (v87, п.1). |
+| `GovCase.dossier_links_per_page_due` | 2099–2110 | Нужен ли раунд «Дело-Уточнение» ради раскладки ПО СТРАНИЦАМ (v87). |
+| `GovCase.dossier_links_lines` | 2112–2133 | Строки ссылок, которые дал прокурор (каждая — отдельная ссылка). |
+| `GovCase.prosecutor_answer_rows` | 2137–2196 | Ответы прокурора на уточнения всех узлов: (узел, раунд, вопрос, ответ). |
+| `GovCase.prosecutor_answer_lines` | 2198–2241 | Служебные строки ответов прокурора — по одной на ответ, без дублей. |
+| `GovCase.remember_prosecutor_answers` | 2243–2274 | Дописать ответы прокурора в «Решение прокурора» (без дублей). |
+| `GovCase.remember_ai_facts_with_answers` | 2276–2301 | `remember_ai_facts` + сохранение служебных строк прокурора (v86). |
+| `GovCase.status_label` | 2305–2314 | Обработчик «status label» в составе приложения. |
+| `GovCase.status_color` | 2316–2317 | Обработчик «status color» в составе приложения. |
+| `GovCase.accepted` | 2319–2321 | Обращение принято к производству (можно писать обстоятельства). |
+| `GovCase.refused` | 2323–2324 | Обработчик «refused» в составе приложения. |
+| `GovCase.can_measure` | 2326–2334 | Этап санкции открыт только после принятия обращения. |
+| `GovCase.prosecutor_facts` | 2336–2344 | ВСЁ содержимое блоков «Обстоятельства» одним текстом. |
+| `GovCase._facts_text` | 2347–2372 | Собирает текст обстоятельств из четырёх частей формы. |
+| `GovCase.has_facts` | 2374–2375 | Обработчик «has facts» в составе приложения. |
+| `GovCase.own_facts` | 2383–2404 | Только то, что в блоках написал человек (v56). |
+| `GovCase.own_facts_text` | 2406–2408 | «Обстоятельства» прокурора для заявки — только правки человека. |
+| `GovCase.remember_ai_facts` | 2410–2413 | Запоминает, что в блоки записал ИИ (v56). |
+| `GovCase.clear_facts` | 2415–2419 | Очищает блоки обстоятельств и память о тексте ИИ (v56). |
+| `GovCase.plan` | 2423–2437 | Запланированная цепочка этапов (v43). |
+| `GovCase.next_stage` | 2439–2449 | Следующий невыполненный этап: {kind, index} (или пустой словарь). |
+| `GovCase.intake_checked` | 2451–2461 | «Проверка ИИ» уже выполнена по этому обращению (v43). |
+| `GovCase.open_stage_kind` | 2463–2480 | Какой этап открывается по делу (v43). |
+| `GovCase.stage_number` | 2482–2494 | Номер этапа для файлов и папок (см. |
+| `GovCase.case_mode` | 2496–2498 | Режим дела: «review» или «decree» (v80, пункт 4.1). |
+| `GovCase.add_stage` | 2500–2508 | Добавляет этап в цепочку (если такого ещё нет). |
+| `GovCase.mark_stage` | 2510–2523 | Отмечает этап выполненным и запоминает артефакты. |
+| `GovCase.stage_by_kind` | 2525–2529 | Обработчик «stage by kind» в составе приложения. |
+| `GovCase.apply_intake` | 2533–2574 | Применяет результат проверки ИИ к состоянию дела (v42). |
+| `GovCase.set_outcome` | 2578–2607 | Исход этапа 1 (v60): один из пяти, см. |
+| `GovCase.apply_plan` | 2609–2657 | План этапа 2 из ответа ИИ (v60). |
+| `GovCase.add_work_step` | 2659–2672 | Прокурор добавляет свой шаг в цепочку (ТЗ: «вносить этапы самому»). |
+| `GovCase.remove_work_step` | 2674–2704 | Убирает шаг из активной цепочки (например, ходатайство IB). |
+| `GovCase.mark_work_step` | 2706–2743 | Завершить шаг, с документом или как формальное действие без него. |
+| `GovCase.sync_work_state` | 2745–2796 | v72: привести состояние дела в согласие с выполненными этапами. |
+| `GovCase.add_incoming_petition` | 2798–2842 | Register a motion in an active appeal and append its mandatory answer step. |
+| `GovCase.add_production_ref` | 2846–2905 | Link a separately stored production without merging its file history. |
+| `GovCase.production_reference` | 2907–2915 | Resolve an explicitly selected branch, or a sole unambiguous link. |
+| `GovCase.set_dossier` | 2917–2931 | Записать состояние итогового дела (заявка, ответ, PNG, HTML). |
+| `GovCase.dossier_number` | 2933–2935 | Номер делопроизводства итогового дела (`DJA-16112026DG-01`). |
+| `GovCase.reserved_dossier_number` | 2937–2952 | Номер делопроизводства, НАЗНАЧЕННЫЙ делу заранее (v91). |
+| `GovCase.dossier_printed` | 2954–2957 | Дело напечатано: PNG собран и страница HTML лежит рядом. |
+| `GovCase.dossier_last_node` | 2959–2989 | Последний выполненный документ общей цепочки (v106). |
+| `GovCase.dossier_due` | 2991–3011 | Пора формировать «Дело» после завершения всех действий цепочки. |
+| `GovCase.ensure_as_step` | 3013–3037 | Append the optional AS warrant after the HTML dossier, only for new cases. |
+| `GovCase.dossier_retry_allowed` | 3039–3041 | Повтор заявки дела ещё не исчерпан (один автоповтор, как у плана). |
+| `GovCase.dossier_clarify_allowed` | 3043–3050 | «Дело-уточнение» ещё не запрашивалось по этому делу (v80). |
+| `GovCase.add_dossier_history` | 3052–3062 | Журнал сборок дела: номер, дата, PNG, HTML (для `-01`, `-02`, …). |
+| `GovCase.current_plan` | 3064–3077 | Шаги активного варианта цепочки (v63). |
+| `GovCase.next_work_step` | 3079–3099 | Номер первого невыполненного шага этапа 2 (0 — все сделаны). |
+| `GovCase.work_done` | 3101–3102 | Обработчик «work done» в составе приложения. |
+| `GovCase.current_work_step` | 3104–3113 | Шаг этапа 2, с которым работает прокурор (пусто — цепочки нет). |
+| `GovCase.etap3_ready` | 3115–3127 | Этап 3: принятие + все шаги этапа 2 пройдены (ТЗ, п. |
+| `GovCase.etaps_summary` | 3129–3145 | Короткая строка состояния цепочки для формы и списка обращений. |
+| `GovCase.apply_keywords` | 3147–3164 | Сохраняет реквизиты обращения, присланные ИИ (v49). |
+| `GovCase.keyword` | 3166–3168 | Реквизит обращения из ответа ИИ (пусто — ИИ его не назвал). |
+| `GovCase.set_stage_kind` | 3170–3174 | Запоминает этап, выбранный прокурором (v43). |
+| `GovCase.set_status` | 3176–3179 | Обработчик «set status» в составе приложения. |
+| `GovCase.close_work` | 3181–3196 | Закрывает обращение как отработанное (v63). |
+| `GovCase.set_recommendations` | 3198–3209 | Рекомендации ИИ прокурору (блок «РЕКОМЕНДАЦИИ» ответа этапа 1). |
+| `GovCase.is_used` | 3211–3241 | Есть ли в деле содержание (v67, п.1 обратной связи 66v). |
+| `GovCase.touch` | 3243–3244 | Обработчик «touch» в составе приложения. |
+| `GovCase.human_updated` | 3246–3248 | Обработчик «human updated» в составе приложения. |
+| `GovCase.to_dict` | 3252–3253 | Обработчик «to dict» в составе приложения. |
+| `GovCase.from_dict` | 3256–3364 | Обработчик «from dict» в составе приложения. |
+| `GovCase.label` | 3366–3373 | Строка списка: «№1 · Lordik Claw · В процессе». |
+| `stage_progress` | 3377–3393 | Сколько этапов пройдено и какой следующий (v43). |
+| `intake_summary` | 3396–3421 | Реквизиты обращения, названные ИИ: «заявитель X 34074; нарушитель Y». |
+| `case_row` | 3424–3492 | Одна строка стартового окна «Обращения» (v43). |
+| `decree_plan_titles` | 3495–3510 | v87 (`title_without_appeal`): шаги цепочки надзорного режима хранятся без слова «обращение» — имена приходят от ИИ из общего промта и иначе печатаются в заголовках постановлений («О возбуждении уголовного дела по обращению» при том, что обращения в надзорном режиме нет). |
+| `case_rows` | 3513–3515 | Все дела для стартового окна, свежие сверху (v43). |
+| `_clean` | 3518–3519 | Обработчик «clean» в составе приложения. |
+| `_key` | 3522–3523 | Обработчик «key» в составе приложения. |
+| `_gov_title_key` | 3526–3528 | Comparison key for Government titles across prefixed legacy records. |
+| `_production_type_from_title` | 3531–3539 | Обработчик «production type from title» в составе приложения. |
+| `question_key` | 3551–3562 | Ключ вопроса раунда для сравнения с вопросами прежних раундов. |
+| `asked_question_keys` | 3565–3577 | Ключи вопросов, которые ИИ уже задавал прокурору в раундах узла. |
+| `prior_question_answer` | 3580–3609 | Последний сохранённый ответ на тот же вопрос, если он есть. |
+| `_semantic_question_signature` | 3622–3669 | Крупные смысловые слоты + содержательные слова вопроса (v94). |
+| `semantically_same_question` | 3672–3687 | Консервативно сопоставить вопрос с перефразированным вопросом (v94). |
+| `_answer_covered_slots` | 3690–3729 | Оценить, какие явно названные слоты покрывает сохранённый ответ. |
+| `_answer_rows_with_questions` | 3732–3759 | Yield saved answers paired with their original question text. |
+| `question_missing_answered_slots` | 3762–3797 | Rewrite a compound query to ask only slots still missing (v94). |
+| `prior_semantic_question_answer` | 3800–3812 | Найти ответ на семантически тот же и полностью покрытый вопрос. |
+| `repeated_questions` | 3815–3824 | Вопросы с уже сохранённым ответом, включая смысловые перефразы. |
+| `_step_stems` | 3848–3855 | Осмысленные основы слов названия шага (первые `_STEP_STEM` символов). |
+| `should_defer_plan_after_clarify` | 3858–3861 | Не применять новый план поверх ещё не отвеченных вопросов раунда. |
+| `_same_step` | 3864–3886 | Один и тот же шаг цепочки, даже если ИИ назвал его чуть иначе (v71). |
+| `answer_line` | 3895–3905 | Строка ответа прокурора на вопрос раунда (v68). |
+| `_sentence` | 3908–3913 | Закрывает предложение точкой, чтобы части не склеивались (v42). |
+| `_rmtree_if_empty` | 3916–3943 | Убирает каталог, если он пуст (в том числе пустыми подкаталогами). |
+| `parse_applicant` | 3946–3958 | Имя заявителя из обращения — для подписи в списке дел. |
+| `GovCaseStore.__init__` | 3974–3977 | Обработчик «init» в составе приложения. |
+| `GovCaseStore.folder` | 3979–3981 | Обработчик «folder» в составе приложения. |
+| `GovCaseStore.path` | 3983–3984 | Обработчик «path» в составе приложения. |
+| `GovCaseStore.wrapper_name` | 3988–3995 | Точное имя корневой папки выбранного ведомственного маршрута. |
+| `GovCaseStore.legacy_folder_name` | 3997–4005 | Прежнее имя папки дела: «Обращение №1» / «Постановление прокурора №1». |
+| `GovCaseStore.appeal_folder` | 4007–4023 | Папка обращения в корне документов: `Обращение №1` (v53). |
+| `GovCaseStore.save` | 4025–4059 | Пишет дело на диск. |
+| `GovCaseStore.purge_empty` | 4061–4116 | Убирает «фантомные» дела, которые уже успели появиться (v67, п.1). |
+| `GovCaseStore.merge_save` | 4118–4148 | Обновить ОТДЕЛЬНЫЕ поля дела, не затирая остальные (v66). |
+| `GovCaseStore.load` | 4150–4157 | Обработчик «load» в составе приложения. |
+| `GovCaseStore.delete` | 4159–4165 | Обработчик «delete» в составе приложения. |
+| `GovCaseStore.find` | 4167–4181 | Дело по номеру или `None`, если номер пустой/некорректный (v43.4). |
+| `GovCaseStore.items` | 4183–4193 | Все дела, свежие сверху. |
+| `GovCaseStore.labels` | 4195–4196 | Обработчик «labels» в составе приложения. |
+| `GovCaseStore.next_number` | 4198–4209 | Следующий номер дела: максимальный + 1 (по всем делам). |
+| `GovCaseStore.dossier_registry_path` | 4219–4221 | Файл реестра порядковых номеров дел раздела Government (v91). |
+| `GovCaseStore.read_dossier_registry` | 4223–4251 | Назначенные суффиксы по ключу (инициалы, порядковый номер). |
+| `GovCaseStore.reserve_dossier_seq` | 4253–4279 | Зарезервировать порядковый суффикс в пространстве инициалов. |
+| `GovCaseStore.release_dossier_seq` | 4281–4320 | Освободить резерв; без инициалов удаляет только однозначное совпадение. |
+| `GovCaseStore.used_dossier_seqs` | 4322–4349 | Занятые суффиксы для инициалов в общем реестре двух режимов. |
+| `GovCaseStore.reserve_criminal_case_number_if_needed` | 4351–4375 | Reserve only when source facts or the active plan indicate a criminal case. |
+| `GovCaseStore.reserve_criminal_case_number` | 4377–4396 | Reserve an exact criminal-file number once across route stores. |
+| `GovCaseStore.reserve_dossier_number` | 4398–4470 | Назначить делу номер делопроизводства и записать его (v91). |
+| `GovCaseStore.next_dossier_seq` | 4472–4492 | ПЕРВЫЙ СВОБОДНЫЙ суффикс итогового дела для инициалов (v108.3). |
+| `GovCaseStore.find_by_appeal` | 4494–4502 | Дело по номеру обращения с форума (если такой уже заведён). |
+| `GovCaseStore.open_or_create` | 4504–4531 | Открывает дело по тексту обращения или заводит новое. |
+| `GovCaseStore.used_doc_bases` | 4533–4542 | Общие номера других дел; используются только для подсказки (v66). |
+| `_migrated_direction_lines` | 4568–4592 | Ответы отменённого раунда v85 — служебными строками памяти дела (v86). |
+| `document_title_from_text` | 4627–4647 | Название постановления из текста документа (v87, п.1). |
+| `folder_document_title` | 4650–4663 | Название постановления, напечатанного в папке узла (v87, п.1). |
+| `_natural_key` | 4677–4681 | Ключ естественной сортировки: «0001-2» раньше «0001-10». |
+| `case_png_root` | 4690–4701 | Папка дела в корне документов — откуда берутся страницы .png (v88). |
+| `step_link_rows` | 4704–4739 | Страницы .png ПРЕДЫДУЩЕГО шага и их прямые адреса (v88). |
+| `step_link_lines` | 4742–4758 | Адреса страниц постановления шага, которые прокурор уже дал: {строка: адрес}. |
+| `step_link_section` | 4761–4778 | Раздел заявки: ссылки на страницы постановления предыдущего шага (v88). |
+| `remember_step_links` | 4781–4813 | Записать адреса страниц шага в данные дела (v88). |
+| `rename_node_folder` | 4834–4849 | Переименовать папку узла вместе с файлами: число файлов, -1 — не вышло. |
+| `step_folder_has_document` | 4852–4861 | В папке шага есть напечатанный документ (.png или .html). |
+| `unrealized_step_folders` | 4864–4882 | Папки шагов дела без документа: [(номер шага, папка)] по возрастанию. |
+| `drop_unrealized_step_folders` | 4885–4923 | Удалить папки нереализованных шагов (v92, п.6, п.8, п.17, п.19). |
+| `png_page_rows` | 4926–5077 | Страницы .png постановлений дела ПО ПОРЯДКУ (v87, п.1). |
+| `plan_title_by_number` | 5080–5106 | Название постановления по номеру документа («0001-2») (v87, п.1). |
+| `parse_page_answer_row` | 5109–5123 | Строка ответа «Дело-Уточнение»: (страница .png, адрес) (v87, п.1). |
+| `parse_dossier_links` | 5126–5145 | Разбор ответа раунда «Уточнение дела»: (строки, ссылки) (v86, п.3). |
+| `dossier_links_text` | 5148–5184 | Содержимое «Уточнение дела.txt»: вопрос клиента и ответ прокурора (v86). |
+| `gap_request` | 5187–5299 | v81 (`no_intake_gap_round`): первый запрос режима постановления. |
+| `ib_pending_route_result` | 5307–5325 | Keep a pending IB petition route from inheriting Government closure. |
+| `parse_ib_route_status` | 5328–5341 | Read only the explicit route declaration returned after the user's answer. |
+| `parse_ib_route_answer` | 5344–5348 | Обработчик «parse ib route answer» в составе приложения. |
+| `ib_redirect_assessment_confirmed` | 5351–5358 | The Government→IB redirect preflight must explicitly pass both gates. |
+| `ib_clarify_preflight_answer_complete` | 5365–5370 | The explicit IB block terminator closes this service answer immediately. |
+| `parse_ib_clarify_preflight` | 5373–5447 | Parse one explicit IB preflight stage; absent evidence is never approval. |
+| `parse_ib_clarify_preflight.field` | 5383–5386 | Обработчик «field» в составе приложения. |
+| `parse_ib_clarify_preflight.has_citation` | 5388–5391 | Обработчик «has citation» в составе приложения. |
+| `ib_clarify_preflight_complete` | 5450–5459 | Has this IB node received both ordered legal/competence assessments? |
+| `ib_clarify_preflight_authorized` | 5462–5473 | Whether the screening explicitly confirmed every preflight condition. |
+| `ib_preflight_status_label` | 5476–5485 | Plain-language status shown to the operator after the two-part check. |
+| `ib_clarify_preflight_summary` | 5488–5501 | Readable overview: regulation and competence are separate findings. |
+| `classify_ib_route_answer` | 5504–5535 | Classify an explicit answer to the first, single IB route question. |
+| `ib_route_from_clarify_answers` | 5538–5551 | Extract the route only from an explicit answer to a route question. |
+| `ib_petition_route_pending` | 5554–5570 | True only for an IB appeal's first-step request awaiting OGP transfer. |
+| `ib_clarify_has_unanswered_questions` | 5573–5582 | IB appeal step 1 has questions in its latest round not answered yet. |
+| `ib_petition_default_slots` | 5585–5625 | Fields fixed for an IB→OGP petition; these are not clarification facts. |
+| `ib_petition_defaults_text` | 5628–5641 | Known defaults for a pending OGP petition; date refreshes per request. |
+| `ib_clarify_preflight_request` | 5644–5747 | Build one ordered, read-only IB assessment request for a single phase. |
+| `intake_request` | 5750–6086 | Текст запроса в чат: «проверь обращение и скажи, принято или отказано». |
+| `node_request` | 6090–6228 | Заявка в ИИ по конкретному узлу: этап 1, подэтап 2.N или этап 3 (v62). |
+| `criminal_case_number_lines` | 6231–6238 | Tell every document/clarification request the registered criminal number. |
+| `_number_lines` | 6241–6254 | Строка номера постановления для заявки узла (v66, критерий 15). |
+| `dossier_number_lines` | 6265–6286 | Строка назначенного номера делопроизводства для заявок итога (v91). |
+| `reserve_dossier_number_for` | 6289–6306 | Назначить делу номер делопроизводства ПЕРЕД заявкой итога (v91). |
+| `_facts_lines` | 6309–6330 | Блоки «Обстоятельства» прокурора для заявки (v66). |
+| `_decree` | 6373–6375 | Дело надзорного режима (постановление прокурора)? |
+| `_shown` | 6378–6391 | Шаг в нумерации окна: «2.1» → «Шаг 2» (v88, решение `flat_chain`). |
+| `_step_word` | 6394–6399 | Шаг строчными для текста заявки: «шаг 2», «описание ситуации». |
+| `_chain_of` | 6402–6409 | Родительный падеж: «цепочки шагов» (v88, решение `flat_chain`). |
+| `_final_word` | 6412–6419 | Чем заканчивается работа по делу: «итоговое дело» (v88). |
+| `_check_word` | 6422–6424 | Служебный блок проверки: «проверки обращения» / «проверки ситуации». |
+| `_chains_of` | 6427–6429 | «цепочки шагов» — список служебных блоков заявки (v88). |
+| `_variants_of` | 6432–6438 | «цепочек-вариантов шагов» (v88, решение `keep_chain_variants`). |
+| `_plan_header` | 6441–6443 | Заголовок раздела текущего порядка шагов в заявке (v88). |
+| `_plan_rows` | 6446–6456 | «УЖЕ ВЫНЕСЕНО ПО ДЕЛУ» / «ОСТАЛОСЬ ПО ПЛАНУ» в нумерации окна (v88). |
+| `node_document_request` | 6459–6772 | Заявка кнопки «Сформировать»: ДОКУМЕНТ по узлу (v64). |
+| `step_outcome_lines` | 6800–6819 | Строки заявки: итог шага — служебным блоком вне постановления (v91). |
+| `doc_placeholder` | 6822–6833 | Напоминание о формате документа (маркеры заданы в промте). |
+| `separate_document_rule` | 6836–6858 | Отдельный документ — отдельный шаг цепочки, его печатают в .png (v92). |
+| `reorder_request` | 6861–6893 | Заявка «согласовать новый порядок» цепочки этапа 2 (v62). |
+| `missing_requisites` | 6907–6937 | Чего не хватает перед первым постановлением (v87, п.2). |
+| `missing_requisites.blank` | 6920–6922 | Обработчик «blank» в составе приложения. |
+| `intake_clarify_due` | 6940–6966 | Поднимать ли раунд «Этап 1-Уточнение» (v87, п.2). |
+| `intake_clarify_label` | 6969–6980 | Подпись раунда перед первым постановлением (v87 п.2, v88 `flat_chain`). |
+| `intake_clarify_request_name` | 6983–6985 | Имя файла заявки раунда: «Этап 1-Уточнение.txt» (v87, п.2). |
+| `intake_clarify_request` | 6988–7077 | Заявка раунда «Этап 1-Уточнение»: вопросы о недостающем (v87, п.2). |
+| `clarify_request` | 7080–7599 | Заявка раунда уточнения: «ЗАЯВКА НА УТОЧНЕНИЕ ШАГА 2 …» (v68, v88). |
+| `adaptive_request` | 7602–7684 | Заявка кнопки «Адаптировать цепочку» (v68, решение пользователя `smart`). |
+| `clarify_shown_label` | 7687–7697 | Метка раунда уточнения в нумерации окна: «2.1-2» → «2-2» (v88). |
+| `clarify_request_name` | 7700–7713 | Имя файла заявки уточнения в папке этапа: «Уточнение 1.1-2.txt». |
+| `stage_artifacts` | 7716–7754 | Складывает ответ ИИ этапа: текст, поля и PNG — в свою папку (v42). |
+| `stage_kind_for_gov_stage` | 7788–7790 | Вид этапа дела по этапу документа («1. |
+| `gov_stage_for_kind` | 7793–7800 | Этап документа по виду этапа дела (v49). |
+| `stage_kind_for_node` | 7803–7822 | Вид этапа дела по узлу цепочки: «1» / «2.N» / «3» (v62.3). |
+| `primary_stage_kind` | 7825–7829 | Этап для печати документа об отказе: всегда этап первичного решения. |
+| `stage_block_reason` | 7832–7840 | Почему этот этап нельзя печатать по состоянию дела (пусто — можно). |
+| `stage_is_ready` | 7843–7848 | Доступен ли этап в списке (v43.2: отказ не блокирует этап 1). |
+| `dossier_form_state` | 7851–7895 | Восстановить статическую форму материалов из сохранённых ручных данных. |
 
 ### Level 3 · Other fragments
 
@@ -1163,49 +1166,49 @@ gov_case.py — дело по обращению №X: состояния, эт�
 |---|---:|---|
 | `Прочая логика модуля #1` | 1–21 | Инициализация и другие фрагменты вне функций/методов. |
 | `Импорты #2` | 23–23 | Подключение библиотек и внутренних модулей. |
-| `Импорты #3` | 25–31 | Подключение библиотек и внутренних модулей. |
-| `Импорты #4` | 33–36 | Подключение библиотек и внутренних модулей. |
-| `Импорты #5` | 38–43 | Подключение библиотек и внутренних модулей. |
-| `Константы и настройки #6` | 49–53 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #7` | 56–62 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #8` | 65–71 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #9` | 79–79 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #10` | 81–81 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #11` | 83–86 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #12` | 88–88 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #13` | 91–91 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #14` | 94–95 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #15` | 99–184 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #16` | 191–191 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #17` | 494–499 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #18` | 501–501 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #19` | 504–512 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #20` | 3321–3321 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #21` | 3385–3392 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #22` | 3603–3603 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #23` | 3614–3618 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #24` | 3665–3665 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #25` | 4329–4329 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #26` | 4333–4338 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #27` | 4371–4371 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #28` | 4377–4377 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #29` | 4380–4385 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #30` | 4392–4395 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #31` | 4397–4397 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #32` | 4443–4447 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #33` | 4460–4460 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #34` | 4599–4599 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #35` | 4602–4602 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #36` | 4604–4604 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #37` | 5075–5077 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #38` | 5134–5135 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #39` | 6034–6035 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #40` | 6539–6556 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #41` | 6661–6663 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #42` | 7512–7515 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #43` | 7518–7526 | Значения уровня модуля и таблицы конфигурации. |
+| `Импорты #3` | 25–32 | Подключение библиотек и внутренних модулей. |
+| `Импорты #4` | 34–37 | Подключение библиотек и внутренних модулей. |
+| `Импорты #5` | 39–44 | Подключение библиотек и внутренних модулей. |
+| `Константы и настройки #6` | 50–54 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #7` | 57–63 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #8` | 66–72 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #9` | 80–80 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #10` | 82–82 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #11` | 84–87 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #12` | 89–89 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #13` | 92–92 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #14` | 95–96 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #15` | 100–185 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #16` | 192–192 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #17` | 495–500 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #18` | 502–502 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #19` | 505–513 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #20` | 3548–3548 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #21` | 3612–3619 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #22` | 3830–3830 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #23` | 3841–3845 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #24` | 3892–3892 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #25` | 4556–4556 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #26` | 4560–4565 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #27` | 4598–4598 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #28` | 4604–4604 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #29` | 4607–4612 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #30` | 4619–4622 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #31` | 4624–4624 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #32` | 4670–4674 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #33` | 4687–4687 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #34` | 4826–4826 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #35` | 4829–4829 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #36` | 4831–4831 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #37` | 5302–5304 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #38` | 5361–5362 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #39` | 6261–6262 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #40` | 6780–6797 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #41` | 6902–6904 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #42` | 7771–7774 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #43` | 7777–7785 | Значения уровня модуля и таблицы конфигурации. |
 
-## Level 1 · `gov_instructions.py` · lines 1–30
+## Level 1 · `gov_instructions.py` · lines 1–31
 
 Выбор runtime-инструкций только для режимов Government.
 
@@ -1213,8 +1216,8 @@ gov_case.py — дело по обращению №X: состояния, эт�
 
 | Name | Lines | Purpose |
 |---|---:|---|
-| `files_for_mode` | 19–25 | Return Government-only filenames for a supported workflow mode. |
-| `paths_for_mode` | 28–30 | Resolve shared Government rules plus exactly one mode-specific file. |
+| `files_for_mode` | 20–26 | Return Government-only filenames for a supported workflow mode. |
+| `paths_for_mode` | 29–31 | Resolve shared Government rules plus exactly one mode-specific file. |
 
 ### Level 3 · Other fragments
 
@@ -1224,7 +1227,7 @@ gov_case.py — дело по обращению №X: состояния, эт�
 | `Импорты #2` | 6–6 | Подключение библиотек и внутренних модулей. |
 | `Импорты #3` | 8–8 | Подключение библиотек и внутренних модулей. |
 | `Импорты #4` | 10–10 | Подключение библиотек и внутренних модулей. |
-| `Константы и настройки #5` | 12–16 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #5` | 12–17 | Значения уровня модуля и таблицы конфигурации. |
 
 ## Level 1 · `gov_modes.py` · lines 1–545
 
@@ -1514,19 +1517,19 @@ IB request/document data and strict AI block parser; no IAD/ID mutations.
 | `Константы и настройки #6` | 20–45 | Значения уровня модуля и таблицы конфигурации. |
 | `Константы и настройки #7` | 97–103 | Значения уровня модуля и таблицы конфигурации. |
 
-## Level 1 · `ib_instructions.py` · lines 1–59
+## Level 1 · `ib_instructions.py` · lines 1–60
 
-Выбор runtime-инструкций только для маршрутов IB.
+Выбор runtime-инструкций IB вместе с общими статусами и источниками фактов.
 
 ### Level 2 · Functions and methods
 
 | Name | Lines | Purpose |
 |---|---:|---|
-| `normalize_mode` | 15–33 | Normalize IB actions and workflow aliases to the owning IB mode. |
-| `files_for_ib` | 36–42 | Return IB-only filenames for an IB mode or action alias. |
-| `paths_for_ib` | 45–47 | Resolve common IB rules and one mode file; never attach Government/ID rules. |
-| `paths_for_record` | 50–55 | Обработчик «paths for record» в составе приложения. |
-| `names_for_ib` | 58–59 | Обработчик «names for ib» в составе приложения. |
+| `normalize_mode` | 16–34 | Normalize IB actions and workflow aliases to the owning IB mode. |
+| `files_for_ib` | 37–43 | Return IB-only filenames for an IB mode or action alias. |
+| `paths_for_ib` | 46–48 | Resolve common IB rules and one mode file; never attach Government/ID rules. |
+| `paths_for_record` | 51–56 | Обработчик «paths for record» в составе приложения. |
+| `names_for_ib` | 59–60 | Обработчик «names for ib» в составе приложения. |
 
 ### Level 3 · Other fragments
 
@@ -1536,7 +1539,7 @@ IB request/document data and strict AI block parser; no IAD/ID mutations.
 | `Импорты #2` | 2–2 | Подключение библиотек и внутренних модулей. |
 | `Импорты #3` | 4–4 | Подключение библиотек и внутренних модулей. |
 | `Импорты #4` | 6–6 | Подключение библиотек и внутренних модулей. |
-| `Константы и настройки #5` | 8–12 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #5` | 8–13 | Значения уровня модуля и таблицы конфигурации. |
 
 ## Level 1 · `ib_render.py` · lines 1–379
 
@@ -1587,43 +1590,6 @@ Small, UI-independent status summary for the active IB case.
 | `Импорты #2` | 2–2 | Подключение библиотек и внутренних модулей. |
 | `Импорты #3` | 4–5 | Подключение библиотек и внутренних модулей. |
 | `Константы и настройки #4` | 8–10 | Значения уровня модуля и таблицы конфигурации. |
-
-## Level 1 · `ib_ui.py` · lines 1–542
-
-Government-style staged intake and decision workflow for Intelligence Branch.
-
-### Level 2 · Functions and methods
-
-| Name | Lines | Purpose |
-|---|---:|---|
-| `IBDialog.__init__` | 32–43 | Обработчик «init» в составе приложения. |
-| `IBDialog._default_root` | 46–48 | Обработчик «default root» в составе приложения. |
-| `IBDialog._build` | 50–114 | Обработчик «build» в составе приложения. |
-| `IBDialog._source_changed` | 116–134 | Обработчик «source changed» в составе приложения. |
-| `IBDialog._choose_transfer_document` | 136–145 | Обработчик «choose transfer document» в составе приложения. |
-| `IBDialog._refresh_cases` | 147–165 | Обработчик «refresh cases» в составе приложения. |
-| `IBDialog._select_case` | 167–177 | Обработчик «select case» в составе приложения. |
-| `IBDialog._new_material` | 179–185 | Обработчик «new material» в составе приложения. |
-| `IBDialog._request` | 187–232 | Обработчик «request» в составе приложения. |
-| `IBDialog._write_prompt` | 234–242 | Обработчик «write prompt» в составе приложения. |
-| `IBDialog._export_ogp_request` | 244–258 | Обработчик «export ogp request» в составе приложения. |
-| `IBDialog._save_case` | 260–305 | Обработчик «save case» в составе приложения. |
-| `IBDialog._continue_case` | 307–338 | Обработчик «continue case» в составе приложения. |
-| `IBDialog._export_case_prompt` | 340–347 | Обработчик «export case prompt» в составе приложения. |
-| `IBDialog._resolve_clarifications_for_branch` | 349–382 | Require an explicit operator answer for every stored IB question. |
-| `IBDialog._start_independent_production` | 384–450 | Start a distinct branch only from a persisted, issued IB decision. |
-| `IBDialog._import_document` | 452–542 | Обработчик «import document» в составе приложения. |
-
-### Level 3 · Other fragments
-
-| Name | Lines | Purpose |
-|---|---:|---|
-| `Прочая логика модуля #1` | 1–1 | Инициализация и другие фрагменты вне функций/методов. |
-| `Импорты #2` | 2–2 | Подключение библиотек и внутренних модулей. |
-| `Импорты #3` | 4–4 | Подключение библиотек и внутренних модулей. |
-| `Импорты #4` | 6–11 | Подключение библиотек и внутренних модулей. |
-| `Импорты #5` | 13–17 | Подключение библиотек и внутренних модулей. |
-| `Константы и настройки #6` | 20–26 | Значения уровня модуля и таблицы конфигурации. |
 
 ## Level 1 · `instruction_resources.py` · lines 1–57
 
@@ -1811,7 +1777,7 @@ machine_profile.py — паспорт машины: чем компьютер п
 | `Импорты #10` | 247–247 | Подключение библиотек и внутренних модулей. |
 | `Точка входа #11` | 748–755 | Запуск приложения при непосредственном вызове файла. |
 
-## Level 1 · `main.py` · lines 1–16088
+## Level 1 · `main.py` · lines 1–16152
 
 Главное приложение: окна, аудио workflow, интеграция чата и запуск.
 
@@ -1843,427 +1809,428 @@ machine_profile.py — паспорт машины: чем компьютер п
 | `_surface_signature` | 1994–1997 | Обработчик «surface signature» в составе приложения. |
 | `measure_theme` | 2000–2021 | Замер темы страницы: тёмная или нет — по факту, а не по настройке (v19). |
 | `repair_light_theme` | 2024–2041 | Привести страницу к светлой теме и проверить, что получилось (v19). |
-| `wait_for_chat_surface` | 2044–2133 | Ждать НАСТОЯЩЕЙ готовности чата, а не первого текстового поля (v19). |
-| `apply_language_and_theme` | 2136–2168 | Язык интерфейса и светлая тема страницы через CDP (v18). |
-| `install_purge` | 2171–2195 | Обработчик «install purge» в составе приложения. |
-| `log_page_probe` | 2198–2232 | Обработчик «log page probe» в составе приложения. |
-| `wait_send_button` | 2235–2257 | Ждёт, пока кнопка «Отправить» станет активной (v58), до 20 секунд. |
-| `check_state` | 2260–2332 | Состояние чата: готовые файлы, загрузка, ошибки и кнопка «Отправить». |
-| `remove_chip` | 2335–2351 | Удаляет ОДИН чип вложения из чата (v58). |
-| `_unique_names` | 2354–2372 | Имена вложений без повторов (v43.5). |
-| `_chat_has_file` | 2375–2384 | Есть ли файл wanted среди прикреплённых (поиск по подстроке имени). |
-| `_mime_for_path` | 2387–2394 | MIME-тип по расширению: PDF и TXT грузятся каждый со своим типом. |
-| `upload_file_advanced` | 2397–2474 | Use the established v95 DataTransfer/input + drag-drop injection path. |
-| `text_to_pdf_bytes` | 2484–2538 | Обработчик «text to pdf bytes» в составе приложения. |
-| `prompt_display_name` | 2544–2551 | Имя так, как оно отображается в выпадающем списке (без служебных расширений). |
-| `pdf_file_name` | 2554–2557 | Итоговое имя PDF, которое увидит ИИ-чат. |
-| `cache_key` | 2560–2561 | Обработчик «cache key» в составе приложения. |
-| `PromptLoaderWorker.__init__` | 2599–2602 | Обработчик «init» в составе приложения. |
-| `PromptLoaderWorker._prepare_template_file` | 2604–2631 | Обработчик «prepare template file» в составе приложения. |
-| `PromptLoaderWorker.run` | 2633–2727 | Обработчик «run» в составе приложения. |
-| `DraggableDialog.__init__` | 2733–2737 | Обработчик «init» в составе приложения. |
-| `DraggableDialog.showEvent` | 2739–2744 | Обработчик «showEvent» в составе приложения. |
-| `DraggableDialog.mousePressEvent` | 2746–2754 | Обработчик «mousePressEvent» в составе приложения. |
-| `DraggableDialog.mouseMoveEvent` | 2756–2761 | Обработчик «mouseMoveEvent» в составе приложения. |
-| `DraggableDialog.mouseReleaseEvent` | 2763–2765 | Обработчик «mouseReleaseEvent» в составе приложения. |
-| `prompts_dir` | 2768–2774 | Локальная папка с промтами (v26): рядом с config.json. |
-| `list_local_prompts` | 2777–2785 | Return selectable top-level prompt-pack folder names. |
-| `TemplateWindow.__init__` | 2814–3022 | Обработчик «init» в составе приложения. |
-| `TemplateWindow.__init__._profile_button` | 2863–2873 | Кнопки персонажей: высота с запасом, без обрезки по вертикали. |
-| `TemplateWindow._reload_profiles` | 3026–3036 | Перечитывает список персонажей из конфига и ставит активного. |
-| `TemplateWindow._on_profile_changed` | 3038–3050 | Переключение персонажа: подставляем его данные в поля. |
-| `TemplateWindow.set_template` | 3052–3059 | Заполняет поля формой другого шаблона (v35). |
-| `TemplateWindow.status_profile` | 3061–3064 | Обработчик «status profile» в составе приложения. |
-| `TemplateWindow._add_profile` | 3066–3082 | Новый персонаж: пустая форма, имя можно сразу задать. |
-| `TemplateWindow._rename_profile` | 3084–3099 | Обработчик «rename profile» в составе приложения. |
-| `TemplateWindow._delete_profile` | 3101–3119 | Обработчик «delete profile» в составе приложения. |
-| `TemplateWindow._save` | 3121–3127 | Обработчик «save» в составе приложения. |
-| `TemplateWindow.get_template` | 3129–3135 | Обработчик «get template» в составе приложения. |
-| `HotkeyDialog.__init__` | 3140–3201 | Обработчик «init» в составе приложения. |
-| `HotkeyDialog.keyPressEvent` | 3203–3223 | Обработчик «keyPressEvent» в составе приложения. |
-| `HotkeyDialog._validate` | 3225–3236 | Обработчик «validate» в составе приложения. |
-| `HotkeyDialog._accept_if_valid` | 3238–3240 | Обработчик «accept if valid» в составе приложения. |
-| `HotkeyDialog.get_key` | 3242–3243 | Обработчик «get key» в составе приложения. |
-| `KeyCaptureButton.__init__` | 3250–3258 | Обработчик «init» в составе приложения. |
-| `KeyCaptureButton._update_display` | 3260–3278 | Обработчик «update display» в составе приложения. |
-| `KeyCaptureButton._start_listening` | 3280–3283 | Обработчик «start listening» в составе приложения. |
-| `KeyCaptureButton.focusOutEvent` | 3285–3289 | Обработчик «focusOutEvent» в составе приложения. |
-| `KeyCaptureButton.keyPressEvent` | 3291–3308 | Обработчик «keyPressEvent» в составе приложения. |
-| `KeyCaptureButton.get_key` | 3310–3311 | Обработчик «get key» в составе приложения. |
-| `KeyCaptureButton.set_key` | 3313–3316 | Обработчик «set key» в составе приложения. |
-| `HotkeySettingsDialog.__init__` | 3330–3412 | Обработчик «init» в составе приложения. |
-| `HotkeySettingsDialog._validate` | 3414–3427 | Обработчик «validate» в составе приложения. |
-| `HotkeySettingsDialog._accept_if_valid` | 3429–3431 | Обработчик «accept if valid» в составе приложения. |
-| `HotkeySettingsDialog.get_values` | 3433–3434 | Обработчик «get values» в составе приложения. |
-| `OnboardingHotkeyWindow.__init__` | 3440–3550 | Обработчик «init» в составе приложения. |
-| `OnboardingHotkeyWindow._validate` | 3552–3569 | Обработчик «validate» в составе приложения. |
-| `OnboardingHotkeyWindow._save_and_accept` | 3571–3573 | Обработчик «save and accept» в составе приложения. |
-| `OnboardingHotkeyWindow.get_toggle_key` | 3575–3576 | Обработчик «get toggle key» в составе приложения. |
-| `OnboardingHotkeyWindow.get_mic_key` | 3578–3579 | Обработчик «get mic key» в составе приложения. |
-| `HotkeyChip.__init__` | 3586–3607 | Обработчик «init» в составе приложения. |
-| `HotkeyChip._apply_style` | 3609–3652 | Обработчик «apply style» в составе приложения. |
-| `HotkeyChip.set_key` | 3654–3655 | Обработчик «set key» в составе приложения. |
-| `HotkeyChip.set_active` | 3657–3658 | Обработчик «set active» в составе приложения. |
-| `LoadingOverlay.__init__` | 3663–3684 | Обработчик «init» в составе приложения. |
-| `LoadingOverlay.show_state` | 3686–3705 | Обработчик «show state» в составе приложения. |
-| `LoadingOverlay.set_message` | 3707–3709 | Обработчик «set message» в составе приложения. |
-| `LoadingOverlay.finish` | 3711–3713 | Обработчик «finish» в составе приложения. |
-| `LoadingOverlay.sync_geometry` | 3715–3726 | Обработчик «sync geometry» в составе приложения. |
-| `LoadingOverlay._tick` | 3728–3731 | Обработчик «tick» в составе приложения. |
-| `LoadingOverlay.mousePressEvent` | 3733–3734 | Обработчик «mousePressEvent» в составе приложения. |
-| `LoadingOverlay.mouseDoubleClickEvent` | 3736–3737 | Обработчик «mouseDoubleClickEvent» в составе приложения. |
-| `LoadingOverlay.wheelEvent` | 3739–3740 | Обработчик «wheelEvent» в составе приложения. |
-| `LoadingOverlay.paintEvent` | 3742–3807 | Обработчик «paintEvent» в составе приложения. |
-| `TemplateSyncWorker.__init__` | 3820–3822 | Обработчик «init» в составе приложения. |
-| `TemplateSyncWorker.run` | 3824–3825 | Обработчик «run» в составе приложения. |
-| `NativeHost.__init__` | 3854–3893 | Обработчик «init» в составе приложения. |
-| `NativeHost._init_win32` | 3895–3906 | Обработчик «init win32» в составе приложения. |
-| `NativeHost.start` | 3909–3917 | Обработчик «start» в составе приложения. |
-| `NativeHost._spawn` | 3919–3948 | Обработчик «spawn» в составе приложения. |
-| `NativeHost._tick` | 3950–3982 | Обработчик «tick» в составе приложения. |
-| `NativeHost._embed` | 3985–4019 | Обработчик «embed» в составе приложения. |
-| `NativeHost.hide_taskbar` | 4022–4039 | Убрать из панели задач и встроенное окно, и все лишние окна браузера. |
-| `NativeHost.refresh_pids` | 4041–4055 | Пересчитать дерево pid. |
-| `NativeHost._hide_strays` | 4057–4066 | Скрыть (и закрыть) все окна браузера, кроме встроенного. |
-| `NativeHost._kill_all` | 4068–4092 | Снять ВСЁ дерево браузера. |
-| `NativeHost._retry` | 4094–4117 | Обработчик «retry» в составе приложения. |
-| `NativeHost.restart_next` | 4119–4135 | Switch to the next browser (used when this build cannot do the page's voice input). |
-| `NativeHost.sync` | 4138–4148 | Обработчик «sync» в составе приложения. |
-| `NativeHost.poll_focus` | 4150–4158 | Обработчик «poll focus» в составе приложения. |
-| `NativeHost.alive` | 4160–4161 | Обработчик «alive» в составе приложения. |
-| `NativeHost.stop` | 4163–4176 | Обработчик «stop» в составе приложения. |
-| `NativeHost.alive_window` | 4178–4191 | Окно браузера существует и процесс жив (v51). |
-| `BrowserFetchWorker.__init__` | 4207–4210 | Обработчик «init» в составе приложения. |
-| `BrowserFetchWorker.cancel` | 4212–4213 | Обработчик «cancel» в составе приложения. |
-| `BrowserFetchWorker.run` | 4215–4223 | Обработчик «run» в составе приложения. |
-| `app_dir` | 4226–4235 | Папка приложения: для exe — рядом с ним, для исходников — рядом с main.py. |
-| `_BrowserAuditPoller.__init__` | 4318–4321 | Обработчик «init» в составе приложения. |
-| `_BrowserAuditPoller.stop` | 4323–4324 | Обработчик «stop» в составе приложения. |
-| `_BrowserAuditPoller.run` | 4326–4341 | Обработчик «run» в составе приложения. |
-| `_start_browser_audit` | 4344–4356 | Подключает события Network/Runtime и запускает DOM-агрегатор. |
-| `ChromeWorker.__init__` | 4363–4380 | Обработчик «init» в составе приложения. |
-| `ChromeWorker.run` | 4383–4426 | Обработчик «run» в составе приложения. |
-| `ChromeWorker._apply_zoom` | 4428–4441 | Native 67 % zoom, measured — never assumed (see native_browser.apply_zoom). |
-| `ChromeWorker.close_connections` | 4443–4454 | Обработчик «close connections» в составе приложения. |
-| `UploadThread.__init__` | 4468–4524 | Обработчик «init» в составе приложения. |
-| `UploadThread._reattach_allowed` | 4526–4562 | Прикреплять ли ВСЕ файлы заново (v78, решение пользователя `fix_now`). |
-| `UploadThread._report_blocked` | 4564–4599 | Один раз на `UPLOAD_BLOCK_LOG_EVERY` секунд: почему файлов нет. |
-| `UploadThread._missing_files` | 4601–4623 | Обработчик «missing files» в составе приложения. |
-| `UploadThread._has_both_files` | 4625–4644 | Обработчик «has both files» в составе приложения. |
-| `UploadThread._all_files` | 4646–4650 | Обработчик «all files» в составе приложения. |
-| `UploadThread._required_count` | 4652–4654 | Число уникальных вложений, ограниченное лимитом Google AI. |
-| `UploadThread._wanted_names` | 4656–4672 | Имена вложений, которые ДОЛЖНЫ лежать в чате (v80). |
-| `UploadThread._extra_chip_names` | 4674–4690 | Чипы, которых в чате быть не должно (v80, пункт 1). |
-| `UploadThread._refresh_page` | 4692–4702 | Обработчик «refresh page» в составе приложения. |
-| `UploadThread._rearm_confirmed_missing` | 4704–4755 | Immediately release each verified missing path, even if never seen. |
-| `UploadThread.run` | 4757–5067 | Прикрепить каждый нужный файл максимум один раз и проверить чипы. |
-| `UploadThread.stop` | 5069–5070 | Обработчик «stop» в составе приложения. |
-| `PromptSelectionWindow.__init__` | 5075–5121 | Обработчик «init» в составе приложения. |
-| `PromptSelectionWindow.sync_position` | 5123–5128 | Обработчик «sync position» в составе приложения. |
-| `PromptSelectionWindow._on_accept` | 5130–5134 | Обработчик «on accept» в составе приложения. |
-| `BrowserOfferDialog.__init__` | 5144–5191 | Обработчик «init» в составе приложения. |
-| `BrowserOfferDialog.sync_position` | 5193–5197 | Обработчик «sync position» в составе приложения. |
-| `BrowserOfferDialog._on_install` | 5199–5201 | Обработчик «on install» в составе приложения. |
-| `BrowserOfferDialog._on_later` | 5203–5205 | Обработчик «on later» в составе приложения. |
-| `AudioFinalizeThread.__init__` | 5212–5214 | Обработчик «init» в составе приложения. |
-| `AudioFinalizeThread.run` | 5216–5222 | Обработчик «run» в составе приложения. |
-| `probe_audio_input_state` | 5250–5259 | Return counts only; filename is used for an in-page exact comparison. |
-| `AudioUploadThread.__init__` | 5266–5282 | Обработчик «init» в составе приложения. |
-| `AudioUploadThread._phase` | 5284–5293 | Обработчик «phase» в составе приложения. |
-| `AudioUploadThread._observe_state` | 5295–5349 | Обработчик «observe state» в составе приложения. |
-| `AudioUploadThread._complete` | 5351–5356 | Обработчик «complete» в составе приложения. |
-| `AudioUploadThread._cancelled` | 5358–5362 | Обработчик «cancelled» в составе приложения. |
-| `AudioUploadThread._wait_for_base_upload` | 5364–5391 | Обработчик «wait for base upload» в составе приложения. |
-| `AudioUploadThread._remove_old_audio` | 5393–5420 | Обработчик «remove old audio» в составе приложения. |
-| `AudioUploadThread.run` | 5422–5429 | Обработчик «run» в составе приложения. |
-| `AudioUploadThread._run_upload` | 5431–5581 | Обработчик «run upload» в составе приложения. |
-| `MainWindow.__init__` | 5602–5773 | Обработчик «init» в составе приложения. |
-| `MainWindow._start_with_template` | 5777–5796 | Первый запуск: показываем «Шаблон», затем запускаем браузер (v26). |
-| `MainWindow._build_chrome_ui` | 5798–6032 | Обработчик «build chrome ui» в составе приложения. |
-| `MainWindow._update_query_label` | 6034–6040 | Счётчика запросов в главном GUI больше нет (v26). |
-| `MainWindow._update_prompt_label` | 6042–6046 | Обработчик «update prompt label» в составе приложения. |
-| `MainWindow._update_feedback_label` | 6048–6062 | Видимость надписи «обратная связь ds@insideofdead» (v82). |
-| `MainWindow._active_ib_main_status` | 6064–6081 | Краткое состояние активного IB-дела для нижней строки GUI. |
-| `MainWindow._refresh_active_ib_main_status` | 6083–6086 | Refresh only the technical-ready line; never overwrite an alert. |
-| `MainWindow._set_status` | 6088–6135 | Строка состояния внизу главного окна (v76). |
-| `MainWindow._status_room` | 6137–6157 | Сколько пикселей внизу слева свободно под текст статуса (v76). |
-| `MainWindow._elided_status` | 6159–6170 | Текст статуса в одну строку: не влезает — «…» (v76). |
-| `MainWindow._set_dot` | 6172–6173 | Обработчик «set dot» в составе приложения. |
-| `MainWindow._apply_overlay_state` | 6175–6179 | Обработчик «apply overlay state» в составе приложения. |
-| `MainWindow._show_overlay` | 6181–6186 | Обработчик «show overlay» в составе приложения. |
-| `MainWindow._prompt_selected` | 6188–6199 | Выбран ли промт (v17). |
-| `MainWindow._trace_qt_probe` | 6202–6223 | Состояние Qt читается ТОЛЬКО в потоке GUI (v20). |
-| `MainWindow._trace_qt_tick` | 6225–6234 | Тик GUI-таймера: обновить снимок состояния для временной шкалы. |
-| `MainWindow._trace_extra` | 6236–6244 | Снимок состояния Qt для записи (никогда не трогает виджеты извне). |
-| `MainWindow._trace_qt_keepalive` | 6246–6254 | Держать GUI-снимок свежим, пока есть хоть одна шкала (v20). |
-| `MainWindow._trace_args` | 6256–6271 | (user32, hwnd, parent, inset) для приборной панели. |
-| `MainWindow._trace_watch` | 6273–6298 | Запустить временную шкалу окна вокруг возмущения (v20). |
-| `MainWindow._trace_page` | 6300–6315 | Снимок страницы в фоне: структура, метрики, при full — «код» (v20). |
-| `MainWindow._trace_page.task` | 6305–6313 | Обработчик «task» в составе приложения. |
-| `MainWindow._cover_to_top` | 6317–6337 | Шторка поверх окна браузера: и по z-порядку Qt, и по Win32 (v17). |
-| `MainWindow._hold_cover_if_needed` | 6339–6361 | Держать шторку, пока браузер не должен быть виден (v17). |
-| `MainWindow._on_revive_settled` | 6364–6371 | Снять шторку: браузер встал на место (v18.2). |
-| `MainWindow._hide_overlay` | 6373–6385 | Обработчик «hide overlay» в составе приложения. |
-| `MainWindow._enforce_topmost` | 6388–6397 | Обработчик «enforce topmost» в составе приложения. |
-| `MainWindow.moveEvent` | 6399–6410 | Обработчик «moveEvent» в составе приложения. |
-| `MainWindow.resizeEvent` | 6412–6414 | Обработчик «resizeEvent» в составе приложения. |
-| `MainWindow.showEvent` | 6416–6432 | Обработчик «showEvent» в составе приложения. |
-| `MainWindow.hideEvent` | 6434–6448 | Обработчик «hideEvent» в составе приложения. |
-| `MainWindow.changeEvent` | 6450–6479 | Обработчик «changeEvent» в составе приложения. |
-| `MainWindow._check_dpi_drift` | 6481–6501 | Среагировать на смену масштаба монитора под окном (v16). |
-| `MainWindow._on_screen_metrics_changed` | 6503–6536 | Пересчитать геометрию браузера под текущий монитор и масштаб (v16). |
-| `MainWindow._sync_chrome_geometry` | 6538–6559 | Обработчик «sync chrome geometry» в составе приложения. |
-| `MainWindow._browser_inset` | 6561–6582 | (left, top, right, bottom) окна браузера в ФИЗИЧЕСКИХ px плейсхолдера. |
-| `MainWindow._hide_browser_taskbar` | 6584–6594 | Периодически убираем кнопку браузера из панели задач (v15). |
-| `MainWindow._hide_strays_once` | 6596–6609 | Убрать лишние окна браузера, пересчитав дерево pid (v16). |
-| `MainWindow._placeholder_logical_size` | 6611–6629 | РЕАЛЬНЫЙ размер плейсхолдера в DIP (Qt работает в DIP). |
-| `MainWindow._browser_physical_size` | 6631–6654 | Физический размер клиентской области САМОГО окна браузера. |
-| `MainWindow._monitor_scale` | 6656–6673 | Масштаб монитора: физический пиксель / DIP. |
-| `MainWindow._browser_logical_size` | 6675–6688 | Логический (DIP) размер САМОГО окна браузера. |
-| `MainWindow._zoom_size` | 6690–6703 | (логические DIP, физические пиксели) — для расчёта зума 67 %. |
-| `MainWindow._zoom_args` | 6705–6716 | (logical_w, logical_h, physical_w, physical_h) для native_browser. |
-| `MainWindow._placeholder_physical_size` | 6718–6739 | Физический размер плейсхолдера (GetClientRect даёт физические пиксели). |
-| `MainWindow._ensure_zoom` | 6741–6758 | Держать нативный зум 67 % (защита от «широкого окна» и сдвига вправо). |
-| `MainWindow._zoom_guard_once` | 6760–6845 | ОДИН проход сторожа зума: измерить и, если надо, вернуть. |
-| `MainWindow._apply_page_tuning` | 6847–6862 | Однократно применить сдвиги страницы вместе с прокруткой. |
-| `MainWindow._apply_page_tuning.task` | 6856–6860 | Обработчик «task» в составе приложения. |
-| `MainWindow._register_hotkeys` | 6865–6909 | Обработчик «register hotkeys» в составе приложения. |
-| `MainWindow._hotkey_tick` | 6911–6916 | Тик опроса клавиатуры (главный поток Qt). |
-| `MainWindow._unregister_hotkeys` | 6918–6923 | Обработчик «unregister hotkeys» в составе приложения. |
-| `MainWindow._document_controls_locked` | 6925–6932 | True while a Documents menu/form or its file/send workflow is active. |
-| `MainWindow._on_hotkey` | 6935–6955 | Обработчик «on hotkey» в составе приложения. |
-| `MainWindow._document_dialog_open` | 6957–6964 | Обработчик «document dialog open» в составе приложения. |
-| `MainWindow._audio_work_busy` | 6966–6975 | Обработчик «audio work busy» в составе приложения. |
-| `MainWindow._set_audio_button_mode` | 6977–6979 | Обработчик «set audio button mode» в составе приложения. |
-| `MainWindow._set_audio_controls_busy` | 6981–6984 | Обработчик «set audio controls busy» в составе приложения. |
-| `MainWindow._toggle_audio_recording` | 6986–7034 | Обработчик «toggle audio recording» в составе приложения. |
-| `MainWindow._on_audio_finalize_complete` | 7037–7068 | Обработчик «on audio finalize complete» в составе приложения. |
-| `MainWindow._on_audio_upload_complete` | 7071–7083 | Обработчик «on audio upload complete» в составе приложения. |
-| `MainWindow._open_hotkey_settings` | 7085–7105 | Обработчик «open hotkey settings» в составе приложения. |
-| `MainWindow._change_hotkey` | 7107–7123 | Обработчик «change hotkey» в составе приложения. |
-| `MainWindow._choose_hotkey` | 7125–7129 | Обработчик «choose hotkey» в составе приложения. |
-| `MainWindow._choose_mic_hotkey` | 7131–7135 | Обработчик «choose mic hotkey» в составе приложения. |
-| `MainWindow._document_windows` | 7139–7166 | Окна «Документ» и их дети — пары (имя, окно) для хоткея «Окно». |
-| `MainWindow._restore_hidden_document_windows` | 7168–7193 | Показать окна «Документ», спрятанные хоткеем (решение `remember_all`). |
-| `MainWindow._toggle_visibility` | 7195–7229 | Обработчик «toggle visibility» в составе приложения. |
-| `MainWindow._page_eval_async` | 7231–7250 | Обработчик «page eval async» в составе приложения. |
-| `MainWindow._page_eval_async.task` | 7236–7248 | Обработчик «task» в составе приложения. |
-| `MainWindow._cdp_click_coords` | 7252–7263 | Обработчик «cdp click coords» в составе приложения. |
-| `MainWindow._document_send_active_for_mic` | 7265–7276 | Whether the Documents file-only workflow currently owns the composer. |
-| `MainWindow._toggle_mic` | 7278–7392 | Обработчик «toggle mic» в составе приложения. |
-| `MainWindow._native_mic_send_button` | 7396–7441 | Wait briefly for the exact voice-send button, then click it once. |
-| `MainWindow._native_mic_send_button.task` | 7398–7439 | Обработчик «task» в составе приложения. |
-| `MainWindow._native_mic_start` | 7443–7462 | Первое нажатие: запустить ШТАТНУЮ запись голоса страницы. |
-| `MainWindow._native_mic_start.on_click` | 7446–7460 | Обработчик «on click» в составе приложения. |
-| `MainWindow._native_mic_verify` | 7464–7490 | Убеждаемся, что страница ДЕЙСТВИТЕЛЬНО записывает. |
-| `MainWindow._native_mic_verify.on_check` | 7470–7488 | Обработчик «on check» в составе приложения. |
-| `MainWindow._open_template` | 7492–7515 | Обработчик «open template» в составе приложения. |
-| `MainWindow._refresh_template_button` | 7517–7529 | v35: подпись кнопки всегда короткая — «Шаблон». |
-| `MainWindow._sync_template_from_server` | 7533–7538 | Шаблон с сервера больше не приходит (v26): он всегда локальный. |
-| `MainWindow._open_documents` | 7542–7685 | «Документы» → перечень организаций-разделов, внутри — документы. |
-| `MainWindow._open_documents._clear_documents` | 7616–7621 | Обработчик «clear documents» в составе приложения. |
-| `MainWindow._open_documents._add_group_caption` | 7623–7628 | Обработчик «add group caption» в составе приложения. |
-| `MainWindow._open_documents._add_divider` | 7630–7637 | Обработчик «add divider» в составе приложения. |
-| `MainWindow._open_documents._add_document` | 7639–7646 | Обработчик «add document» в составе приложения. |
-| `MainWindow._open_documents._show_section` | 7648–7672 | Обработчик «show section» в составе приложения. |
-| `MainWindow._open_document_action` | 7687–7723 | Открыть документ раздела: действие → своё окно (v80). |
-| `MainWindow._document_assets` | 7725–7736 | Герб/печать/шрифты бланка. |
-| `MainWindow._program_dir` | 7738–7764 | Папка программы: там лежат data/ (герб, печать, шрифты, устав). |
-| `MainWindow._document_regulation` | 7766–7787 | Локальная копия устава — обычно её нет (v78). |
-| `MainWindow._document_history` | 7789–7806 | История постановлений IAD ведомства (v41: своя папка вида; v78: своя папка ведомства). |
-| `MainWindow._document_gov_history` | 7808–7822 | Separate IB document history from the unchanged Government history. |
-| `MainWindow._open_postanovlenie` | 7824–7886 | Форма постановления IAD: заполнить → «Сформировать» → .txt → PNG. |
-| `MainWindow._show_open_failed` | 7888–7914 | Понятное окно, если документ не открылся (v78, `guard_and_dialog`). |
-| `MainWindow._on_iad_dialog_finished` | 7916–7918 | Форма IAD закрыта пользователем (v56). |
-| `MainWindow._open_postanovlenie_prokurora` | 7920–8033 | Форма постановления Прокурора: заявка .txt-вложением → PNG из ответа ИИ. |
-| `MainWindow._on_gov_case_closed` | 8036–8057 | v63: обращение закрыто кнопкой «Закрыть обращение» на этапе 3. |
-| `MainWindow._on_gov_dialog_finished` | 8059–8063 | Форма «Постановление» закрыта пользователем (v49). |
-| `MainWindow._open_appeal_ogp` | 8067–8096 | «Документы → Обращение в ОГП»: анкета → заявка .txt-вложением → BB-код. |
-| `MainWindow._on_appeal_ogp_requested` | 8098–8134 | Сохранить текст обращения в .txt и отправить только вложение. |
-| `MainWindow._apply_appeal_ogp` | 8136–8167 | Ответ ИИ с готовым обращением: отдаём его в окно обращения. |
-| `MainWindow._choose_gov_case` | 8169–8194 | Стартовое окно списка дел (v43): дело, False или «новое» (None). |
-| `MainWindow._on_pending_send_restart` | 8199–8271 | Заявка готова: перезапускаем клиент, отправка — после старта. |
-| `MainWindow._pending_send_record` | 8273–8291 | Актуальная отложенная заявка (или пустой словарь). |
-| `MainWindow._on_resend_pending_request` | 8294–8313 | «Повторить отправку»: та же заявка уходит ещё раз (v65). |
-| `MainWindow._pending_answer_received` | 8315–8370 | Ответ ИИ разобран — сохранённую заявку можно убрать (v65). |
-| `MainWindow._refresh_gov_resend_button` | 8372–8394 | «Повторить отправку» в открытой форме: видна, пока заявка жива (v65). |
-| `MainWindow._report_answer_not_recognized` | 8396–8424 | «Ответ не распознан: причина» + «Повторить отправку» рядом (v85). |
-| `MainWindow._remember_gov_dialog_visibility` | 8426–8432 | Форма «Постановление» открыта до перезапуска браузера (v49). |
-| `MainWindow._restore_gov_dialog_visibility` | 8434–8453 | Показывает форму «Постановление» снова после перезапуска чата (v49). |
-| `MainWindow._restart_browser_for_fresh_chat` | 8455–8537 | Чистый диалог с ИИ БЕЗ убийства браузера (v51). |
-| `MainWindow._fresh_chat_reload_page` | 8539–8575 | Мягкий «новый диалог»: перезагрузка страницы ИИ по CDP (v51). |
-| `MainWindow._fresh_chat_reload_watchdog` | 8577–8584 | Страница не ожила после мягкой перезагрузки — жёсткий перезапуск. |
-| `MainWindow._restart_browser_hard` | 8586–8622 | Прежний путь: погасить дерево браузера и поднять его заново (v51). |
-| `MainWindow._prepare_linked_request_file` | 8624–8650 | Положить весь текст задачи в .txt и сослаться на остальные вложения. |
-| `MainWindow._ensure_file_only_request` | 8652–8691 | Require every outgoing document request to be a linked .txt file. |
-| `MainWindow._material_record` | 8693–8713 | Return the current request metadata, or `{}` for an ordinary prompt. |
-| `MainWindow._prepare_attachment_materials` | 8715–8730 | Resolve feature instructions plus encrypted legal PDFs for this request. |
-| `MainWindow._load_pending_document` | 8732–8786 | Готовит вложения для отложенной заявки после чистого чата (v43.4). |
-| `MainWindow._load_pending_fields` | 8788–8866 | Возвращает ДОКУМЕНТ этапа, по которому отправлена заявка (v51). |
-| `MainWindow._resume_pending_send` | 8868–8978 | Старт клиента: подхватить заявку и отправить её после готовности чата. |
-| `MainWindow._chip_error_streak` | 8983–8994 | Сколько замеров ПОДРЯД в чате есть чип с ошибкой загрузки. |
-| `MainWindow._chip_error_streak_reset` | 8996–8997 | Обработчик «chip error streak reset» в составе приложения. |
-| `MainWindow._handle_chip_error` | 8999–9027 | Сломанный файл: удалить ТОЛЬКО его и дать автодогрузке вернуть его. |
-| `MainWindow._reload_for_upload_retry` | 9029–9052 | Перезагрузить страницу ИИ и повторить экспорт (v58). |
-| `MainWindow._stop_upload_monitor_before_send` | 9054–9072 | Stop attachment polling before Send consumes the current chips. |
-| `MainWindow._send_button_ready` | 9075–9081 | True only when the current composer exposes an active Send button. |
-| `MainWindow._send_document_attachments` | 9083–9224 | Count the method's files, verify active Send, click once, then watch. |
-| `MainWindow._try_send_pending` | 9226–9354 | Подтвердить полный комплект и отправить только сами вложения. |
-| `MainWindow._try_send_pending.task` | 9339–9352 | Обработчик «task» в составе приложения. |
-| `MainWindow._on_pending_send_done` | 9357–9438 | Отправка завершилась (главный поток): закрываем заявку и ждём ответ. |
-| `MainWindow._request_key` | 9440–9456 | Ключ заявки: по нему видно, что это ТА ЖЕ заявка (v44). |
-| `MainWindow._pending_send_start` | 9458–9465 | Keep checking a prepared request until its verified Send is ready. |
-| `MainWindow._pending_send_stop` | 9467–9473 | Обработчик «pending send stop» в составе приложения. |
-| `MainWindow._pending_send_finish` | 9475–9534 | Исход отправки: `sent` / `failed` — запись остаётся, прочее — убрать. |
-| `MainWindow._drop_document_attachment` | 9536–9568 | Заявка отправлена — убираем её из вложений (v48). |
-| `MainWindow._gov_answer_mode` | 9570–9596 | Режим окна, которому принадлежит обрабатываемый ответ ИИ (v83). |
-| `MainWindow._document_case_store` | 9598–9638 | Дела формы Прокурора: «Обращение №X» / «Постановление №X» (v42). |
-| `MainWindow._document_gov_assets` | 9640–9645 | Герб и печать Офиса Генерального прокурора (v36). |
-| `MainWindow._on_document_formed` | 9647–9776 | Документ сформирован: прикладываем .txt, ждём ответ ИИ, собираем PNG. |
-| `MainWindow._schedule_direct_send_retry` | 9778–9795 | Retry a prepared direct request while the same composer becomes ready. |
-| `MainWindow._retry_direct_document_send` | 9797–9799 | Обработчик «retry direct document send» в составе приложения. |
-| `MainWindow._auto_send_document_request` | 9803–9867 | Verify this request's own attachments and automatically click Send. |
-| `MainWindow._auto_send_document_request.task` | 9855–9865 | Обработчик «task» в составе приложения. |
-| `MainWindow._on_direct_document_send_done` | 9870–9925 | Обработчик «on direct document send done» в составе приложения. |
-| `MainWindow._watch_document_answer` | 9927–9958 | Ждём ответ ИИ с триггером постановления и собираем из него PNG. |
-| `MainWindow._chat_text_length` | 9960–9970 | Сколько текста сейчас в чате (для отсечения «не своего» ответа). |
-| `MainWindow._poll_document_answer` | 9972–10091 | Один опрос чата: прочитали последний ответ ИИ и отдали на разбор. |
-| `MainWindow._poll_document_answer.task` | 10066–10089 | Обработчик «task» в составе приложения. |
-| `MainWindow._documents_root` | 10093–10105 | Корень папки постановлений — РОВНО выбранная пользователем папка. |
-| `MainWindow._confirm_ambiguous_send_from_reply` | 10107–10147 | A distinct post-click AI response confirms an ambiguous Send once. |
-| `MainWindow._apply_document_answer` | 10150–10225 | Ответ ИИ получен. |
-| `MainWindow._on_gov_intake_requested` | 10232–10270 | Сохранить заявку проверки в .txt и прикрепить её без ввода текста. |
-| `MainWindow._answer_settled` | 10272–10299 | Ответ ИИ дописан? (v44: страховка от «ответ не пришёл»). |
-| `MainWindow._gap_answer_final` | 10301–10323 | Ответ узла «Описание ситуации» дописан? (v90, `report_and_stop`). |
-| `MainWindow._doc_answer_seen` | 10325–10345 | На странице уже есть тело ответа ИИ? (v90, `report_and_stop`). |
-| `MainWindow._apply_gov_gap` | 10347–10478 | v81 (`no_intake_gap_round`): ответ проверки полноты описания. |
-| `MainWindow._rollback_ib_redirect_check` | 10480–10510 | Restore pre-click state when redirect assessment is negative/incomplete. |
-| `MainWindow._apply_gov_intake` | 10512–10766 | Ответ ИИ на проверку обращения: состояние дела + подсказка. |
-| `MainWindow._refresh_after_intake` | 10768–10797 | Обновляет окно ИИ и список дел после корректного ответа (v46). |
-| `MainWindow._reload_chat_after_intake` | 10799–10829 | Обновление окна ИИ после корректной «Проверки ИИ» (v46). |
-| `MainWindow._intake_settled` | 10831–10843 | Текст ответа этапа 1 не меняется `need` опросов подряд (v66). |
-| `MainWindow._intake_answer_complete` | 10845–10874 | Ответ этапа 1 дописан? (v66) Завершённым считается ответ, в котором есть маркер конца ответа, либо текст перестал меняться. |
-| `MainWindow._gov_intake_watch_stop` | 10876–10882 | Обработчик «gov intake watch stop» в составе приложения. |
-| `MainWindow._apply_iad_answer` | 10884–11160 | Ответ ИИ получен: сохраняем его и печатаем PNG ИЗ ЭТОГО ФАЙЛА. |
-| `MainWindow._fresh_chat_after_processed_answer` | 11162–11179 | Clear a completed response when idle; next send clears before itself. |
-| `MainWindow._schedule_fresh_chat_after_answer` | 11181–11203 | Плановое обновление страницы ИИ (v51, v63, v67). |
-| `MainWindow._restart_after_document` | 11205–11217 | После PNG приложение НЕ перезапускается (v56). |
-| `MainWindow._gov_answer_folder` | 11221–11245 | Папка ответа ИИ по обращению. |
-| `MainWindow._gov_raw_answer_folder` | 11247–11280 | Папка ЭТАПА для сырого ответа ИИ (v67, находка 2). |
-| `MainWindow._gov_save_raw_safely` | 11282–11302 | Пишет сырой ответ ИИ в папку этапа, не затирая действующую версию. |
-| `MainWindow._auto_document_request` | 11304–11500 | v66: узел завершён — автоматически запрашиваем постановление ЭТОГО этапа. |
-| `MainWindow._drain_pending_queue` | 11502–11517 | v66: следующая заявка из очереди, когда активный слот освободился. |
-| `MainWindow._gov_service_case` | 11536–11561 | Дело служебной заявки (уточнение / адаптация) и его хранилище. |
-| `MainWindow._gov_service_answer` | 11563–11645 | Общее начало служебного разбора: (готово, очищенный ответ, сырьё). |
-| `MainWindow._apply_plan_from_answer` | 11647–11683 | Блок плана этапа 2 в ответе ИИ — пересборка остатка цепочки (v68). |
-| `MainWindow._gov_drop_unrealized_steps` | 11685–11730 | Убрать папки нереализованных шагов (v92, п.6, п.8, п.17, п.19). |
-| `MainWindow._apply_gov_ib_clarify_preflight` | 11732–11790 | Apply one distinct IB preflight result; never infer missing approval. |
-| `MainWindow._apply_gov_clarify` | 11792–12084 | Ответ ИИ на заявку уточнения: вопросы раунда (+ возможно новый план). |
-| `MainWindow._gov_adaptive_retry` | 12086–12125 | Один автоповтор заявки адаптации, если ИИ не вернул блок плана (v71). |
-| `MainWindow._apply_gov_adaptive` | 12127–12177 | Ответ ИИ на заявку «Адаптировать цепочку»: новый порядок этапа 2. |
-| `MainWindow._on_gov_production_start_requested` | 12181–12282 | Create a separately stored production from a completed chain document. |
-| `MainWindow._on_gov_dossier_requested` | 12284–12299 | Кнопка «Собрать дело»: заявка итогового дела (v72, `after_stage3`). |
-| `MainWindow._dossier_prosecutor` | 12301–12345 | Имя прокурора для номера дела (v78, решение `template_first`). |
-| `MainWindow._gov_section_stores` | 12347–12364 | Хранилища дел ВСЕГО раздела «Документы → Government» (v91). |
-| `MainWindow._dossier_number` | 12366–12417 | Return the DJA of the associated production, never a dossier-only DJA. |
-| `MainWindow._gov_dossier_folder` | 12419–12446 | Папка итогового дела: `<корень>/Обращение №N/0001/Дело — итог`. |
-| `MainWindow._gov_dossier_links_gate` | 12448–12500 | Открыть статическую форму материалов; форма не вызывает ИИ. |
-| `MainWindow._on_gov_dossier_links_answered` | 12503–12580 | Зафиксировать статическую форму без запроса к ИИ (v99). |
-| `MainWindow._gov_dossier_request` | 12582–12707 | Заявка на итоговое «Дело» (v72, решение пользователя `ai_like_now`). |
-| `MainWindow._gov_as_decision_request` | 12709–12762 | Ask about AS only after the final HTML has been saved. |
-| `MainWindow._apply_gov_as_decision` | 12764–12786 | Apply the post-HTML AS decision; append an AS document step only on yes. |
-| `MainWindow._gov_dossier_retry` | 12788–12820 | Один автоповтор заявки дела, если ИИ не вернул блок `===ДЕЛО===`. |
-| `MainWindow._apply_gov_dossier` | 12822–13053 | Ответ ИИ на заявку дела: страница HTML в нашем бланке (v72, v82). |
-| `MainWindow._gov_dossier_clarify` | 13055–13122 | Заявка «Дело-уточнение»: тот же номер, прямые ссылки (v80). |
-| `MainWindow._open_dossier_page` | 13124–13140 | Открыть страницу дела системным браузером (решение `system_browser`). |
-| `MainWindow._apply_ib_unpublished_workflow_answer` | 13142–13232 | Advance an IB appeal node internally without creating a draft/PNG. |
-| `MainWindow._apply_ib_petition_answer` | 13235–13392 | Render an active IB→OGP petition as its own form, never as a decree. |
-| `MainWindow._apply_gov_answer` | 13396–13935 | Документы прокурора: ответ ИИ → ИИ-ответ.txt → PNG. |
-| `MainWindow._open_prompts_folder` | 13937–13947 | Открывает папку «Промт» в проводнике (v26: промты лежат локально). |
-| `MainWindow._choose_prompt` | 13949–13997 | Выбор промта из локальной папки «Промт» (v26, без сервера). |
-| `MainWindow._stop_upload_before_prompt_refresh` | 13999–14015 | Stop an active injection before a deliberate chip cleanup/reload. |
-| `MainWindow._reload_prompt` | 14017–14056 | Пересобирает служебные файлы и обновляет вложения чата. |
-| `MainWindow._start_chrome` | 14060–14097 | Обработчик «start chrome» в составе приложения. |
-| `MainWindow._browser_candidates` | 14100–14106 | Обработчик «browser candidates» в составе приложения. |
-| `MainWindow._has_branded_browser` | 14109–14114 | Настоящий Chrome (установленный или закреплённый) — есть? |
-| `MainWindow._offer_browser_install` | 14116–14144 | Предложить поставить Chrome for Testing. |
-| `MainWindow._start_browser_install` | 14146–14167 | Обработчик «start browser install» в составе приложения. |
-| `MainWindow._on_fetch_progress` | 14169–14175 | Обработчик «on fetch progress» в составе приложения. |
-| `MainWindow._close_fetch_dialog` | 14177–14184 | Обработчик «close fetch dialog» в составе приложения. |
-| `MainWindow._on_fetch_done` | 14188–14196 | Обработчик «on fetch done» в составе приложения. |
-| `MainWindow._on_fetch_failed` | 14200–14218 | Обработчик «on fetch failed» в составе приложения. |
-| `MainWindow._schedule_revive` | 14222–14249 | Обработчик «schedule revive» в составе приложения. |
-| `MainWindow._settle_watchdog` | 14251–14256 | Снять шторку принудительно, если стабилизация не завершилась. |
-| `MainWindow._browser_sync_args` | 14258–14278 | (user32, hwnd, parent, inset) для СИНХРОННОГО переноса окна браузера. |
-| `MainWindow._sync_browser_now` | 14280–14293 | Поставить окно браузера на место СИНХРОННО (в фоновом потоке). |
-| `MainWindow._sync_browser_now.task` | 14287–14291 | Обработчик «task» в составе приложения. |
-| `MainWindow._revive_browser` | 14296–14379 | Держать GUI прогрузки, пока браузер не встанет на место (v18.3). |
-| `MainWindow._revive_browser.task` | 14337–14377 | Обработчик «task» в составе приложения. |
-| `MainWindow._finalize_and_reveal` | 14382–14473 | ОДИН раз поставить окно и раскладку, пока GUI прогрузки ещё стоит. |
-| `MainWindow._finalize_and_reveal.task` | 14396–14471 | Обработчик «task» в составе приложения. |
-| `MainWindow._layout_repair` | 14475–14501 | Ремонт раскладки: объявить «форму окна» и проверить ЗАМЕРОМ. |
-| `MainWindow._layout_watch` | 14503–14534 | Держать раскладку в цели замером, пока возмущение не кончилось (v20). |
-| `MainWindow._final_selfchecks` | 14536–14597 | Вердикты, которые известны только в КОНЦЕ сессии (v20, ТЗ § 4). |
-| `MainWindow._layout_watchdog` | 14599–14614 | Тот же замер, но фоном и уже после снятия шторки (v20). |
-| `MainWindow._probe_surface` | 14616–14653 | Проверить, что открыто в браузере, и записать это в лог (v19). |
-| `MainWindow._probe_surface.task` | 14623–14650 | Обработчик «task» в составе приложения. |
-| `MainWindow._wait_page_complete` | 14655–14674 | Дождаться `readyState == "complete"`, но не дольше `limit_ms` (v19). |
-| `MainWindow._layout_signature` | 14676–14694 | Подпись текущего состояния: (innerWidth, dpr, размер окна, сдвиг). |
-| `MainWindow._finish_settle` | 14696–14708 | Снять шторку (сигнал уходит в главный поток Qt). |
-| `MainWindow._nudge_metrics` | 14710–14747 | На 1 px изменить ЛОГИЧЕСКУЮ ширину и вернуть: Chromium рисует новый кадр. |
-| `MainWindow._on_browser_ready` | 14752–14854 | Обработчик «on browser ready» в составе приложения. |
-| `MainWindow._on_browser_failed` | 14858–14862 | Обработчик «on browser failed» в составе приложения. |
-| `MainWindow._start_embedded_fallback` | 14865–14918 | Резерв: встроенный QtWebEngine. |
-| `MainWindow._poll_browser_focus` | 14920–14940 | Внепроцессное окно имеет свою очередь ввода: отдаём фокус по клику. |
-| `MainWindow._mic_reset_state` | 14960–14967 | Снять «активную запись»: следующее нажатие снова НАЧИНАЕТ запись. |
-| `MainWindow._mic_cancel` | 14969–14975 | Повторное нажатие без распознанного текста: НИКОГДА не отправляем пустой запрос в чат ИИ (реальный дефект v6). |
-| `MainWindow._on_speech_error` | 14977–15015 | Обработчик «on speech error» в составе приложения. |
-| `MainWindow._hook_speech_feedback` | 15017–15077 | Видимая обратная связь диктовки: слушаю / распознано / ошибка. |
-| `MainWindow._hook_speech_feedback.on_started` | 15032–15049 | Обработчик «on started» в составе приложения. |
-| `MainWindow._hook_speech_feedback.on_hypothesis` | 15051–15053 | Обработчик «on hypothesis» в составе приложения. |
-| `MainWindow._hook_speech_feedback.on_result` | 15055–15058 | Обработчик «on result» в составе приложения. |
-| `MainWindow._hook_speech_feedback.on_error` | 15060–15061 | Обработчик «on error» в составе приложения. |
-| `MainWindow._hook_speech_feedback.on_ended` | 15063–15068 | Обработчик «on ended» в составе приложения. |
-| `MainWindow._start_web_automation` | 15079–15099 | Обработчик «start web automation» в составе приложения. |
-| `MainWindow._web_load_finished` | 15101–15131 | Обработчик «web load finished» в составе приложения. |
-| `MainWindow._reveal_page` | 15133–15136 | Обработчик «reveal page» в составе приложения. |
-| `MainWindow._recover_web` | 15138–15157 | Обработчик «recover web» в составе приложения. |
-| `MainWindow._on_hwnd` | 15161–15218 | Обработчик «on hwnd» в составе приложения. |
-| `MainWindow._check_speech_surface` | 15220–15246 | Проверяем, умеет ли этот браузер штатный голосовой ввод страницы. |
-| `MainWindow._restart_browser_next` | 15248–15264 | Обработчик «restart browser next» в составе приложения. |
-| `MainWindow._auto_select_local_prompt` | 15266–15287 | Берёт единственный промт из локальной папки автоматически (v26). |
-| `MainWindow._load_prompt` | 15289–15341 | Обработчик «load prompt» в составе приложения. |
-| `MainWindow._on_prompt_loaded` | 15343–15380 | Обработчик «on prompt loaded» в составе приложения. |
-| `MainWindow._start_upload_thread` | 15382–15467 | Обработчик «start upload thread» в составе приложения. |
-| `MainWindow._on_upload_blocked` | 15470–15489 | Вложение не работает: сообщаем об этом, НЕ меняя адрес (v55). |
-| `MainWindow._restart_automation` | 15491–15507 | Перезапустить автоматизацию страницы (v19): ворота пройдут заново. |
-| `MainWindow._current_page` | 15509–15516 | Актуальный CDP page воркера (None, если воркера/соединения нет). |
-| `MainWindow._upload_wait_expired` | 15519–15520 | Обработчик «upload wait expired» в составе приложения. |
-| `MainWindow._on_upload_failed` | 15523–15543 | Обработчик «on upload failed» в составе приложения. |
-| `MainWindow._on_files_attached` | 15545–15597 | Обработчик «on files attached» в составе приложения. |
-| `MainWindow._refresh_balance` | 15599–15601 | Баланса больше нет (v26): запросов на сервер не уходит. |
-| `MainWindow._on_balance` | 15604–15606 | Пустой обработчик совместимости (v26). |
-| `MainWindow._on_decrement` | 15608–15610 | Счётчик запросов удалён (v26): списывать нечего. |
-| `MainWindow._check_response_end_from_ui` | 15612–15627 | Обработчик «check response end from ui» в составе приложения. |
-| `MainWindow._check_response_end_from_ui.task` | 15619–15626 | Обработчик «task» в составе приложения. |
-| `MainWindow._apply_response_poll` | 15630–15633 | Ответ ИИ отслеживается только для индикатора — без списаний (v26). |
-| `MainWindow._on_decrement_finished` | 15635–15637 | Списанных запросов больше нет (v26). |
-| `MainWindow._on_failed` | 15641–15662 | Обработчик «on failed» в составе приложения. |
-| `MainWindow._cleanup` | 15665–15769 | Обработчик «cleanup» в составе приложения. |
-| `MainWindow._close_app` | 15773–15787 | Обработчик «close app» в составе приложения. |
-| `MainWindow._restart` | 15791–15799 | Обработчик «restart» в составе приложения. |
-| `MainWindow.mousePressEvent` | 15801–15805 | Обработчик «mousePressEvent» в составе приложения. |
-| `MainWindow.mouseMoveEvent` | 15807–15812 | Обработчик «mouseMoveEvent» в составе приложения. |
-| `MainWindow.mouseReleaseEvent` | 15814–15816 | Обработчик «mouseReleaseEvent» в составе приложения. |
-| `MainWindow.closeEvent` | 15818–15820 | Обработчик «closeEvent» в составе приложения. |
-| `_pid_journal_read` | 15823–15831 | pid браузера, который запускал ПРОШЛЫЙ экземпляр приложения. |
-| `_pid_journal_write` | 15834–15840 | Обработчик «pid journal write» в составе приложения. |
-| `_kill_leftover_browsers` | 15843–15867 | Добить браузер, оставшийся от прошлого запуска (только СВОЙ). |
-| `_migrate_config_secrets` | 15870–15887 | Совместимость со старыми конфигами (v26). |
-| `purge_stray_sources` | 15890–15923 | Удалить .py/.pyc, если они всё-таки оказались в хранилище (v16). |
-| `main` | 15927–16033 | Обработчик «main» в составе приложения. |
-| `_trial_gate_or_exit` | 16036–16073 | Проверка 30-дневного лимита при запуске (v82, `startup_only`). |
-| `_enforce_latest_version` | 16077–16084 | Проверки версии на сервере больше нет (v26). |
+| `wait_for_chat_surface` | 2044–2145 | Ждать НАСТОЯЩЕЙ готовности чата, а не первого текстового поля (v19). |
+| `apply_language_and_theme` | 2148–2180 | Язык интерфейса и светлая тема страницы через CDP (v18). |
+| `install_purge` | 2183–2207 | Обработчик «install purge» в составе приложения. |
+| `log_page_probe` | 2210–2244 | Обработчик «log page probe» в составе приложения. |
+| `wait_send_button` | 2247–2269 | Ждёт, пока кнопка «Отправить» станет активной (v58), до 20 секунд. |
+| `check_state` | 2272–2344 | Состояние чата: готовые файлы, загрузка, ошибки и кнопка «Отправить». |
+| `remove_chip` | 2347–2363 | Удаляет ОДИН чип вложения из чата (v58). |
+| `_unique_names` | 2366–2384 | Имена вложений без повторов (v43.5). |
+| `_chat_has_file` | 2387–2396 | Есть ли файл wanted среди прикреплённых (поиск по подстроке имени). |
+| `_mime_for_path` | 2399–2406 | MIME-тип по расширению: PDF и TXT грузятся каждый со своим типом. |
+| `upload_file_advanced` | 2409–2486 | Use the established v95 DataTransfer/input + drag-drop injection path. |
+| `text_to_pdf_bytes` | 2496–2550 | Обработчик «text to pdf bytes» в составе приложения. |
+| `prompt_display_name` | 2556–2563 | Имя так, как оно отображается в выпадающем списке (без служебных расширений). |
+| `pdf_file_name` | 2566–2569 | Итоговое имя PDF, которое увидит ИИ-чат. |
+| `cache_key` | 2572–2573 | Обработчик «cache key» в составе приложения. |
+| `PromptLoaderWorker.__init__` | 2611–2614 | Обработчик «init» в составе приложения. |
+| `PromptLoaderWorker._prepare_template_file` | 2616–2643 | Обработчик «prepare template file» в составе приложения. |
+| `PromptLoaderWorker.run` | 2645–2739 | Обработчик «run» в составе приложения. |
+| `DraggableDialog.__init__` | 2745–2749 | Обработчик «init» в составе приложения. |
+| `DraggableDialog.showEvent` | 2751–2756 | Обработчик «showEvent» в составе приложения. |
+| `DraggableDialog.mousePressEvent` | 2758–2766 | Обработчик «mousePressEvent» в составе приложения. |
+| `DraggableDialog.mouseMoveEvent` | 2768–2773 | Обработчик «mouseMoveEvent» в составе приложения. |
+| `DraggableDialog.mouseReleaseEvent` | 2775–2777 | Обработчик «mouseReleaseEvent» в составе приложения. |
+| `prompts_dir` | 2780–2786 | Локальная папка с промтами (v26): рядом с config.json. |
+| `list_local_prompts` | 2789–2797 | Return selectable top-level prompt-pack folder names. |
+| `TemplateWindow.__init__` | 2826–3034 | Обработчик «init» в составе приложения. |
+| `TemplateWindow.__init__._profile_button` | 2875–2885 | Кнопки персонажей: высота с запасом, без обрезки по вертикали. |
+| `TemplateWindow._reload_profiles` | 3038–3048 | Перечитывает список персонажей из конфига и ставит активного. |
+| `TemplateWindow._on_profile_changed` | 3050–3062 | Переключение персонажа: подставляем его данные в поля. |
+| `TemplateWindow.set_template` | 3064–3071 | Заполняет поля формой другого шаблона (v35). |
+| `TemplateWindow.status_profile` | 3073–3076 | Обработчик «status profile» в составе приложения. |
+| `TemplateWindow._add_profile` | 3078–3094 | Новый персонаж: пустая форма, имя можно сразу задать. |
+| `TemplateWindow._rename_profile` | 3096–3111 | Обработчик «rename profile» в составе приложения. |
+| `TemplateWindow._delete_profile` | 3113–3131 | Обработчик «delete profile» в составе приложения. |
+| `TemplateWindow._save` | 3133–3139 | Обработчик «save» в составе приложения. |
+| `TemplateWindow.get_template` | 3141–3147 | Обработчик «get template» в составе приложения. |
+| `HotkeyDialog.__init__` | 3152–3213 | Обработчик «init» в составе приложения. |
+| `HotkeyDialog.keyPressEvent` | 3215–3235 | Обработчик «keyPressEvent» в составе приложения. |
+| `HotkeyDialog._validate` | 3237–3248 | Обработчик «validate» в составе приложения. |
+| `HotkeyDialog._accept_if_valid` | 3250–3252 | Обработчик «accept if valid» в составе приложения. |
+| `HotkeyDialog.get_key` | 3254–3255 | Обработчик «get key» в составе приложения. |
+| `KeyCaptureButton.__init__` | 3262–3270 | Обработчик «init» в составе приложения. |
+| `KeyCaptureButton._update_display` | 3272–3290 | Обработчик «update display» в составе приложения. |
+| `KeyCaptureButton._start_listening` | 3292–3295 | Обработчик «start listening» в составе приложения. |
+| `KeyCaptureButton.focusOutEvent` | 3297–3301 | Обработчик «focusOutEvent» в составе приложения. |
+| `KeyCaptureButton.keyPressEvent` | 3303–3320 | Обработчик «keyPressEvent» в составе приложения. |
+| `KeyCaptureButton.get_key` | 3322–3323 | Обработчик «get key» в составе приложения. |
+| `KeyCaptureButton.set_key` | 3325–3328 | Обработчик «set key» в составе приложения. |
+| `HotkeySettingsDialog.__init__` | 3342–3424 | Обработчик «init» в составе приложения. |
+| `HotkeySettingsDialog._validate` | 3426–3439 | Обработчик «validate» в составе приложения. |
+| `HotkeySettingsDialog._accept_if_valid` | 3441–3443 | Обработчик «accept if valid» в составе приложения. |
+| `HotkeySettingsDialog.get_values` | 3445–3446 | Обработчик «get values» в составе приложения. |
+| `OnboardingHotkeyWindow.__init__` | 3452–3562 | Обработчик «init» в составе приложения. |
+| `OnboardingHotkeyWindow._validate` | 3564–3581 | Обработчик «validate» в составе приложения. |
+| `OnboardingHotkeyWindow._save_and_accept` | 3583–3585 | Обработчик «save and accept» в составе приложения. |
+| `OnboardingHotkeyWindow.get_toggle_key` | 3587–3588 | Обработчик «get toggle key» в составе приложения. |
+| `OnboardingHotkeyWindow.get_mic_key` | 3590–3591 | Обработчик «get mic key» в составе приложения. |
+| `HotkeyChip.__init__` | 3598–3619 | Обработчик «init» в составе приложения. |
+| `HotkeyChip._apply_style` | 3621–3664 | Обработчик «apply style» в составе приложения. |
+| `HotkeyChip.set_key` | 3666–3667 | Обработчик «set key» в составе приложения. |
+| `HotkeyChip.set_active` | 3669–3670 | Обработчик «set active» в составе приложения. |
+| `LoadingOverlay.__init__` | 3675–3696 | Обработчик «init» в составе приложения. |
+| `LoadingOverlay.show_state` | 3698–3717 | Обработчик «show state» в составе приложения. |
+| `LoadingOverlay.set_message` | 3719–3721 | Обработчик «set message» в составе приложения. |
+| `LoadingOverlay.finish` | 3723–3725 | Обработчик «finish» в составе приложения. |
+| `LoadingOverlay.sync_geometry` | 3727–3738 | Обработчик «sync geometry» в составе приложения. |
+| `LoadingOverlay._tick` | 3740–3743 | Обработчик «tick» в составе приложения. |
+| `LoadingOverlay.mousePressEvent` | 3745–3746 | Обработчик «mousePressEvent» в составе приложения. |
+| `LoadingOverlay.mouseDoubleClickEvent` | 3748–3749 | Обработчик «mouseDoubleClickEvent» в составе приложения. |
+| `LoadingOverlay.wheelEvent` | 3751–3752 | Обработчик «wheelEvent» в составе приложения. |
+| `LoadingOverlay.paintEvent` | 3754–3819 | Обработчик «paintEvent» в составе приложения. |
+| `TemplateSyncWorker.__init__` | 3832–3834 | Обработчик «init» в составе приложения. |
+| `TemplateSyncWorker.run` | 3836–3837 | Обработчик «run» в составе приложения. |
+| `NativeHost.__init__` | 3866–3905 | Обработчик «init» в составе приложения. |
+| `NativeHost._init_win32` | 3907–3918 | Обработчик «init win32» в составе приложения. |
+| `NativeHost.start` | 3921–3929 | Обработчик «start» в составе приложения. |
+| `NativeHost._spawn` | 3931–3960 | Обработчик «spawn» в составе приложения. |
+| `NativeHost._tick` | 3962–3994 | Обработчик «tick» в составе приложения. |
+| `NativeHost._embed` | 3997–4031 | Обработчик «embed» в составе приложения. |
+| `NativeHost.hide_taskbar` | 4034–4051 | Убрать из панели задач и встроенное окно, и все лишние окна браузера. |
+| `NativeHost.refresh_pids` | 4053–4067 | Пересчитать дерево pid. |
+| `NativeHost._hide_strays` | 4069–4078 | Скрыть (и закрыть) все окна браузера, кроме встроенного. |
+| `NativeHost._kill_all` | 4080–4104 | Снять ВСЁ дерево браузера. |
+| `NativeHost._retry` | 4106–4129 | Обработчик «retry» в составе приложения. |
+| `NativeHost.restart_next` | 4131–4147 | Switch to the next browser (used when this build cannot do the page's voice input). |
+| `NativeHost.sync` | 4150–4160 | Обработчик «sync» в составе приложения. |
+| `NativeHost.poll_focus` | 4162–4170 | Обработчик «poll focus» в составе приложения. |
+| `NativeHost.alive` | 4172–4173 | Обработчик «alive» в составе приложения. |
+| `NativeHost.stop` | 4175–4188 | Обработчик «stop» в составе приложения. |
+| `NativeHost.alive_window` | 4190–4203 | Окно браузера существует и процесс жив (v51). |
+| `BrowserFetchWorker.__init__` | 4219–4222 | Обработчик «init» в составе приложения. |
+| `BrowserFetchWorker.cancel` | 4224–4225 | Обработчик «cancel» в составе приложения. |
+| `BrowserFetchWorker.run` | 4227–4235 | Обработчик «run» в составе приложения. |
+| `app_dir` | 4238–4247 | Папка приложения: для exe — рядом с ним, для исходников — рядом с main.py. |
+| `_BrowserAuditPoller.__init__` | 4330–4333 | Обработчик «init» в составе приложения. |
+| `_BrowserAuditPoller.stop` | 4335–4336 | Обработчик «stop» в составе приложения. |
+| `_BrowserAuditPoller.run` | 4338–4353 | Обработчик «run» в составе приложения. |
+| `_start_browser_audit` | 4356–4368 | Подключает события Network/Runtime и запускает DOM-агрегатор. |
+| `ChromeWorker.__init__` | 4375–4392 | Обработчик «init» в составе приложения. |
+| `ChromeWorker.run` | 4395–4438 | Обработчик «run» в составе приложения. |
+| `ChromeWorker._apply_zoom` | 4440–4453 | Native 67 % zoom, measured — never assumed (see native_browser.apply_zoom). |
+| `ChromeWorker.close_connections` | 4455–4466 | Обработчик «close connections» в составе приложения. |
+| `UploadThread.__init__` | 4480–4536 | Обработчик «init» в составе приложения. |
+| `UploadThread._reattach_allowed` | 4538–4574 | Прикреплять ли ВСЕ файлы заново (v78, решение пользователя `fix_now`). |
+| `UploadThread._report_blocked` | 4576–4611 | Один раз на `UPLOAD_BLOCK_LOG_EVERY` секунд: почему файлов нет. |
+| `UploadThread._missing_files` | 4613–4635 | Обработчик «missing files» в составе приложения. |
+| `UploadThread._has_both_files` | 4637–4656 | Обработчик «has both files» в составе приложения. |
+| `UploadThread._all_files` | 4658–4662 | Обработчик «all files» в составе приложения. |
+| `UploadThread._required_count` | 4664–4666 | Число уникальных вложений, ограниченное лимитом Google AI. |
+| `UploadThread._wanted_names` | 4668–4684 | Имена вложений, которые ДОЛЖНЫ лежать в чате (v80). |
+| `UploadThread._extra_chip_names` | 4686–4702 | Чипы, которых в чате быть не должно (v80, пункт 1). |
+| `UploadThread._refresh_page` | 4704–4714 | Обработчик «refresh page» в составе приложения. |
+| `UploadThread._rearm_confirmed_missing` | 4716–4767 | Immediately release each verified missing path, even if never seen. |
+| `UploadThread.run` | 4769–5079 | Прикрепить каждый нужный файл максимум один раз и проверить чипы. |
+| `UploadThread.stop` | 5081–5082 | Обработчик «stop» в составе приложения. |
+| `PromptSelectionWindow.__init__` | 5087–5133 | Обработчик «init» в составе приложения. |
+| `PromptSelectionWindow.sync_position` | 5135–5140 | Обработчик «sync position» в составе приложения. |
+| `PromptSelectionWindow._on_accept` | 5142–5146 | Обработчик «on accept» в составе приложения. |
+| `BrowserOfferDialog.__init__` | 5156–5203 | Обработчик «init» в составе приложения. |
+| `BrowserOfferDialog.sync_position` | 5205–5209 | Обработчик «sync position» в составе приложения. |
+| `BrowserOfferDialog._on_install` | 5211–5213 | Обработчик «on install» в составе приложения. |
+| `BrowserOfferDialog._on_later` | 5215–5217 | Обработчик «on later» в составе приложения. |
+| `AudioFinalizeThread.__init__` | 5224–5226 | Обработчик «init» в составе приложения. |
+| `AudioFinalizeThread.run` | 5228–5234 | Обработчик «run» в составе приложения. |
+| `probe_audio_input_state` | 5262–5271 | Return counts only; filename is used for an in-page exact comparison. |
+| `AudioUploadThread.__init__` | 5278–5294 | Обработчик «init» в составе приложения. |
+| `AudioUploadThread._phase` | 5296–5305 | Обработчик «phase» в составе приложения. |
+| `AudioUploadThread._observe_state` | 5307–5361 | Обработчик «observe state» в составе приложения. |
+| `AudioUploadThread._complete` | 5363–5368 | Обработчик «complete» в составе приложения. |
+| `AudioUploadThread._cancelled` | 5370–5374 | Обработчик «cancelled» в составе приложения. |
+| `AudioUploadThread._wait_for_base_upload` | 5376–5403 | Обработчик «wait for base upload» в составе приложения. |
+| `AudioUploadThread._remove_old_audio` | 5405–5432 | Обработчик «remove old audio» в составе приложения. |
+| `AudioUploadThread.run` | 5434–5441 | Обработчик «run» в составе приложения. |
+| `AudioUploadThread._run_upload` | 5443–5593 | Обработчик «run upload» в составе приложения. |
+| `MainWindow.__init__` | 5614–5785 | Обработчик «init» в составе приложения. |
+| `MainWindow._start_with_template` | 5789–5808 | Первый запуск: показываем «Шаблон», затем запускаем браузер (v26). |
+| `MainWindow._build_chrome_ui` | 5810–6044 | Обработчик «build chrome ui» в составе приложения. |
+| `MainWindow._update_query_label` | 6046–6052 | Счётчика запросов в главном GUI больше нет (v26). |
+| `MainWindow._update_prompt_label` | 6054–6058 | Обработчик «update prompt label» в составе приложения. |
+| `MainWindow._update_feedback_label` | 6060–6074 | Видимость надписи «обратная связь ds@insideofdead» (v82). |
+| `MainWindow._active_ib_main_status` | 6076–6093 | Краткое состояние активного IB-дела для нижней строки GUI. |
+| `MainWindow._refresh_active_ib_main_status` | 6095–6098 | Refresh only the technical-ready line; never overwrite an alert. |
+| `MainWindow._set_status` | 6100–6147 | Строка состояния внизу главного окна (v76). |
+| `MainWindow._status_room` | 6149–6169 | Сколько пикселей внизу слева свободно под текст статуса (v76). |
+| `MainWindow._elided_status` | 6171–6182 | Текст статуса в одну строку: не влезает — «…» (v76). |
+| `MainWindow._set_dot` | 6184–6185 | Обработчик «set dot» в составе приложения. |
+| `MainWindow._apply_overlay_state` | 6187–6191 | Обработчик «apply overlay state» в составе приложения. |
+| `MainWindow._show_overlay` | 6193–6198 | Обработчик «show overlay» в составе приложения. |
+| `MainWindow._prompt_selected` | 6200–6211 | Выбран ли промт (v17). |
+| `MainWindow._trace_qt_probe` | 6214–6235 | Состояние Qt читается ТОЛЬКО в потоке GUI (v20). |
+| `MainWindow._trace_qt_tick` | 6237–6246 | Тик GUI-таймера: обновить снимок состояния для временной шкалы. |
+| `MainWindow._trace_extra` | 6248–6256 | Снимок состояния Qt для записи (никогда не трогает виджеты извне). |
+| `MainWindow._trace_qt_keepalive` | 6258–6266 | Держать GUI-снимок свежим, пока есть хоть одна шкала (v20). |
+| `MainWindow._trace_args` | 6268–6283 | (user32, hwnd, parent, inset) для приборной панели. |
+| `MainWindow._trace_watch` | 6285–6310 | Запустить временную шкалу окна вокруг возмущения (v20). |
+| `MainWindow._trace_page` | 6312–6327 | Снимок страницы в фоне: структура, метрики, при full — «код» (v20). |
+| `MainWindow._trace_page.task` | 6317–6325 | Обработчик «task» в составе приложения. |
+| `MainWindow._cover_to_top` | 6329–6349 | Шторка поверх окна браузера: и по z-порядку Qt, и по Win32 (v17). |
+| `MainWindow._hold_cover_if_needed` | 6351–6373 | Держать шторку, пока браузер не должен быть виден (v17). |
+| `MainWindow._on_revive_settled` | 6376–6383 | Снять шторку: браузер встал на место (v18.2). |
+| `MainWindow._hide_overlay` | 6385–6397 | Обработчик «hide overlay» в составе приложения. |
+| `MainWindow._enforce_topmost` | 6400–6409 | Обработчик «enforce topmost» в составе приложения. |
+| `MainWindow.moveEvent` | 6411–6422 | Обработчик «moveEvent» в составе приложения. |
+| `MainWindow.resizeEvent` | 6424–6426 | Обработчик «resizeEvent» в составе приложения. |
+| `MainWindow.showEvent` | 6428–6444 | Обработчик «showEvent» в составе приложения. |
+| `MainWindow.hideEvent` | 6446–6460 | Обработчик «hideEvent» в составе приложения. |
+| `MainWindow.changeEvent` | 6462–6491 | Обработчик «changeEvent» в составе приложения. |
+| `MainWindow._check_dpi_drift` | 6493–6513 | Среагировать на смену масштаба монитора под окном (v16). |
+| `MainWindow._on_screen_metrics_changed` | 6515–6548 | Пересчитать геометрию браузера под текущий монитор и масштаб (v16). |
+| `MainWindow._sync_chrome_geometry` | 6550–6571 | Обработчик «sync chrome geometry» в составе приложения. |
+| `MainWindow._browser_inset` | 6573–6594 | (left, top, right, bottom) окна браузера в ФИЗИЧЕСКИХ px плейсхолдера. |
+| `MainWindow._hide_browser_taskbar` | 6596–6606 | Периодически убираем кнопку браузера из панели задач (v15). |
+| `MainWindow._hide_strays_once` | 6608–6621 | Убрать лишние окна браузера, пересчитав дерево pid (v16). |
+| `MainWindow._placeholder_logical_size` | 6623–6641 | РЕАЛЬНЫЙ размер плейсхолдера в DIP (Qt работает в DIP). |
+| `MainWindow._browser_physical_size` | 6643–6666 | Физический размер клиентской области САМОГО окна браузера. |
+| `MainWindow._monitor_scale` | 6668–6685 | Масштаб монитора: физический пиксель / DIP. |
+| `MainWindow._browser_logical_size` | 6687–6700 | Логический (DIP) размер САМОГО окна браузера. |
+| `MainWindow._zoom_size` | 6702–6715 | (логические DIP, физические пиксели) — для расчёта зума 67 %. |
+| `MainWindow._zoom_args` | 6717–6728 | (logical_w, logical_h, physical_w, physical_h) для native_browser. |
+| `MainWindow._placeholder_physical_size` | 6730–6751 | Физический размер плейсхолдера (GetClientRect даёт физические пиксели). |
+| `MainWindow._ensure_zoom` | 6753–6770 | Держать нативный зум 67 % (защита от «широкого окна» и сдвига вправо). |
+| `MainWindow._zoom_guard_once` | 6772–6857 | ОДИН проход сторожа зума: измерить и, если надо, вернуть. |
+| `MainWindow._apply_page_tuning` | 6859–6874 | Однократно применить сдвиги страницы вместе с прокруткой. |
+| `MainWindow._apply_page_tuning.task` | 6868–6872 | Обработчик «task» в составе приложения. |
+| `MainWindow._register_hotkeys` | 6877–6921 | Обработчик «register hotkeys» в составе приложения. |
+| `MainWindow._hotkey_tick` | 6923–6928 | Тик опроса клавиатуры (главный поток Qt). |
+| `MainWindow._unregister_hotkeys` | 6930–6935 | Обработчик «unregister hotkeys» в составе приложения. |
+| `MainWindow._document_controls_locked` | 6937–6944 | True while a Documents menu/form or its file/send workflow is active. |
+| `MainWindow._on_hotkey` | 6947–6967 | Обработчик «on hotkey» в составе приложения. |
+| `MainWindow._document_dialog_open` | 6969–6976 | Обработчик «document dialog open» в составе приложения. |
+| `MainWindow._audio_work_busy` | 6978–6987 | Обработчик «audio work busy» в составе приложения. |
+| `MainWindow._set_audio_button_mode` | 6989–6991 | Обработчик «set audio button mode» в составе приложения. |
+| `MainWindow._set_audio_controls_busy` | 6993–6996 | Обработчик «set audio controls busy» в составе приложения. |
+| `MainWindow._toggle_audio_recording` | 6998–7046 | Обработчик «toggle audio recording» в составе приложения. |
+| `MainWindow._on_audio_finalize_complete` | 7049–7080 | Обработчик «on audio finalize complete» в составе приложения. |
+| `MainWindow._on_audio_upload_complete` | 7083–7095 | Обработчик «on audio upload complete» в составе приложения. |
+| `MainWindow._open_hotkey_settings` | 7097–7117 | Обработчик «open hotkey settings» в составе приложения. |
+| `MainWindow._change_hotkey` | 7119–7135 | Обработчик «change hotkey» в составе приложения. |
+| `MainWindow._choose_hotkey` | 7137–7141 | Обработчик «choose hotkey» в составе приложения. |
+| `MainWindow._choose_mic_hotkey` | 7143–7147 | Обработчик «choose mic hotkey» в составе приложения. |
+| `MainWindow._document_windows` | 7151–7178 | Окна «Документ» и их дети — пары (имя, окно) для хоткея «Окно». |
+| `MainWindow._restore_hidden_document_windows` | 7180–7205 | Показать окна «Документ», спрятанные хоткеем (решение `remember_all`). |
+| `MainWindow._toggle_visibility` | 7207–7241 | Обработчик «toggle visibility» в составе приложения. |
+| `MainWindow._page_eval_async` | 7243–7262 | Обработчик «page eval async» в составе приложения. |
+| `MainWindow._page_eval_async.task` | 7248–7260 | Обработчик «task» в составе приложения. |
+| `MainWindow._cdp_click_coords` | 7264–7275 | Обработчик «cdp click coords» в составе приложения. |
+| `MainWindow._document_send_active_for_mic` | 7277–7288 | Whether the Documents file-only workflow currently owns the composer. |
+| `MainWindow._toggle_mic` | 7290–7404 | Обработчик «toggle mic» в составе приложения. |
+| `MainWindow._native_mic_send_button` | 7408–7453 | Wait briefly for the exact voice-send button, then click it once. |
+| `MainWindow._native_mic_send_button.task` | 7410–7451 | Обработчик «task» в составе приложения. |
+| `MainWindow._native_mic_start` | 7455–7474 | Первое нажатие: запустить ШТАТНУЮ запись голоса страницы. |
+| `MainWindow._native_mic_start.on_click` | 7458–7472 | Обработчик «on click» в составе приложения. |
+| `MainWindow._native_mic_verify` | 7476–7502 | Убеждаемся, что страница ДЕЙСТВИТЕЛЬНО записывает. |
+| `MainWindow._native_mic_verify.on_check` | 7482–7500 | Обработчик «on check» в составе приложения. |
+| `MainWindow._open_template` | 7504–7527 | Обработчик «open template» в составе приложения. |
+| `MainWindow._refresh_template_button` | 7529–7541 | v35: подпись кнопки всегда короткая — «Шаблон». |
+| `MainWindow._sync_template_from_server` | 7545–7550 | Шаблон с сервера больше не приходит (v26): он всегда локальный. |
+| `MainWindow._open_documents` | 7554–7697 | «Документы» → перечень организаций-разделов, внутри — документы. |
+| `MainWindow._open_documents._clear_documents` | 7628–7633 | Обработчик «clear documents» в составе приложения. |
+| `MainWindow._open_documents._add_group_caption` | 7635–7640 | Обработчик «add group caption» в составе приложения. |
+| `MainWindow._open_documents._add_divider` | 7642–7649 | Обработчик «add divider» в составе приложения. |
+| `MainWindow._open_documents._add_document` | 7651–7658 | Обработчик «add document» в составе приложения. |
+| `MainWindow._open_documents._show_section` | 7660–7684 | Обработчик «show section» в составе приложения. |
+| `MainWindow._open_document_action` | 7699–7735 | Открыть документ раздела: действие → своё окно (v80). |
+| `MainWindow._document_assets` | 7737–7748 | Герб/печать/шрифты бланка. |
+| `MainWindow._program_dir` | 7750–7776 | Папка программы: там лежат data/ (герб, печать, шрифты, устав). |
+| `MainWindow._document_regulation` | 7778–7799 | Локальная копия устава — обычно её нет (v78). |
+| `MainWindow._document_history` | 7801–7818 | История постановлений IAD ведомства (v41: своя папка вида; v78: своя папка ведомства). |
+| `MainWindow._document_gov_history` | 7820–7834 | Separate IB document history from the unchanged Government history. |
+| `MainWindow._open_postanovlenie` | 7836–7898 | Форма постановления IAD: заполнить → «Сформировать» → .txt → PNG. |
+| `MainWindow._show_open_failed` | 7900–7926 | Понятное окно, если документ не открылся (v78, `guard_and_dialog`). |
+| `MainWindow._on_iad_dialog_finished` | 7928–7930 | Форма IAD закрыта пользователем (v56). |
+| `MainWindow._open_postanovlenie_prokurora` | 7932–8048 | Форма постановления Прокурора: заявка .txt-вложением → PNG из ответа ИИ. |
+| `MainWindow._on_gov_case_closed` | 8051–8072 | v63: обращение закрыто кнопкой «Закрыть обращение» на этапе 3. |
+| `MainWindow._on_gov_dialog_finished` | 8074–8078 | Форма «Постановление» закрыта пользователем (v49). |
+| `MainWindow._open_appeal_ogp` | 8082–8111 | «Документы → Обращение в ОГП»: анкета → заявка .txt-вложением → BB-код. |
+| `MainWindow._on_appeal_ogp_requested` | 8113–8149 | Сохранить текст обращения в .txt и отправить только вложение. |
+| `MainWindow._apply_appeal_ogp` | 8151–8182 | Ответ ИИ с готовым обращением: отдаём его в окно обращения. |
+| `MainWindow._choose_gov_case` | 8184–8209 | Стартовое окно списка дел (v43): дело, False или «новое» (None). |
+| `MainWindow._on_pending_send_restart` | 8214–8286 | Заявка готова: перезапускаем клиент, отправка — после старта. |
+| `MainWindow._pending_send_record` | 8288–8306 | Актуальная отложенная заявка (или пустой словарь). |
+| `MainWindow._on_resend_pending_request` | 8309–8328 | «Повторить отправку»: та же заявка уходит ещё раз (v65). |
+| `MainWindow._pending_answer_received` | 8330–8385 | Ответ ИИ разобран — сохранённую заявку можно убрать (v65). |
+| `MainWindow._refresh_gov_resend_button` | 8387–8409 | «Повторить отправку» в открытой форме: видна, пока заявка жива (v65). |
+| `MainWindow._report_answer_not_recognized` | 8411–8439 | «Ответ не распознан: причина» + «Повторить отправку» рядом (v85). |
+| `MainWindow._remember_gov_dialog_visibility` | 8441–8447 | Форма «Постановление» открыта до перезапуска браузера (v49). |
+| `MainWindow._restore_gov_dialog_visibility` | 8449–8468 | Показывает форму «Постановление» снова после перезапуска чата (v49). |
+| `MainWindow._restart_browser_for_fresh_chat` | 8470–8552 | Чистый диалог с ИИ БЕЗ убийства браузера (v51). |
+| `MainWindow._fresh_chat_reload_page` | 8554–8590 | Мягкий «новый диалог»: перезагрузка страницы ИИ по CDP (v51). |
+| `MainWindow._fresh_chat_reload_watchdog` | 8592–8599 | Страница не ожила после мягкой перезагрузки — жёсткий перезапуск. |
+| `MainWindow._restart_browser_hard` | 8601–8637 | Прежний путь: погасить дерево браузера и поднять его заново (v51). |
+| `MainWindow._prepare_linked_request_file` | 8639–8665 | Положить весь текст задачи в .txt и сослаться на остальные вложения. |
+| `MainWindow._ensure_file_only_request` | 8667–8706 | Require every outgoing document request to be a linked .txt file. |
+| `MainWindow._material_record` | 8708–8728 | Return the current request metadata, or `{}` for an ordinary prompt. |
+| `MainWindow._prepare_attachment_materials` | 8730–8745 | Resolve feature instructions plus encrypted legal PDFs for this request. |
+| `MainWindow._load_pending_document` | 8747–8801 | Готовит вложения для отложенной заявки после чистого чата (v43.4). |
+| `MainWindow._load_pending_fields` | 8803–8881 | Возвращает ДОКУМЕНТ этапа, по которому отправлена заявка (v51). |
+| `MainWindow._resume_pending_send` | 8883–8993 | Старт клиента: подхватить заявку и отправить её после готовности чата. |
+| `MainWindow._chip_error_streak` | 8998–9009 | Сколько замеров ПОДРЯД в чате есть чип с ошибкой загрузки. |
+| `MainWindow._chip_error_streak_reset` | 9011–9012 | Обработчик «chip error streak reset» в составе приложения. |
+| `MainWindow._handle_chip_error` | 9014–9042 | Сломанный файл: удалить ТОЛЬКО его и дать автодогрузке вернуть его. |
+| `MainWindow._reload_for_upload_retry` | 9044–9067 | Перезагрузить страницу ИИ и повторить экспорт (v58). |
+| `MainWindow._stop_upload_monitor_before_send` | 9069–9087 | Stop attachment polling before Send consumes the current chips. |
+| `MainWindow._send_button_ready` | 9090–9096 | True only when the current composer exposes an active Send button. |
+| `MainWindow._send_document_attachments` | 9098–9239 | Count the method's files, verify active Send, click once, then watch. |
+| `MainWindow._try_send_pending` | 9241–9369 | Подтвердить полный комплект и отправить только сами вложения. |
+| `MainWindow._try_send_pending.task` | 9354–9367 | Обработчик «task» в составе приложения. |
+| `MainWindow._on_pending_send_done` | 9372–9453 | Отправка завершилась (главный поток): закрываем заявку и ждём ответ. |
+| `MainWindow._request_key` | 9455–9471 | Ключ заявки: по нему видно, что это ТА ЖЕ заявка (v44). |
+| `MainWindow._pending_send_start` | 9473–9480 | Keep checking a prepared request until its verified Send is ready. |
+| `MainWindow._pending_send_stop` | 9482–9488 | Обработчик «pending send stop» в составе приложения. |
+| `MainWindow._pending_send_finish` | 9490–9549 | Исход отправки: `sent` / `failed` — запись остаётся, прочее — убрать. |
+| `MainWindow._drop_document_attachment` | 9551–9583 | Заявка отправлена — убираем её из вложений (v48). |
+| `MainWindow._gov_answer_mode` | 9585–9611 | Режим окна, которому принадлежит обрабатываемый ответ ИИ (v83). |
+| `MainWindow._document_case_store` | 9613–9653 | Дела формы Прокурора: «Обращение №X» / «Постановление №X» (v42). |
+| `MainWindow._document_gov_assets` | 9655–9660 | Герб и печать Офиса Генерального прокурора (v36). |
+| `MainWindow._on_document_formed` | 9662–9791 | Документ сформирован: прикладываем .txt, ждём ответ ИИ, собираем PNG. |
+| `MainWindow._schedule_direct_send_retry` | 9793–9810 | Retry a prepared direct request while the same composer becomes ready. |
+| `MainWindow._retry_direct_document_send` | 9812–9814 | Обработчик «retry direct document send» в составе приложения. |
+| `MainWindow._auto_send_document_request` | 9818–9882 | Verify this request's own attachments and automatically click Send. |
+| `MainWindow._auto_send_document_request.task` | 9870–9880 | Обработчик «task» в составе приложения. |
+| `MainWindow._on_direct_document_send_done` | 9885–9940 | Обработчик «on direct document send done» в составе приложения. |
+| `MainWindow._watch_document_answer` | 9942–9973 | Ждём ответ ИИ с триггером постановления и собираем из него PNG. |
+| `MainWindow._chat_text_length` | 9975–9985 | Сколько текста сейчас в чате (для отсечения «не своего» ответа). |
+| `MainWindow._poll_document_answer` | 9987–10106 | Один опрос чата: прочитали последний ответ ИИ и отдали на разбор. |
+| `MainWindow._poll_document_answer.task` | 10081–10104 | Обработчик «task» в составе приложения. |
+| `MainWindow._documents_root` | 10108–10120 | Корень папки постановлений — РОВНО выбранная пользователем папка. |
+| `MainWindow._confirm_ambiguous_send_from_reply` | 10122–10162 | A distinct post-click AI response confirms an ambiguous Send once. |
+| `MainWindow._apply_document_answer` | 10165–10240 | Ответ ИИ получен. |
+| `MainWindow._on_gov_intake_requested` | 10247–10285 | Сохранить заявку проверки в .txt и прикрепить её без ввода текста. |
+| `MainWindow._answer_settled` | 10287–10314 | Ответ ИИ дописан? (v44: страховка от «ответ не пришёл»). |
+| `MainWindow._gap_answer_final` | 10316–10338 | Ответ узла «Описание ситуации» дописан? (v90, `report_and_stop`). |
+| `MainWindow._doc_answer_seen` | 10340–10360 | На странице уже есть тело ответа ИИ? (v90, `report_and_stop`). |
+| `MainWindow._apply_gov_gap` | 10362–10493 | v81 (`no_intake_gap_round`): ответ проверки полноты описания. |
+| `MainWindow._rollback_ib_redirect_check` | 10495–10525 | Restore pre-click state when redirect assessment is negative/incomplete. |
+| `MainWindow._apply_gov_intake` | 10527–10781 | Ответ ИИ на проверку обращения: состояние дела + подсказка. |
+| `MainWindow._refresh_after_intake` | 10783–10812 | Обновляет окно ИИ и список дел после корректного ответа (v46). |
+| `MainWindow._reload_chat_after_intake` | 10814–10844 | Обновление окна ИИ после корректной «Проверки ИИ» (v46). |
+| `MainWindow._intake_settled` | 10846–10858 | Текст ответа этапа 1 не меняется `need` опросов подряд (v66). |
+| `MainWindow._intake_answer_complete` | 10860–10889 | Ответ этапа 1 дописан? (v66) Завершённым считается ответ, в котором есть маркер конца ответа, либо текст перестал меняться. |
+| `MainWindow._gov_intake_watch_stop` | 10891–10897 | Обработчик «gov intake watch stop» в составе приложения. |
+| `MainWindow._apply_iad_answer` | 10899–11175 | Ответ ИИ получен: сохраняем его и печатаем PNG ИЗ ЭТОГО ФАЙЛА. |
+| `MainWindow._fresh_chat_after_processed_answer` | 11177–11194 | Clear a completed response when idle; next send clears before itself. |
+| `MainWindow._schedule_fresh_chat_after_answer` | 11196–11218 | Плановое обновление страницы ИИ (v51, v63, v67). |
+| `MainWindow._restart_after_document` | 11220–11232 | После PNG приложение НЕ перезапускается (v56). |
+| `MainWindow._gov_answer_folder` | 11236–11260 | Папка ответа ИИ по обращению. |
+| `MainWindow._gov_raw_answer_folder` | 11262–11295 | Папка ЭТАПА для сырого ответа ИИ (v67, находка 2). |
+| `MainWindow._gov_save_raw_safely` | 11297–11317 | Пишет сырой ответ ИИ в папку этапа, не затирая действующую версию. |
+| `MainWindow._auto_document_request` | 11319–11515 | v66: узел завершён — автоматически запрашиваем постановление ЭТОГО этапа. |
+| `MainWindow._drain_pending_queue` | 11517–11532 | v66: следующая заявка из очереди, когда активный слот освободился. |
+| `MainWindow._gov_service_case` | 11551–11576 | Дело служебной заявки (уточнение / адаптация) и его хранилище. |
+| `MainWindow._gov_service_answer` | 11578–11660 | Общее начало служебного разбора: (готово, очищенный ответ, сырьё). |
+| `MainWindow._apply_plan_from_answer` | 11662–11698 | Блок плана этапа 2 в ответе ИИ — пересборка остатка цепочки (v68). |
+| `MainWindow._gov_drop_unrealized_steps` | 11700–11745 | Убрать папки нереализованных шагов (v92, п.6, п.8, п.17, п.19). |
+| `MainWindow._apply_gov_ib_clarify_preflight` | 11747–11805 | Apply one distinct IB preflight result; never infer missing approval. |
+| `MainWindow._apply_gov_clarify` | 11807–12099 | Ответ ИИ на заявку уточнения: вопросы раунда (+ возможно новый план). |
+| `MainWindow._gov_adaptive_retry` | 12101–12140 | Один автоповтор заявки адаптации, если ИИ не вернул блок плана (v71). |
+| `MainWindow._apply_gov_adaptive` | 12142–12192 | Ответ ИИ на заявку «Адаптировать цепочку»: новый порядок этапа 2. |
+| `MainWindow._on_gov_incoming_petition_requested` | 12196–12225 | Persist an incoming motion and its mandatory response step in an appeal. |
+| `MainWindow._on_gov_production_start_requested` | 12227–12346 | Create a separately stored production from a completed chain document. |
+| `MainWindow._on_gov_dossier_requested` | 12348–12363 | Кнопка «Собрать дело»: заявка итогового дела (v72, `after_stage3`). |
+| `MainWindow._dossier_prosecutor` | 12365–12409 | Имя прокурора для номера дела (v78, решение `template_first`). |
+| `MainWindow._gov_section_stores` | 12411–12428 | Хранилища дел ВСЕГО раздела «Документы → Government» (v91). |
+| `MainWindow._dossier_number` | 12430–12481 | Return the DJA of the associated production, never a dossier-only DJA. |
+| `MainWindow._gov_dossier_folder` | 12483–12510 | Папка итогового дела: `<корень>/Обращение №N/0001/Дело — итог`. |
+| `MainWindow._gov_dossier_links_gate` | 12512–12564 | Открыть статическую форму материалов; форма не вызывает ИИ. |
+| `MainWindow._on_gov_dossier_links_answered` | 12567–12644 | Зафиксировать статическую форму без запроса к ИИ (v99). |
+| `MainWindow._gov_dossier_request` | 12646–12771 | Заявка на итоговое «Дело» (v72, решение пользователя `ai_like_now`). |
+| `MainWindow._gov_as_decision_request` | 12773–12826 | Ask about AS only after the final HTML has been saved. |
+| `MainWindow._apply_gov_as_decision` | 12828–12850 | Apply the post-HTML AS decision; append an AS document step only on yes. |
+| `MainWindow._gov_dossier_retry` | 12852–12884 | Один автоповтор заявки дела, если ИИ не вернул блок `===ДЕЛО===`. |
+| `MainWindow._apply_gov_dossier` | 12886–13117 | Ответ ИИ на заявку дела: страница HTML в нашем бланке (v72, v82). |
+| `MainWindow._gov_dossier_clarify` | 13119–13186 | Заявка «Дело-уточнение»: тот же номер, прямые ссылки (v80). |
+| `MainWindow._open_dossier_page` | 13188–13204 | Открыть страницу дела системным браузером (решение `system_browser`). |
+| `MainWindow._apply_ib_unpublished_workflow_answer` | 13206–13296 | Advance an IB appeal node internally without creating a draft/PNG. |
+| `MainWindow._apply_ib_petition_answer` | 13299–13456 | Render an active IB→OGP petition as its own form, never as a decree. |
+| `MainWindow._apply_gov_answer` | 13460–13999 | Документы прокурора: ответ ИИ → ИИ-ответ.txt → PNG. |
+| `MainWindow._open_prompts_folder` | 14001–14011 | Открывает папку «Промт» в проводнике (v26: промты лежат локально). |
+| `MainWindow._choose_prompt` | 14013–14061 | Выбор промта из локальной папки «Промт» (v26, без сервера). |
+| `MainWindow._stop_upload_before_prompt_refresh` | 14063–14079 | Stop an active injection before a deliberate chip cleanup/reload. |
+| `MainWindow._reload_prompt` | 14081–14120 | Пересобирает служебные файлы и обновляет вложения чата. |
+| `MainWindow._start_chrome` | 14124–14161 | Обработчик «start chrome» в составе приложения. |
+| `MainWindow._browser_candidates` | 14164–14170 | Обработчик «browser candidates» в составе приложения. |
+| `MainWindow._has_branded_browser` | 14173–14178 | Настоящий Chrome (установленный или закреплённый) — есть? |
+| `MainWindow._offer_browser_install` | 14180–14208 | Предложить поставить Chrome for Testing. |
+| `MainWindow._start_browser_install` | 14210–14231 | Обработчик «start browser install» в составе приложения. |
+| `MainWindow._on_fetch_progress` | 14233–14239 | Обработчик «on fetch progress» в составе приложения. |
+| `MainWindow._close_fetch_dialog` | 14241–14248 | Обработчик «close fetch dialog» в составе приложения. |
+| `MainWindow._on_fetch_done` | 14252–14260 | Обработчик «on fetch done» в составе приложения. |
+| `MainWindow._on_fetch_failed` | 14264–14282 | Обработчик «on fetch failed» в составе приложения. |
+| `MainWindow._schedule_revive` | 14286–14313 | Обработчик «schedule revive» в составе приложения. |
+| `MainWindow._settle_watchdog` | 14315–14320 | Снять шторку принудительно, если стабилизация не завершилась. |
+| `MainWindow._browser_sync_args` | 14322–14342 | (user32, hwnd, parent, inset) для СИНХРОННОГО переноса окна браузера. |
+| `MainWindow._sync_browser_now` | 14344–14357 | Поставить окно браузера на место СИНХРОННО (в фоновом потоке). |
+| `MainWindow._sync_browser_now.task` | 14351–14355 | Обработчик «task» в составе приложения. |
+| `MainWindow._revive_browser` | 14360–14443 | Держать GUI прогрузки, пока браузер не встанет на место (v18.3). |
+| `MainWindow._revive_browser.task` | 14401–14441 | Обработчик «task» в составе приложения. |
+| `MainWindow._finalize_and_reveal` | 14446–14537 | ОДИН раз поставить окно и раскладку, пока GUI прогрузки ещё стоит. |
+| `MainWindow._finalize_and_reveal.task` | 14460–14535 | Обработчик «task» в составе приложения. |
+| `MainWindow._layout_repair` | 14539–14565 | Ремонт раскладки: объявить «форму окна» и проверить ЗАМЕРОМ. |
+| `MainWindow._layout_watch` | 14567–14598 | Держать раскладку в цели замером, пока возмущение не кончилось (v20). |
+| `MainWindow._final_selfchecks` | 14600–14661 | Вердикты, которые известны только в КОНЦЕ сессии (v20, ТЗ § 4). |
+| `MainWindow._layout_watchdog` | 14663–14678 | Тот же замер, но фоном и уже после снятия шторки (v20). |
+| `MainWindow._probe_surface` | 14680–14717 | Проверить, что открыто в браузере, и записать это в лог (v19). |
+| `MainWindow._probe_surface.task` | 14687–14714 | Обработчик «task» в составе приложения. |
+| `MainWindow._wait_page_complete` | 14719–14738 | Дождаться `readyState == "complete"`, но не дольше `limit_ms` (v19). |
+| `MainWindow._layout_signature` | 14740–14758 | Подпись текущего состояния: (innerWidth, dpr, размер окна, сдвиг). |
+| `MainWindow._finish_settle` | 14760–14772 | Снять шторку (сигнал уходит в главный поток Qt). |
+| `MainWindow._nudge_metrics` | 14774–14811 | На 1 px изменить ЛОГИЧЕСКУЮ ширину и вернуть: Chromium рисует новый кадр. |
+| `MainWindow._on_browser_ready` | 14816–14918 | Обработчик «on browser ready» в составе приложения. |
+| `MainWindow._on_browser_failed` | 14922–14926 | Обработчик «on browser failed» в составе приложения. |
+| `MainWindow._start_embedded_fallback` | 14929–14982 | Резерв: встроенный QtWebEngine. |
+| `MainWindow._poll_browser_focus` | 14984–15004 | Внепроцессное окно имеет свою очередь ввода: отдаём фокус по клику. |
+| `MainWindow._mic_reset_state` | 15024–15031 | Снять «активную запись»: следующее нажатие снова НАЧИНАЕТ запись. |
+| `MainWindow._mic_cancel` | 15033–15039 | Повторное нажатие без распознанного текста: НИКОГДА не отправляем пустой запрос в чат ИИ (реальный дефект v6). |
+| `MainWindow._on_speech_error` | 15041–15079 | Обработчик «on speech error» в составе приложения. |
+| `MainWindow._hook_speech_feedback` | 15081–15141 | Видимая обратная связь диктовки: слушаю / распознано / ошибка. |
+| `MainWindow._hook_speech_feedback.on_started` | 15096–15113 | Обработчик «on started» в составе приложения. |
+| `MainWindow._hook_speech_feedback.on_hypothesis` | 15115–15117 | Обработчик «on hypothesis» в составе приложения. |
+| `MainWindow._hook_speech_feedback.on_result` | 15119–15122 | Обработчик «on result» в составе приложения. |
+| `MainWindow._hook_speech_feedback.on_error` | 15124–15125 | Обработчик «on error» в составе приложения. |
+| `MainWindow._hook_speech_feedback.on_ended` | 15127–15132 | Обработчик «on ended» в составе приложения. |
+| `MainWindow._start_web_automation` | 15143–15163 | Обработчик «start web automation» в составе приложения. |
+| `MainWindow._web_load_finished` | 15165–15195 | Обработчик «web load finished» в составе приложения. |
+| `MainWindow._reveal_page` | 15197–15200 | Обработчик «reveal page» в составе приложения. |
+| `MainWindow._recover_web` | 15202–15221 | Обработчик «recover web» в составе приложения. |
+| `MainWindow._on_hwnd` | 15225–15282 | Обработчик «on hwnd» в составе приложения. |
+| `MainWindow._check_speech_surface` | 15284–15310 | Проверяем, умеет ли этот браузер штатный голосовой ввод страницы. |
+| `MainWindow._restart_browser_next` | 15312–15328 | Обработчик «restart browser next» в составе приложения. |
+| `MainWindow._auto_select_local_prompt` | 15330–15351 | Берёт единственный промт из локальной папки автоматически (v26). |
+| `MainWindow._load_prompt` | 15353–15405 | Обработчик «load prompt» в составе приложения. |
+| `MainWindow._on_prompt_loaded` | 15407–15444 | Обработчик «on prompt loaded» в составе приложения. |
+| `MainWindow._start_upload_thread` | 15446–15531 | Обработчик «start upload thread» в составе приложения. |
+| `MainWindow._on_upload_blocked` | 15534–15553 | Вложение не работает: сообщаем об этом, НЕ меняя адрес (v55). |
+| `MainWindow._restart_automation` | 15555–15571 | Перезапустить автоматизацию страницы (v19): ворота пройдут заново. |
+| `MainWindow._current_page` | 15573–15580 | Актуальный CDP page воркера (None, если воркера/соединения нет). |
+| `MainWindow._upload_wait_expired` | 15583–15584 | Обработчик «upload wait expired» в составе приложения. |
+| `MainWindow._on_upload_failed` | 15587–15607 | Обработчик «on upload failed» в составе приложения. |
+| `MainWindow._on_files_attached` | 15609–15661 | Обработчик «on files attached» в составе приложения. |
+| `MainWindow._refresh_balance` | 15663–15665 | Баланса больше нет (v26): запросов на сервер не уходит. |
+| `MainWindow._on_balance` | 15668–15670 | Пустой обработчик совместимости (v26). |
+| `MainWindow._on_decrement` | 15672–15674 | Счётчик запросов удалён (v26): списывать нечего. |
+| `MainWindow._check_response_end_from_ui` | 15676–15691 | Обработчик «check response end from ui» в составе приложения. |
+| `MainWindow._check_response_end_from_ui.task` | 15683–15690 | Обработчик «task» в составе приложения. |
+| `MainWindow._apply_response_poll` | 15694–15697 | Ответ ИИ отслеживается только для индикатора — без списаний (v26). |
+| `MainWindow._on_decrement_finished` | 15699–15701 | Списанных запросов больше нет (v26). |
+| `MainWindow._on_failed` | 15705–15726 | Обработчик «on failed» в составе приложения. |
+| `MainWindow._cleanup` | 15729–15833 | Обработчик «cleanup» в составе приложения. |
+| `MainWindow._close_app` | 15837–15851 | Обработчик «close app» в составе приложения. |
+| `MainWindow._restart` | 15855–15863 | Обработчик «restart» в составе приложения. |
+| `MainWindow.mousePressEvent` | 15865–15869 | Обработчик «mousePressEvent» в составе приложения. |
+| `MainWindow.mouseMoveEvent` | 15871–15876 | Обработчик «mouseMoveEvent» в составе приложения. |
+| `MainWindow.mouseReleaseEvent` | 15878–15880 | Обработчик «mouseReleaseEvent» в составе приложения. |
+| `MainWindow.closeEvent` | 15882–15884 | Обработчик «closeEvent» в составе приложения. |
+| `_pid_journal_read` | 15887–15895 | pid браузера, который запускал ПРОШЛЫЙ экземпляр приложения. |
+| `_pid_journal_write` | 15898–15904 | Обработчик «pid journal write» в составе приложения. |
+| `_kill_leftover_browsers` | 15907–15931 | Добить браузер, оставшийся от прошлого запуска (только СВОЙ). |
+| `_migrate_config_secrets` | 15934–15951 | Совместимость со старыми конфигами (v26). |
+| `purge_stray_sources` | 15954–15987 | Удалить .py/.pyc, если они всё-таки оказались в хранилище (v16). |
+| `main` | 15991–16097 | Обработчик «main» в составе приложения. |
+| `_trial_gate_or_exit` | 16100–16137 | Проверка 30-дневного лимита при запуске (v82, `startup_only`). |
+| `_enforce_latest_version` | 16141–16148 | Проверки версии на сервере больше нет (v26). |
 
 ### Level 3 · Other fragments
 
@@ -2361,20 +2328,21 @@ machine_profile.py — паспорт машины: чем компьютер п
 | `Константы и настройки #89` | 1885–1893 | Значения уровня модуля и таблицы конфигурации. |
 | `Константы и настройки #90` | 1908–1949 | Значения уровня модуля и таблицы конфигурации. |
 | `Константы и настройки #91` | 1952–1954 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #92` | 2479–2479 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #93` | 2541–2541 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #94` | 2564–2564 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #95` | 2569–2572 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #96` | 2574–2575 | Значения уровня модуля и таблицы конфигурации. |
-| `_BrowserAuditPoller.run` | 2633–2727 | Неблокирующий периодический опрос агрегированных DOM-изменений. |
-| `Константы и настройки #97` | 4238–4279 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #98` | 4281–4313 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #99` | 5225–5247 | Значения уровня модуля и таблицы конфигурации. |
-| `AudioUploadThread._observe_state` | 5295–5349 | Изменение фактического сигнала composer: наличие/загрузка/error/Send. |
-| `AudioUploadThread._wait_for_base_upload` | 5364–5391 | Ожидание базовых вложений и фиксация переходов состояния потока. |
-| `MainWindow._set_status` | 6088–6135 | Переход главной строки статуса с безопасной записью fingerprint и цвета. |
-| `MainWindow._on_audio_upload_complete` | 7071–7083 | Завершение аудио upload: снять busy, показать итог и записать код результата. |
-| `Точка входа #100` | 16087–16088 | Запуск приложения при непосредственном вызове файла. |
+| `wait_for_chat_surface` | 2044–2145 | Пропускает только распознанную поверхность целевого AI-чата; login/unknown/other не получают статус готовности. |
+| `Константы и настройки #92` | 2491–2491 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #93` | 2553–2553 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #94` | 2576–2576 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #95` | 2581–2584 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #96` | 2586–2587 | Значения уровня модуля и таблицы конфигурации. |
+| `_BrowserAuditPoller.run` | 2645–2739 | Неблокирующий периодический опрос агрегированных DOM-изменений. |
+| `Константы и настройки #97` | 4250–4291 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #98` | 4293–4325 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #99` | 5237–5259 | Значения уровня модуля и таблицы конфигурации. |
+| `AudioUploadThread._observe_state` | 5307–5361 | Изменение фактического сигнала composer: наличие/загрузка/error/Send. |
+| `AudioUploadThread._wait_for_base_upload` | 5376–5403 | Ожидание базовых вложений и фиксация переходов состояния потока. |
+| `MainWindow._set_status` | 6100–6147 | Переход главной строки статуса с безопасной записью fingerprint и цвета. |
+| `MainWindow._on_audio_upload_complete` | 7083–7095 | Завершение аудио upload: снять busy, показать итог и записать код результата. |
+| `Точка входа #100` | 16151–16152 | Запуск приложения при непосредственном вызове файла. |
 
 ## Level 1 · `native_browser.py` · lines 1–1255
 
@@ -2516,7 +2484,7 @@ ogp_appeal_ui.py — окно «Документы → Обращение в О�
 | `Импорты #4` | 21–27 | Подключение библиотек и внутренних модулей. |
 | `Импорты #5` | 29–33 | Подключение библиотек и внутренних модулей. |
 
-## Level 1 · `ogp_chain.py` · lines 1–1112
+## Level 1 · `ogp_chain.py` · lines 1–1116
 
 ogp_chain.py — цепочка этапов обращения в ОГП (v60).
 
@@ -2531,41 +2499,41 @@ ogp_chain.py — цепочка этапов обращения в ОГП (v60).
 | `outcome_doc` | 155–156 | Обработчик «outcome doc» в составе приложения. |
 | `next_etap` | 159–161 | Куда ведёт исход этапа 1: принятие — на этап 2, остальное — никуда. |
 | `step_folder_word` | 307–326 | Название шага в именительном падеже — для имени папки этапа (v84). |
-| `step_kind_from_text` | 329–348 | Вид шага по названию из плана ИИ (пусто — не распознан). |
-| `step_title` | 351–353 | Название постановления шага (для свободного вида — как есть). |
-| `step_short` | 356–357 | Обработчик «step short» в составе приложения. |
-| `_is_head` | 409–411 | Строка ЦЕЛИКОМ является заголовком блока (маркер дословный или мягкий). |
-| `_block_lines` | 414–438 | Тело блока: строки после заголовка до маркера конца или границы ответа. |
-| `_step_words_hit` | 465–472 | В строке есть слово вида шага («истребован…», «допрос…», «возбужд…»). |
-| `_looks_like_step` | 475–491 | Строка блока плана похожа на шаг, даже если ИИ не поставил номер (v71). |
-| `plan_lines` | 494–511 | Строки блока плана этапа 2 (пусто — блока нет). |
-| `plan_end_present` | 514–519 | Блок плана закрыт маркером конца (дословным или мягким) — ответ дописан. |
-| `_marker_part` | 528–536 | Текст после маркера («ЗАЧЕМ: …», «ВИД ДЕЯТЕЛЬНОСТИ: …») или пустая строка. |
-| `split_step_body` | 539–582 | Строка плана ИИ → (название, вид деятельности, «зачем») — v88. |
-| `parse_plan` | 585–622 | План этапа 2: [{'n': 1, 'kind': 'case', 'title': ..., 'why': ...}]. |
-| `plan_present` | 625–630 | В ответе есть блок нового порядка этапа 2 (маркер дословный или мягкий). |
-| `_is_nonquestion_enough_text` | 732–733 | Обработчик «is nonquestion enough text» в составе приложения. |
-| `is_enough_line` | 736–744 | Recognize the exact mandatory marker, with an optional final period. |
-| `clarify_enough` | 747–760 | ИИ сообщил, что сведений достаточно: раунд уточнения не нужен. |
-| `declared_type` | 763–780 | Тип, который ИИ ЗАДАЛ меткой «[тип: …]» (пусто — метки нет или кривая). |
-| `question_type` | 783–796 | Вид вопроса по его строке и составу вариантов. |
-| `question_text` | 816–821 | Текст вопроса без служебной метки типа и лишней пунктуации. |
-| `_is_clarify_start` | 824–827 | Строка ЦЕЛИКОМ — заголовок блока уточнения (маркер дословный или мягкий). |
-| `clarify_lines` | 830–853 | Строки блока уточнения: между заголовком и маркером конца. |
-| `_ends_with_question_mark` | 856–858 | Обработчик «ends with question mark» в составе приложения. |
-| `_looks_like_question` | 872–884 | Строка похожа на новый вопрос: форматная метка, вопросительный знак или самостоятельное повелительное/вопросительное начало. |
-| `_question_is_open` | 887–897 | Вопрос ещё не дописан: нет ни метки типа, ни «?», ни вариантов. |
-| `_declared_free` | 900–902 | ИИ явно задал свободный ответ: вариантов у такого вопроса не бывает. |
-| `_bullet_question` | 905–932 | Вопрос, напечатанный маркером списка: «• Требуется ли …?» (v92, п.2). |
-| `parse_questions` | 935–1042 | Вопросы раунда уточнения: [{'n', 'text', 'type', 'options'}]. |
-| `parse_questions._start` | 963–967 | Обработчик «start» в составе приложения. |
-| `questions_present` | 1045–1050 | В ответе есть блок уточнения (заголовок дословный или мягкий, v69). |
-| `clarify_end_present` | 1053–1058 | Блок уточнения закрыт маркером конца — ответ ИИ дописан (v69). |
-| `clarify_body` | 1061–1064 | Содержимое блока уточнения для показа прокурору (без маркеров). |
-| `clarify_round_label` | 1067–1076 | Метка раунда: «2.1-2», «2.1-3» …, «3-2» (этап 3). |
-| `step_index` | 1083–1085 | Метка шага этапа 2 для папки и имени файла: 1 → «2.1». |
-| `etap_folder` | 1088–1096 | Имя подпапки этапа: «эт.1», «эт.2.1», «эт.3». |
-| `etap_from_folder` | 1099–1112 | Обратный разбор: «эт.2.3» → ('work', 3). |
+| `step_kind_from_text` | 329–352 | Вид шага по названию из плана ИИ (пусто — не распознан). |
+| `step_title` | 355–357 | Название постановления шага (для свободного вида — как есть). |
+| `step_short` | 360–361 | Обработчик «step short» в составе приложения. |
+| `_is_head` | 413–415 | Строка ЦЕЛИКОМ является заголовком блока (маркер дословный или мягкий). |
+| `_block_lines` | 418–442 | Тело блока: строки после заголовка до маркера конца или границы ответа. |
+| `_step_words_hit` | 469–476 | В строке есть слово вида шага («истребован…», «допрос…», «возбужд…»). |
+| `_looks_like_step` | 479–495 | Строка блока плана похожа на шаг, даже если ИИ не поставил номер (v71). |
+| `plan_lines` | 498–515 | Строки блока плана этапа 2 (пусто — блока нет). |
+| `plan_end_present` | 518–523 | Блок плана закрыт маркером конца (дословным или мягким) — ответ дописан. |
+| `_marker_part` | 532–540 | Текст после маркера («ЗАЧЕМ: …», «ВИД ДЕЯТЕЛЬНОСТИ: …») или пустая строка. |
+| `split_step_body` | 543–586 | Строка плана ИИ → (название, вид деятельности, «зачем») — v88. |
+| `parse_plan` | 589–626 | План этапа 2: [{'n': 1, 'kind': 'case', 'title': ..., 'why': ...}]. |
+| `plan_present` | 629–634 | В ответе есть блок нового порядка этапа 2 (маркер дословный или мягкий). |
+| `_is_nonquestion_enough_text` | 736–737 | Обработчик «is nonquestion enough text» в составе приложения. |
+| `is_enough_line` | 740–748 | Recognize the exact mandatory marker, with an optional final period. |
+| `clarify_enough` | 751–764 | ИИ сообщил, что сведений достаточно: раунд уточнения не нужен. |
+| `declared_type` | 767–784 | Тип, который ИИ ЗАДАЛ меткой «[тип: …]» (пусто — метки нет или кривая). |
+| `question_type` | 787–800 | Вид вопроса по его строке и составу вариантов. |
+| `question_text` | 820–825 | Текст вопроса без служебной метки типа и лишней пунктуации. |
+| `_is_clarify_start` | 828–831 | Строка ЦЕЛИКОМ — заголовок блока уточнения (маркер дословный или мягкий). |
+| `clarify_lines` | 834–857 | Строки блока уточнения: между заголовком и маркером конца. |
+| `_ends_with_question_mark` | 860–862 | Обработчик «ends with question mark» в составе приложения. |
+| `_looks_like_question` | 876–888 | Строка похожа на новый вопрос: форматная метка, вопросительный знак или самостоятельное повелительное/вопросительное начало. |
+| `_question_is_open` | 891–901 | Вопрос ещё не дописан: нет ни метки типа, ни «?», ни вариантов. |
+| `_declared_free` | 904–906 | ИИ явно задал свободный ответ: вариантов у такого вопроса не бывает. |
+| `_bullet_question` | 909–936 | Вопрос, напечатанный маркером списка: «• Требуется ли …?» (v92, п.2). |
+| `parse_questions` | 939–1046 | Вопросы раунда уточнения: [{'n', 'text', 'type', 'options'}]. |
+| `parse_questions._start` | 967–971 | Обработчик «start» в составе приложения. |
+| `questions_present` | 1049–1054 | В ответе есть блок уточнения (заголовок дословный или мягкий, v69). |
+| `clarify_end_present` | 1057–1062 | Блок уточнения закрыт маркером конца — ответ ИИ дописан (v69). |
+| `clarify_body` | 1065–1068 | Содержимое блока уточнения для показа прокурору (без маркеров). |
+| `clarify_round_label` | 1071–1080 | Метка раунда: «2.1-2», «2.1-3» …, «3-2» (этап 3). |
+| `step_index` | 1087–1089 | Метка шага этапа 2 для папки и имени файла: 1 → «2.1». |
+| `etap_folder` | 1092–1100 | Имя подпапки этапа: «эт.1», «эт.2.1», «эт.3». |
+| `etap_from_folder` | 1103–1116 | Обратный разбор: «эт.2.3» → ('work', 3). |
 
 ### Level 3 · Other fragments
 
@@ -2587,30 +2555,30 @@ ogp_chain.py — цепочка этапов обращения в ОГП (v60).
 | `Константы и настройки #14` | 192–216 | Значения уровня модуля и таблицы конфигурации. |
 | `Константы и настройки #15` | 224–244 | Значения уровня модуля и таблицы конфигурации. |
 | `Константы и настройки #16` | 250–304 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #17` | 364–365 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #18` | 386–386 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #19` | 388–393 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #20` | 398–406 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #21` | 442–443 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #22` | 453–456 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #23` | 459–462 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #24` | 523–523 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #25` | 525–525 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #26` | 650–651 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #27` | 655–661 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #28` | 663–665 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #29` | 668–668 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #30` | 672–674 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #31` | 677–684 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #32` | 694–696 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #33` | 698–699 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #34` | 701–701 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #35` | 705–705 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #36` | 708–708 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #37` | 719–719 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #38` | 722–729 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #39` | 809–813 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #40` | 861–869 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #17` | 368–369 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #18` | 390–390 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #19` | 392–397 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #20` | 402–410 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #21` | 446–447 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #22` | 457–460 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #23` | 463–466 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #24` | 527–527 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #25` | 529–529 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #26` | 654–655 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #27` | 659–665 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #28` | 667–669 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #29` | 672–672 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #30` | 676–678 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #31` | 681–688 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #32` | 698–700 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #33` | 702–703 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #34` | 705–705 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #35` | 709–709 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #36` | 712–712 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #37` | 723–723 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #38` | 726–733 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #39` | 813–817 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #40` | 865–873 | Значения уровня модуля и таблицы конфигурации. |
 
 ## Level 1 · `ogp_flow.py` · lines 1–168
 
@@ -2825,7 +2793,7 @@ pending_send.py — отложенная отправка заявки чере�
 | `Константы и настройки #11` | 77–77 | Значения уровня модуля и таблицы конфигурации. |
 | `Константы и настройки #12` | 401–401 | Значения уровня модуля и таблицы конфигурации. |
 
-## Level 1 · `png_output.py` · lines 1–107
+## Level 1 · `png_output.py` · lines 1–99
 
 Режимы PNG, очистка устаревшего вывода и сохранение длинного непрерывного холста.
 
@@ -2833,11 +2801,11 @@ pending_send.py — отложенная отправка заявки чере�
 
 | Name | Lines | Purpose |
 |---|---:|---|
-| `normalize_png_mode` | 17–21 | Обработчик «normalize png mode» в составе приложения. |
-| `configured_png_mode` | 24–31 | Обработчик «configured png mode» в составе приложения. |
-| `continuous_png_enabled` | 34–35 | Обработчик «continuous png enabled» в составе приложения. |
-| `_remove_alternate_outputs` | 38–44 | Обработчик «remove alternate outputs» в составе приложения. |
-| `save_page_images` | 47–107 | Save rendered pages according to the selected output mode. |
+| `normalize_png_mode` | 16–20 | Обработчик «normalize png mode» в составе приложения. |
+| `configured_png_mode` | 23–30 | Обработчик «configured png mode» в составе приложения. |
+| `continuous_png_enabled` | 33–34 | Обработчик «continuous png enabled» в составе приложения. |
+| `_remove_alternate_outputs` | 37–43 | Обработчик «remove alternate outputs» в составе приложения. |
+| `save_page_images` | 46–99 | Save rendered pages according to the selected output mode. |
 
 ### Level 3 · Other fragments
 
@@ -2846,7 +2814,7 @@ pending_send.py — отложенная отправка заявки чере�
 | `Прочая логика модуля #1` | 1–5 | Инициализация и другие фрагменты вне функций/методов. |
 | `Импорты #2` | 6–6 | Подключение библиотек и внутренних модулей. |
 | `Импорты #3` | 8–8 | Подключение библиотек и внутренних модулей. |
-| `Константы и настройки #4` | 10–14 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #4` | 10–13 | Значения уровня модуля и таблицы конфигурации. |
 
 ## Level 1 · `postanovlenie_data.py` · lines 1–3651
 
@@ -3383,7 +3351,7 @@ postanovlenie_prokuror_data.py — постановления Прокурора
 | `Константы и настройки #126` | 5568–5575 | Значения уровня модуля и таблицы конфигурации. |
 | `Константы и настройки #127` | 5614–5618 | Значения уровня модуля и таблицы конфигурации. |
 
-## Level 1 · `postanovlenie_prokuror_ui.py` · lines 1–7153
+## Level 1 · `postanovlenie_prokuror_ui.py` · lines 1–7204
 
 postanovlenie_prokuror_ui.py — форма постановления Прокурора (v43.2).
 
@@ -3412,214 +3380,216 @@ postanovlenie_prokuror_ui.py — форма постановления Прок�
 | `GovCasesDialog.mousePressEvent` | 525–533 | Обработчик «mousePressEvent» в составе приложения. |
 | `GovCasesDialog.mouseMoveEvent` | 535–540 | Обработчик «mouseMoveEvent» в составе приложения. |
 | `GovCasesDialog.mouseReleaseEvent` | 542–544 | Обработчик «mouseReleaseEvent» в составе приложения. |
-| `PostanovlenieProkuroraDialog.__init__` | 576–671 | Обработчик «init» в составе приложения. |
-| `PostanovlenieProkuroraDialog._clean` | 676–678 | Схлопнутые пробелы: подписи формы и значения ключевых слов (v49). |
-| `PostanovlenieProkuroraDialog._label` | 680–684 | Обработчик «label» в составе приложения. |
-| `PostanovlenieProkuroraDialog._field_label` | 686–687 | Обработчик «field label» в составе приложения. |
-| `PostanovlenieProkuroraDialog._input` | 689–697 | Обработчик «input» в составе приложения. |
-| `PostanovlenieProkuroraDialog._text_area` | 699–712 | Текстовое поле с переносом по словам и без «уезжания» вправо (v38). |
-| `PostanovlenieProkuroraDialog._compact` | 715–720 | Обработчик «compact» в составе приложения. |
-| `PostanovlenieProkuroraDialog._build` | 724–834 | Обработчик «build» в составе приложения. |
-| `PostanovlenieProkuroraDialog._build_requisites` | 838–917 | Общий блок реквизитов под формой (v61, переверстан в v62). |
-| `PostanovlenieProkuroraDialog._refresh_main_action` | 919–1027 | Подпись и доступность главной кнопки по текущему этапу (v61, v68). |
-| `PostanovlenieProkuroraDialog._active_node_kind` | 1029–1052 | Активный узел цепочки: «1», «2.N» или «3» (v62). |
-| `PostanovlenieProkuroraDialog._run_main_action` | 1054–1190 | Главная кнопка: ОДИН запрос к ИИ по активному узлу (v62, v67). |
-| `PostanovlenieProkuroraDialog._save_node_document` | 1194–1203 | «Пересобрать»: повторная заявка на документ выбранного узла. |
-| `PostanovlenieProkuroraDialog._send_node_document` | 1205–1330 | Заявка на ДОКУМЕНТ узла уходит в чат ИИ — один запрос (v64, v67). |
-| `PostanovlenieProkuroraDialog._close_case_requested` | 1332–1384 | «Закрыть обращение» на этапе 3: дело отработано (v63). |
-| `PostanovlenieProkuroraDialog._save_current_step` | 1386–1397 | Обработчик «save current step» в составе приложения. |
-| `PostanovlenieProkuroraDialog._build_appeal_tab` | 1401–1512 | Обработчик «build appeal tab» в составе приложения. |
-| `PostanovlenieProkuroraDialog._build_chain_tab` | 1516–1788 | Три этапа обращения: этап 1, подэтапы этапа 2, этап 3 (v62). |
-| `PostanovlenieProkuroraDialog._apply_mode_stages` | 1790–1822 | Состав разделов вкладки «Цепочка этапов» — по режиму окна (v80). |
-| `PostanovlenieProkuroraDialog.set_resend_available` | 1826–1847 | Показать/скрыть «Повторить отправку» (v65, решение `keep_draft`). |
-| `PostanovlenieProkuroraDialog.set_answer_reason` | 1849–1870 | Строка «Ответ не распознан: …» рядом с «Повторить отправку» (v85). |
-| `PostanovlenieProkuroraDialog.show_answer_reason` | 1872–1887 | Вернуть форму на экран, если появилась причина отказа (v85, п.2). |
-| `PostanovlenieProkuroraDialog.refresh_resend_button` | 1889–1897 | Состояние кнопки повтора — по записи на диске (v65). |
-| `PostanovlenieProkuroraDialog._refresh_chain_view` | 1899–1960 | Перерисовывает три этапа по состоянию дела (v62). |
-| `PostanovlenieProkuroraDialog._recommendations_text` | 1962–1971 | Рекомендации ИИ прокурору из ответа этапа 1 (v64). |
-| `PostanovlenieProkuroraDialog._chain_hint_text` | 1973–2026 | Обработчик «chain hint text» в составе приложения. |
-| `PostanovlenieProkuroraDialog._refresh_chain_picker` | 2028–2045 | Список вариантов цепочки: буква, название и прогресс (v62, v67). |
-| `PostanovlenieProkuroraDialog._refresh_plan_list` | 2047–2126 | ОДНА плоская цепочка шагов с отметками (v88, решение `flat_chain`). |
-| `PostanovlenieProkuroraDialog._select_plan_kind` | 2128–2140 | Выделить строку плана по каноническому узлу (`2.N`). |
-| `PostanovlenieProkuroraDialog._select_active_plan_row` | 2142–2146 | Выделяет строку активного шага, пока пользователь не выбрал другую. |
-| `PostanovlenieProkuroraDialog._case_ref` | 2149–2160 | Подпись дела: «Обращение №1» / «Постановление №1» (v82). |
-| `PostanovlenieProkuroraDialog._use_case` | 2162–2192 | Закрепляет режим за делом и возвращает его (v82, `case_mode_pinned`). |
-| `PostanovlenieProkuroraDialog._note_legacy_case_folder` | 2194–2224 | Событие: материал дела лежит в папке прежней схемы (v83, v84). |
-| `PostanovlenieProkuroraDialog.note_request_queued` | 2226–2240 | Заявку поставил клиент — форма честно показывает ожидание (v82). |
-| `PostanovlenieProkuroraDialog._node_caption` | 2242–2248 | Подпись «Сформировать постановление для Шага N» (v88, `flat_chain`). |
-| `PostanovlenieProkuroraDialog._step_hint_text` | 2250–2269 | Подсказка к активному шагу плоской цепочки (v88, `flat_chain`). |
-| `PostanovlenieProkuroraDialog._stage3_hint` | 2271–2283 | Обработчик «stage3 hint» в составе приложения. |
-| `PostanovlenieProkuroraDialog._refresh_save_indicators` | 2285–2335 | Кнопки «Сформировать» и индикаторы PNG по каждому узлу (v62). |
-| `PostanovlenieProkuroraDialog._set_save_state` | 2337–2363 | Обработчик «set save state» в составе приложения. |
-| `PostanovlenieProkuroraDialog._select_plan_row` | 2365–2377 | Обработчик «select plan row» в составе приложения. |
-| `PostanovlenieProkuroraDialog._refresh_production_references` | 2379–2399 | Обработчик «refresh production references» в составе приложения. |
-| `PostanovlenieProkuroraDialog._selected_completed_source_episode` | 2401–2411 | Only an issued document step in the current chain can start a branch. |
-| `PostanovlenieProkuroraDialog._update_production_start_button` | 2413–2416 | Обработчик «update production start button» в составе приложения. |
-| `PostanovlenieProkuroraDialog._start_separate_production` | 2418–2431 | Обработчик «start separate production» в составе приложения. |
-| `PostanovlenieProkuroraDialog._on_plan_selected` | 2433–2449 | Клик по строке фиксирует свободный выбор прокурора. |
-| `PostanovlenieProkuroraDialog._on_chain_picked` | 2451–2462 | Выбран другой вариант цепочки — прогресс прежнего сохраняется (v62). |
-| `PostanovlenieProkuroraDialog._set_stage1` | 2464–2498 | Прокурор выбирает решение этапа 1; переадресация сначала проходит AI preflight. |
-| `PostanovlenieProkuroraDialog._custom_titles` | 2501–2502 | Обработчик «custom titles» в составе приложения. |
-| `PostanovlenieProkuroraDialog._add_own_step` | 2504–2513 | Обработчик «add own step» в составе приложения. |
-| `PostanovlenieProkuroraDialog._remove_step` | 2515–2524 | Обработчик «remove step» в составе приложения. |
-| `PostanovlenieProkuroraDialog._move_step` | 2526–2549 | Переставить выбранный подэтап выше/ниже вручную (v62). |
-| `PostanovlenieProkuroraDialog._send_custom_order` | 2551–2605 | Отправка нового порядка в ИИ на калибровку (v62). |
-| `PostanovlenieProkuroraDialog._decree_situation_answered` | 2619–2644 | Раунд 1 проверки полноты описания ситуации отвечен? (v89). |
-| `PostanovlenieProkuroraDialog._send_clarify_request` | 2646–2830 | Заявка раунда уточнения: «Этап 2.1-2 (уточнение)» (v68). |
-| `PostanovlenieProkuroraDialog._send_ib_clarify_preflight` | 2832–2902 | Send one visible IB regulation/competence gate before clarification. |
-| `PostanovlenieProkuroraDialog._show_ib_preflight_result` | 2904–2914 | Show the regulation and competence findings before clarification. |
-| `PostanovlenieProkuroraDialog._on_ib_clarify_preflight_answer` | 2916–2954 | Persist a preflight report and advance only to the next lawful gate. |
-| `PostanovlenieProkuroraDialog._send_adaptive_request` | 2956–3024 | «Адаптировать цепочку»: явная пересборка остатка этапа 2 (v68). |
-| `PostanovlenieProkuroraDialog._skip_clarify` | 3026–3047 | «Достаточно — действовать по имеющейся информации» (решение `cap5`). |
-| `PostanovlenieProkuroraDialog._clarify_kind` | 3049–3055 | Узел, чьи уточнения показывает окно. |
-| `PostanovlenieProkuroraDialog._toggle_clarify_window` | 3057–3067 | Показать/скрыть окно «Уточнение» (немодальное, как «Обстоятельства»). |
-| `PostanovlenieProkuroraDialog.show_clarify` | 3069–3087 | Открыть окно «Уточнение» на узле (его зовёт и клиент после ответа). |
-| `PostanovlenieProkuroraDialog.close_clarify_window` | 3089–3121 | Закрыть окно «Уточнение» без участия прокурора (v71). |
-| `PostanovlenieProkuroraDialog._side_window_rect` | 3123–3158 | Куда поставить боковое окно: (left, top, width, height) (v70). |
-| `PostanovlenieProkuroraDialog._place_clarify_window` | 3160–3192 | Ставит окно «Уточнение» справа от формы (слева — «Обстоятельства»). |
-| `PostanovlenieProkuroraDialog.open_dossier_links` | 3196–3205 | Открыть статическую форму ручных материалов шага «Дело» (v99). |
-| `PostanovlenieProkuroraDialog._build_dossier_links_window` | 3207–3310 | Статическая форма ручных материалов, открываемая шагом «Дело» (v99). |
-| `PostanovlenieProkuroraDialog._place_dossier_links_window` | 3312–3324 | Ставит окно «Уточнение дела» рядом с формой (как «Уточнение»). |
-| `PostanovlenieProkuroraDialog._dossier_links_pages` | 3326–3341 | Страницы .png постановлений дела — строки окна (v87, п.1). |
-| `PostanovlenieProkuroraDialog.import_dossier_links_from_history` | 3343–3345 | v99: не импортировать ссылки из ответов ИИ в ручную форму. |
-| `PostanovlenieProkuroraDialog._rebuild_dossier_links_rows` | 3347–3386 | Строит поля подписи и URL для каждой страницы .png. |
-| `PostanovlenieProkuroraDialog._dossier_links_rows_text` | 3388–3409 | Записи формы «Уточнение дела»: отдельные подпись и URL на материал. |
-| `PostanovlenieProkuroraDialog._append_dossier_other_row` | 3411–3437 | Добавить пару полей «название / ссылка» для произвольного материала. |
-| `PostanovlenieProkuroraDialog._append_dossier_other_row.remove_row` | 3423–3431 | Обработчик «remove row» в составе приложения. |
-| `PostanovlenieProkuroraDialog._refresh_dossier_links_window` | 3439–3489 | Показывает только ранее сохранённые записи статической формы. |
-| `PostanovlenieProkuroraDialog._dossier_links_finish` | 3491–3531 | Сохранить форму и закрыть её; отправку делает следующий клик шага. |
-| `PostanovlenieProkuroraDialog._dossier_links_submit` | 3533–3555 | Сохранить вручную введённые подписи и URL; не запускать ИИ. |
-| `PostanovlenieProkuroraDialog._dossier_links_skip` | 3557–3564 | Сохранить выбор пользователя «материалов нет» без запроса к ИИ. |
-| `PostanovlenieProkuroraDialog._build_clarify_window` | 3566–3701 | Окно «Уточнение»: два слоя (вопросы ИИ и свободный ввод) (v68). |
-| `PostanovlenieProkuroraDialog._clarify_waiting_for` | 3703–3714 | Заявка уточнения по этому узлу ещё в полёте (решение `send_banner`). |
-| `PostanovlenieProkuroraDialog._clarify_answer_file_note` | 3716–3728 | Ссылка на файл с полным текстом ответа ИИ (v70, решение `remove`). |
-| `PostanovlenieProkuroraDialog._clarify_empty_note` | 3730–3777 | Подпись пустого слоя 1 — по факту, а не одна на все случаи (v69). |
-| `PostanovlenieProkuroraDialog._refresh_clarify_buttons` | 3779–3808 | Доступность кнопок окна — отдельно от перестройки вопросов (v69). |
-| `PostanovlenieProkuroraDialog._refresh_clarify_send_state` | 3810–3820 | Пересчитать только кнопки окна (зовётся при печати в слое 2). |
-| `PostanovlenieProkuroraDialog._refresh_clarify_window` | 3822–3915 | Рисует раунд узла: вопросы, ответы прокурора, текст ИИ, кнопки. |
-| `PostanovlenieProkuroraDialog._log_clarify_window_snapshot` | 3917–4011 | Записать фактическое содержимое окна уточнения в diagnostic.jsonl. |
-| `PostanovlenieProkuroraDialog._log_clarify_window_snapshot.text_parts` | 3937–3940 | Обработчик «text parts» в составе приложения. |
-| `PostanovlenieProkuroraDialog._maybe_close_clarify_window` | 4013–4038 | Close only after the exact AI completion marker is stored. |
-| `PostanovlenieProkuroraDialog._sync_clarify_wait_ui` | 4040–4063 | Анимированный индикатор ожидания ответа ИИ (v72). |
-| `PostanovlenieProkuroraDialog._tick_clarify_wait` | 4065–4081 | Раз в секунду: сколько уже ждём ответ ИИ (v72). |
-| `PostanovlenieProkuroraDialog._clarify_status_text` | 4083–4145 | Обработчик «clarify status text» в составе приложения. |
-| `PostanovlenieProkuroraDialog._option_box` | 4147–4196 | Строка варианта: галочка-индикатор + подпись с переносом (v75). |
-| `PostanovlenieProkuroraDialog._build_question_rows` | 4198–4302 | Слой 1: по вопросу ИИ — одиночный выбор, галочки или поле ввода. |
-| `PostanovlenieProkuroraDialog._collect_clarify_answers` | 4304–4345 | Записать ответы окна в дело (`node["clarify"]`, решение `separate`). |
-| `PostanovlenieProkuroraDialog._on_clarify_known_changed` | 4347–4358 | Печать в слое 2: отметить момент ввода (окно не перестраивается). |
-| `PostanovlenieProkuroraDialog._clarify_send_answers` | 4360–4390 | «Отправить ответы»: ответы — в дело и следующим раундом в ИИ. |
-| `PostanovlenieProkuroraDialog._clarify_close_after_send` | 4392–4415 | Закрыть раунды узла после «Отправить ответы» (v85, п.3). |
-| `PostanovlenieProkuroraDialog._clarify_retry` | 4417–4432 | «Повторить уточнение»: та же заявка ещё раз (решение `cap5`). |
-| `PostanovlenieProkuroraDialog._clarify_enough` | 4434–4454 | Стоп-кран окна — то же, что «Пропустить уточнение» в цепочке. |
-| `PostanovlenieProkuroraDialog._refresh_clarify_state` | 4456–4482 | Подписи и доступность кнопок адаптивного слоя в цепочке этапов. |
-| `PostanovlenieProkuroraDialog._refresh_dossier_links_state` | 4484–4508 | Короткий статус ссылок в карточке цепочки (форма открывается шагом). |
-| `PostanovlenieProkuroraDialog._clarify_chain_text` | 4510–4534 | Строка состояния адаптивного слоя под списком подэтапов. |
-| `PostanovlenieProkuroraDialog._build_work_window` | 4538–4610 | Отдельное окно «Обстоятельства» слева от формы (v62). |
-| `PostanovlenieProkuroraDialog._combo_popup_open` | 4619–4626 | Открыт ли сейчас хоть один выпадающий список формы. |
-| `PostanovlenieProkuroraDialog._typing_now` | 4628–4654 | Прокурор печатает в поле этой формы (или окна обстоятельств). |
-| `PostanovlenieProkuroraDialog._watch_typing` | 4656–4664 | Ставит фильтр событий: нажатия клавиш отмечают момент ввода (v67). |
-| `PostanovlenieProkuroraDialog.eventFilter` | 4666–4700 | Отмечает момент ввода и крутит масштаб страницы (v67, п.2 и п.4). |
-| `PostanovlenieProkuroraDialog._ui_busy` | 4702–4704 | Форму сейчас нельзя перерисовывать: открыт список или идёт ввод. |
-| `PostanovlenieProkuroraDialog._defer_sync` | 4706–4713 | Отложить обновление и попробовать снова через 600 мс. |
-| `PostanovlenieProkuroraDialog._on_combo_popup_closed` | 4715–4719 | Список закрыт — применяем отложенное обновление (v67, п.2). |
-| `PostanovlenieProkuroraDialog._apply_deferred_sync` | 4721–4743 | Применить отложенное обновление, когда список закрыт и ввод кончился. |
-| `PostanovlenieProkuroraDialog._sync_right_window` | 4745–4757 | Обновляет окно обстоятельств по выбранному узлу (v62, v67). |
-| `PostanovlenieProkuroraDialog._facts_node_rows` | 4759–4777 | Пункты списка шагов окна «Обстоятельства»: [(подпись, данные)]. |
-| `PostanovlenieProkuroraDialog._refill_combo` | 4779–4820 | Обновить выпадающий список, не закрывая его без нужды (v67, п.2). |
-| `PostanovlenieProkuroraDialog._refresh_facts_nodes` | 4822–4832 | Список узлов окна «Обстоятельства» (v62, v67). |
-| `PostanovlenieProkuroraDialog._on_facts_node` | 4834–4851 | Показывает поле 1 и поле 2 выбранного этапа (v62). |
-| `PostanovlenieProkuroraDialog._refresh_facts_status` | 4853–4868 | Обработчик «refresh facts status» в составе приложения. |
-| `PostanovlenieProkuroraDialog._pretty_node_answer` | 4870–4879 | Ответ ИИ в виде документа (v62). |
-| `PostanovlenieProkuroraDialog._on_facts_input_changed` | 4881–4890 | Правка поля 1: сразу в дело, ответ ИИ помечается устаревшим (v62). |
-| `PostanovlenieProkuroraDialog._save_facts` | 4892–4898 | Обработчик «save facts» в составе приложения. |
-| `PostanovlenieProkuroraDialog._toggle_facts_window` | 4900–4913 | Показать/скрыть окно обстоятельств (v62). |
-| `PostanovlenieProkuroraDialog._place_facts_window` | 4915–4929 | Ставит окно обстоятельств слева от формы (v62). |
-| `PostanovlenieProkuroraDialog._prosecutor_name` | 4931–4933 | Обработчик «prosecutor name» в составе приложения. |
-| `PostanovlenieProkuroraDialog._build_history_tab` | 4937–4970 | Обработчик «build history tab» в составе приложения. |
-| `PostanovlenieProkuroraDialog._fill_types` | 4974–4986 | v62.3: список «Вид решения» из формы убран вместе с вкладкой. |
-| `PostanovlenieProkuroraDialog._on_stage_changed` | 4988–4996 | v62.3: этап документа берётся из узла цепочки, а не из комбобокса. |
-| `PostanovlenieProkuroraDialog._on_type_changed` | 4998–5007 | v62.3: «Вид решения» больше не выбирается вручную. |
-| `PostanovlenieProkuroraDialog._stage_kind` | 5011–5018 | Вид этапа дела по активному узлу цепочки (v62.3). |
-| `PostanovlenieProkuroraDialog._stage_index` | 5020–5026 | Номер этапа для файлов — постоянный для вида этапа (v43). |
-| `PostanovlenieProkuroraDialog._select_stage` | 5028–5039 | v62.3: выбор этапа = выбор узла цепочки, комбобокса в форме нет. |
-| `PostanovlenieProkuroraDialog._refresh_stage_hint` | 5041–5043 | v62: подсказка этапа убрана — длинных пояснений в форме нет. |
-| `PostanovlenieProkuroraDialog._on_stage_kind_changed` | 5045–5056 | Этап сменился: запоминаем его в деле и обновляем вид (v62.3). |
-| `PostanovlenieProkuroraDialog._add_stage` | 5058–5064 | Добавляет выбранный этап в цепочку дела (v49: вкладка «Постановление»). |
-| `PostanovlenieProkuroraDialog._refresh_case_view` | 5066–5125 | Подписи дела: номер, состояние, доступность полей и этапов (v42). |
-| `PostanovlenieProkuroraDialog._on_appeal_changed` | 5127–5187 | Подсказка у поля «Обращение» (v37, v42, v49). |
-| `PostanovlenieProkuroraDialog._keyword_summary` | 5189–5203 | Короткая сводка реквизитов, названных ИИ (v49). |
-| `PostanovlenieProkuroraDialog._intake_check` | 5207–5341 | Проверяет материал; optionally continue IB review after route clarification. |
-| `PostanovlenieProkuroraDialog._send_gap_chains_request` | 5343–5412 | v81 (`one_round_before_chain`): заявка цепочки после ответов. |
-| `PostanovlenieProkuroraDialog._note_deferred` | 5414–5439 | Заявка встала в очередь, а не в активный слот отправки (v76). |
-| `PostanovlenieProkuroraDialog._mark_request_sent` | 5441–5471 | Отмечает В СТРОКЕ СТАТУСА, что заявка ушла и ждём ответ ИИ (v49). |
-| `PostanovlenieProkuroraDialog.note_answer_received` | 5473–5489 | Ответ ИИ получен: форма снова готова к работе (v49). |
-| `PostanovlenieProkuroraDialog.note_clarify_answer` | 5491–5509 | Ответ ИИ на заявку уточнения получен: плашка ожидания снята (v69). |
-| `PostanovlenieProkuroraDialog._intake_recheck` | 5511–5529 | Repeat the mode-appropriate review rather than using Gov intake in IB. |
-| `PostanovlenieProkuroraDialog._take_in_work` | 5531–5544 | «Взять ситуацию в работу» — заявка цепочки постановлений (v90). |
-| `PostanovlenieProkuroraDialog._force_accept` | 5546–5589 | Прокурор не согласен с отказом ИИ и принимает обращение сам (v42). |
-| `PostanovlenieProkuroraDialog.apply_intake_answer` | 5591–5658 | Вызывается из main, когда ответ ИИ на проверку пришёл (v42). |
-| `PostanovlenieProkuroraDialog._open_case_dialog` | 5662–5672 | «Открыть обращение №X»: тот же список дел, что и на старте (v43). |
-| `PostanovlenieProkuroraDialog.new_case` | 5674–5710 | Новое обращение: чистая форма БЕЗ записи на диске (v43, v67). |
-| `PostanovlenieProkuroraDialog.apply_answer_texts` | 5712–5782 | Ответ ИИ → блоки «Обстоятельства» формы (v56). |
-| `PostanovlenieProkuroraDialog._clear_facts` | 5784–5801 | Кнопка «Очистить обстоятельства» (v56). |
-| `PostanovlenieProkuroraDialog.refresh_document` | 5803–5835 | Показывает в форме постановление, собранное из ответа ИИ (v49). |
-| `PostanovlenieProkuroraDialog.adopt_case` | 5837–5855 | Принять свежую копию дела, сохранённую main (v66). |
-| `PostanovlenieProkuroraDialog.refresh_case` | 5857–5910 | Перечитывает дело после ответа ИИ, не сбивая вкладку и этап (v43). |
-| `PostanovlenieProkuroraDialog._goto_chain_after_intake` | 5912–5952 | Автопереход на «Цепочку этапов» после принятия обращения (v63). |
-| `PostanovlenieProkuroraDialog.open_case` | 5954–5989 | Загружает дело в форму: обращение, состояние, обстоятельства (v42). |
-| `PostanovlenieProkuroraDialog._collect_case` | 5993–6013 | Переносит поля формы в дело (v42, v49). |
-| `PostanovlenieProkuroraDialog._refresh_case_keywords` | 6015–6034 | Перечитывает ключевые слова из ответа ИИ на «Проверку ИИ» (v49). |
-| `PostanovlenieProkuroraDialog._fill_defaults` | 6036–6051 | Автозаполнение из Шаблона активного персонажа (v37). |
-| `PostanovlenieProkuroraDialog._doc_prefix` | 6053–6055 | Обработчик «doc prefix» в составе приложения. |
-| `PostanovlenieProkuroraDialog._suggest_number` | 6057–6089 | Suggest a shared case number without replacing a manual value. |
-| `PostanovlenieProkuroraDialog._on_doc_base_changed` | 6091–6114 | Persist a safe user-edited shared ID immediately, without uniqueness gating. |
-| `PostanovlenieProkuroraDialog._node_number` | 6116–6126 | Номер документа узла: общий ID дела плюс стабильный суффикс этапа. |
-| `PostanovlenieProkuroraDialog._show_number_state` | 6128–6160 | Show the editable shared case number; duplicates are intentionally allowed. |
-| `PostanovlenieProkuroraDialog._set_field` | 6162–6163 | Обработчик «set field» в составе приложения. |
-| `PostanovlenieProkuroraDialog._refresh_ooc_hint` | 6165–6179 | Предупреждает о внеигровых терминах прямо при вводе (v36). |
-| `PostanovlenieProkuroraDialog._documents_root` | 6183–6189 | Обработчик «documents root» в составе приложения. |
-| `PostanovlenieProkuroraDialog._current_folder` | 6191–6192 | Обработчик «current folder» в составе приложения. |
-| `PostanovlenieProkuroraDialog._current_folder_text` | 6194–6198 | Обработчик «current folder text» в составе приложения. |
-| `PostanovlenieProkuroraDialog._choose_folder` | 6200–6213 | Обработчик «choose folder» в составе приложения. |
-| `PostanovlenieProkuroraDialog._open_folder` | 6215–6227 | Обработчик «open folder» в составе приложения. |
-| `PostanovlenieProkuroraDialog._build_docs_window` | 6231–6393 | Отдельное окно «Постановления» справа от формы (v67, п.4). |
-| `PostanovlenieProkuroraDialog._toggle_docs_window` | 6395–6420 | Показать/скрыть окно «Постановления» (v67 п.4, v69 — порядок действий). |
-| `PostanovlenieProkuroraDialog._place_docs_window` | 6422–6459 | Ставит окно постановлений рядом с формой (v67 п.4, v69, v70). |
-| `PostanovlenieProkuroraDialog._refresh_docs_window` | 6461–6541 | Перечитать папку обращения и обновить список постановлений (v67, п.4). |
-| `PostanovlenieProkuroraDialog._docs_preferred_row` | 6543–6569 | Какое постановление показать при открытии окна (решение `current_stage`). |
-| `PostanovlenieProkuroraDialog._current_doc_caption` | 6571–6573 | Обработчик «current doc caption» в составе приложения. |
-| `PostanovlenieProkuroraDialog._current_doc` | 6575–6584 | Постановление, выбранное в списке окна «Постановления». |
-| `PostanovlenieProkuroraDialog._on_doc_selected` | 6586–6592 | Выбрано другое постановление — показать его первую страницу. |
-| `PostanovlenieProkuroraDialog._show_doc_page` | 6594–6667 | Показать текущую страницу: целиком, не крупнее 100 % (v67, п.4). |
-| `PostanovlenieProkuroraDialog._docs_effective_zoom` | 6669–6674 | Текущий масштаб: ручной, а без него — «страница целиком». |
-| `PostanovlenieProkuroraDialog._docs_fit_zoom` | 6676–6706 | Автоматический масштаб страницы: по ширине окна (v69) или целиком (v67). |
-| `PostanovlenieProkuroraDialog._docs_refit_on_resize` | 6708–6721 | Заказывает пересчёт автомасштаба после изменения размера окна (v70). |
-| `PostanovlenieProkuroraDialog._docs_refit_now` | 6723–6732 | Пересчитать страницу по новой ширине области просмотра (v70). |
-| `PostanovlenieProkuroraDialog._docs_step_page` | 6734–6742 | «‹ страница» / «страница ›» — листать страницы постановления. |
-| `PostanovlenieProkuroraDialog._docs_zoom_by` | 6744–6750 | Колесо мыши над страницей меняет масштаб (v67, п.4). |
-| `PostanovlenieProkuroraDialog._docs_zoom_step` | 6752–6763 | Шаг масштаба: от «страница целиком», если ручной ещё не задан. |
-| `PostanovlenieProkuroraDialog._docs_zoom_reset` | 6765–6770 | «По размеру»: страница целиком, не крупнее 100 % (режим v67). |
-| `PostanovlenieProkuroraDialog._docs_zoom_fit_width` | 6772–6777 | «По ширине»: страница во всю ширину окна (режим по умолчанию, v69). |
-| `PostanovlenieProkuroraDialog._current_doc_page` | 6779–6786 | Обработчик «current doc page» в составе приложения. |
-| `PostanovlenieProkuroraDialog._open_doc_folder` | 6788–6797 | «Открыть папку» — папка того постановления, что сейчас показано. |
-| `PostanovlenieProkuroraDialog._open_doc_file` | 6799–6807 | «Открыть файл» — текущая страница .png в просмотре изображений. |
-| `PostanovlenieProkuroraDialog._open_dossier_page` | 6809–6818 | Страница итогового дела в системном браузере (v72, `system_browser`). |
-| `PostanovlenieProkuroraDialog._dossier_build_requested` | 6820–6831 | Кнопка «Собрать дело»: заявка итогового дела через main (v72). |
-| `PostanovlenieProkuroraDialog._reveal_path` | 6833–6854 | Открыть папку или файл средствами системы (v67, п.4). |
-| `PostanovlenieProkuroraDialog._collect` | 6858–6943 | Документ этапа. |
-| `PostanovlenieProkuroraDialog._new_blank_case` | 6947–6971 | Чистое дело v66: сразу с общим номером постановлений. |
-| `PostanovlenieProkuroraDialog.set_document` | 6973–7001 | Обработчик «set document» в составе приложения. |
-| `PostanovlenieProkuroraDialog._refresh_history` | 7005–7017 | Обработчик «refresh history» в составе приложения. |
-| `PostanovlenieProkuroraDialog._history_index` | 7019–7022 | Обработчик «history index» в составе приложения. |
-| `PostanovlenieProkuroraDialog._delete_history` | 7024–7044 | Обработчик «delete history» в составе приложения. |
-| `PostanovlenieProkuroraDialog._clear_history` | 7046–7060 | Обработчик «clear history» в составе приложения. |
-| `PostanovlenieProkuroraDialog._load_history` | 7062–7087 | Открывает запись истории в форме (v38, v41). |
-| `PostanovlenieProkuroraDialog._form` | 7091–7097 | Совместимость: главная кнопка теперь отправляет узел цепочки (v62). |
-| `PostanovlenieProkuroraDialog.showEvent` | 7101–7128 | Окно не должно открываться за краем экрана (v39.1). |
-| `PostanovlenieProkuroraDialog.mousePressEvent` | 7130–7137 | Обработчик «mousePressEvent» в составе приложения. |
-| `PostanovlenieProkuroraDialog.mouseMoveEvent` | 7139–7144 | Обработчик «mouseMoveEvent» в составе приложения. |
-| `PostanovlenieProkuroraDialog.mouseReleaseEvent` | 7146–7148 | Обработчик «mouseReleaseEvent» в составе приложения. |
-| `sys_platform_is_mac` | 7151–7153 | Обработчик «sys platform is mac» в составе приложения. |
+| `PostanovlenieProkuroraDialog.__init__` | 577–672 | Обработчик «init» в составе приложения. |
+| `PostanovlenieProkuroraDialog._clean` | 677–679 | Схлопнутые пробелы: подписи формы и значения ключевых слов (v49). |
+| `PostanovlenieProkuroraDialog._label` | 681–685 | Обработчик «label» в составе приложения. |
+| `PostanovlenieProkuroraDialog._field_label` | 687–688 | Обработчик «field label» в составе приложения. |
+| `PostanovlenieProkuroraDialog._input` | 690–698 | Обработчик «input» в составе приложения. |
+| `PostanovlenieProkuroraDialog._text_area` | 700–713 | Текстовое поле с переносом по словам и без «уезжания» вправо (v38). |
+| `PostanovlenieProkuroraDialog._compact` | 716–721 | Обработчик «compact» в составе приложения. |
+| `PostanovlenieProkuroraDialog._build` | 725–835 | Обработчик «build» в составе приложения. |
+| `PostanovlenieProkuroraDialog._build_requisites` | 839–918 | Общий блок реквизитов под формой (v61, переверстан в v62). |
+| `PostanovlenieProkuroraDialog._refresh_main_action` | 920–1028 | Подпись и доступность главной кнопки по текущему этапу (v61, v68). |
+| `PostanovlenieProkuroraDialog._active_node_kind` | 1030–1053 | Активный узел цепочки: «1», «2.N» или «3» (v62). |
+| `PostanovlenieProkuroraDialog._run_main_action` | 1055–1191 | Главная кнопка: ОДИН запрос к ИИ по активному узлу (v62, v67). |
+| `PostanovlenieProkuroraDialog._save_node_document` | 1195–1204 | «Пересобрать»: повторная заявка на документ выбранного узла. |
+| `PostanovlenieProkuroraDialog._send_node_document` | 1206–1338 | Заявка на ДОКУМЕНТ узла уходит в чат ИИ — один запрос (v64, v67). |
+| `PostanovlenieProkuroraDialog._close_case_requested` | 1340–1392 | «Закрыть обращение» на этапе 3: дело отработано (v63). |
+| `PostanovlenieProkuroraDialog._save_current_step` | 1394–1405 | Обработчик «save current step» в составе приложения. |
+| `PostanovlenieProkuroraDialog._build_appeal_tab` | 1409–1520 | Обработчик «build appeal tab» в составе приложения. |
+| `PostanovlenieProkuroraDialog._build_chain_tab` | 1524–1804 | Три этапа обращения: этап 1, подэтапы этапа 2, этап 3 (v62). |
+| `PostanovlenieProkuroraDialog._apply_mode_stages` | 1806–1838 | Состав разделов вкладки «Цепочка этапов» — по режиму окна (v80). |
+| `PostanovlenieProkuroraDialog.set_resend_available` | 1842–1863 | Показать/скрыть «Повторить отправку» (v65, решение `keep_draft`). |
+| `PostanovlenieProkuroraDialog.set_answer_reason` | 1865–1886 | Строка «Ответ не распознан: …» рядом с «Повторить отправку» (v85). |
+| `PostanovlenieProkuroraDialog.show_answer_reason` | 1888–1903 | Вернуть форму на экран, если появилась причина отказа (v85, п.2). |
+| `PostanovlenieProkuroraDialog.refresh_resend_button` | 1905–1913 | Состояние кнопки повтора — по записи на диске (v65). |
+| `PostanovlenieProkuroraDialog._refresh_chain_view` | 1915–1976 | Перерисовывает три этапа по состоянию дела (v62). |
+| `PostanovlenieProkuroraDialog._recommendations_text` | 1978–1987 | Рекомендации ИИ прокурору из ответа этапа 1 (v64). |
+| `PostanovlenieProkuroraDialog._chain_hint_text` | 1989–2042 | Обработчик «chain hint text» в составе приложения. |
+| `PostanovlenieProkuroraDialog._refresh_chain_picker` | 2044–2061 | Список вариантов цепочки: буква, название и прогресс (v62, v67). |
+| `PostanovlenieProkuroraDialog._refresh_plan_list` | 2063–2142 | ОДНА плоская цепочка шагов с отметками (v88, решение `flat_chain`). |
+| `PostanovlenieProkuroraDialog._select_plan_kind` | 2144–2156 | Выделить строку плана по каноническому узлу (`2.N`). |
+| `PostanovlenieProkuroraDialog._select_active_plan_row` | 2158–2162 | Выделяет строку активного шага, пока пользователь не выбрал другую. |
+| `PostanovlenieProkuroraDialog._case_ref` | 2165–2176 | Подпись дела: «Обращение №1» / «Постановление №1» (v82). |
+| `PostanovlenieProkuroraDialog._use_case` | 2178–2208 | Закрепляет режим за делом и возвращает его (v82, `case_mode_pinned`). |
+| `PostanovlenieProkuroraDialog._note_legacy_case_folder` | 2210–2240 | Событие: материал дела лежит в папке прежней схемы (v83, v84). |
+| `PostanovlenieProkuroraDialog.note_request_queued` | 2242–2256 | Заявку поставил клиент — форма честно показывает ожидание (v82). |
+| `PostanovlenieProkuroraDialog._node_caption` | 2258–2264 | Подпись «Сформировать постановление для Шага N» (v88, `flat_chain`). |
+| `PostanovlenieProkuroraDialog._step_hint_text` | 2266–2285 | Подсказка к активному шагу плоской цепочки (v88, `flat_chain`). |
+| `PostanovlenieProkuroraDialog._stage3_hint` | 2287–2299 | Обработчик «stage3 hint» в составе приложения. |
+| `PostanovlenieProkuroraDialog._refresh_save_indicators` | 2301–2351 | Кнопки «Сформировать» и индикаторы PNG по каждому узлу (v62). |
+| `PostanovlenieProkuroraDialog._set_save_state` | 2353–2379 | Обработчик «set save state» в составе приложения. |
+| `PostanovlenieProkuroraDialog._select_plan_row` | 2381–2393 | Обработчик «select plan row» в составе приложения. |
+| `PostanovlenieProkuroraDialog._refresh_production_references` | 2395–2415 | Обработчик «refresh production references» в составе приложения. |
+| `PostanovlenieProkuroraDialog._register_incoming_petition` | 2417–2436 | Обработчик «register incoming petition» в составе приложения. |
+| `PostanovlenieProkuroraDialog._selected_production_start` | 2438–2459 | Resolve either an AI-proposed branch step or a completed source step. |
+| `PostanovlenieProkuroraDialog._selected_completed_source_episode` | 2461–2462 | Обработчик «selected completed source episode» в составе приложения. |
+| `PostanovlenieProkuroraDialog._update_production_start_button` | 2464–2467 | Обработчик «update production start button» в составе приложения. |
+| `PostanovlenieProkuroraDialog._start_separate_production` | 2469–2482 | Обработчик «start separate production» в составе приложения. |
+| `PostanovlenieProkuroraDialog._on_plan_selected` | 2484–2500 | Клик по строке фиксирует свободный выбор прокурора. |
+| `PostanovlenieProkuroraDialog._on_chain_picked` | 2502–2513 | Выбран другой вариант цепочки — прогресс прежнего сохраняется (v62). |
+| `PostanovlenieProkuroraDialog._set_stage1` | 2515–2549 | Прокурор выбирает решение этапа 1; переадресация сначала проходит AI preflight. |
+| `PostanovlenieProkuroraDialog._custom_titles` | 2552–2553 | Обработчик «custom titles» в составе приложения. |
+| `PostanovlenieProkuroraDialog._add_own_step` | 2555–2564 | Обработчик «add own step» в составе приложения. |
+| `PostanovlenieProkuroraDialog._remove_step` | 2566–2575 | Обработчик «remove step» в составе приложения. |
+| `PostanovlenieProkuroraDialog._move_step` | 2577–2600 | Переставить выбранный подэтап выше/ниже вручную (v62). |
+| `PostanovlenieProkuroraDialog._send_custom_order` | 2602–2656 | Отправка нового порядка в ИИ на калибровку (v62). |
+| `PostanovlenieProkuroraDialog._decree_situation_answered` | 2670–2695 | Раунд 1 проверки полноты описания ситуации отвечен? (v89). |
+| `PostanovlenieProkuroraDialog._send_clarify_request` | 2697–2881 | Заявка раунда уточнения: «Этап 2.1-2 (уточнение)» (v68). |
+| `PostanovlenieProkuroraDialog._send_ib_clarify_preflight` | 2883–2953 | Send one visible IB regulation/competence gate before clarification. |
+| `PostanovlenieProkuroraDialog._show_ib_preflight_result` | 2955–2965 | Show the regulation and competence findings before clarification. |
+| `PostanovlenieProkuroraDialog._on_ib_clarify_preflight_answer` | 2967–3005 | Persist a preflight report and advance only to the next lawful gate. |
+| `PostanovlenieProkuroraDialog._send_adaptive_request` | 3007–3075 | «Адаптировать цепочку»: явная пересборка остатка этапа 2 (v68). |
+| `PostanovlenieProkuroraDialog._skip_clarify` | 3077–3098 | «Достаточно — действовать по имеющейся информации» (решение `cap5`). |
+| `PostanovlenieProkuroraDialog._clarify_kind` | 3100–3106 | Узел, чьи уточнения показывает окно. |
+| `PostanovlenieProkuroraDialog._toggle_clarify_window` | 3108–3118 | Показать/скрыть окно «Уточнение» (немодальное, как «Обстоятельства»). |
+| `PostanovlenieProkuroraDialog.show_clarify` | 3120–3138 | Открыть окно «Уточнение» на узле (его зовёт и клиент после ответа). |
+| `PostanovlenieProkuroraDialog.close_clarify_window` | 3140–3172 | Закрыть окно «Уточнение» без участия прокурора (v71). |
+| `PostanovlenieProkuroraDialog._side_window_rect` | 3174–3209 | Куда поставить боковое окно: (left, top, width, height) (v70). |
+| `PostanovlenieProkuroraDialog._place_clarify_window` | 3211–3243 | Ставит окно «Уточнение» справа от формы (слева — «Обстоятельства»). |
+| `PostanovlenieProkuroraDialog.open_dossier_links` | 3247–3256 | Открыть статическую форму ручных материалов шага «Дело» (v99). |
+| `PostanovlenieProkuroraDialog._build_dossier_links_window` | 3258–3361 | Статическая форма ручных материалов, открываемая шагом «Дело» (v99). |
+| `PostanovlenieProkuroraDialog._place_dossier_links_window` | 3363–3375 | Ставит окно «Уточнение дела» рядом с формой (как «Уточнение»). |
+| `PostanovlenieProkuroraDialog._dossier_links_pages` | 3377–3392 | Страницы .png постановлений дела — строки окна (v87, п.1). |
+| `PostanovlenieProkuroraDialog.import_dossier_links_from_history` | 3394–3396 | v99: не импортировать ссылки из ответов ИИ в ручную форму. |
+| `PostanovlenieProkuroraDialog._rebuild_dossier_links_rows` | 3398–3437 | Строит поля подписи и URL для каждой страницы .png. |
+| `PostanovlenieProkuroraDialog._dossier_links_rows_text` | 3439–3460 | Записи формы «Уточнение дела»: отдельные подпись и URL на материал. |
+| `PostanovlenieProkuroraDialog._append_dossier_other_row` | 3462–3488 | Добавить пару полей «название / ссылка» для произвольного материала. |
+| `PostanovlenieProkuroraDialog._append_dossier_other_row.remove_row` | 3474–3482 | Обработчик «remove row» в составе приложения. |
+| `PostanovlenieProkuroraDialog._refresh_dossier_links_window` | 3490–3540 | Показывает только ранее сохранённые записи статической формы. |
+| `PostanovlenieProkuroraDialog._dossier_links_finish` | 3542–3582 | Сохранить форму и закрыть её; отправку делает следующий клик шага. |
+| `PostanovlenieProkuroraDialog._dossier_links_submit` | 3584–3606 | Сохранить вручную введённые подписи и URL; не запускать ИИ. |
+| `PostanovlenieProkuroraDialog._dossier_links_skip` | 3608–3615 | Сохранить выбор пользователя «материалов нет» без запроса к ИИ. |
+| `PostanovlenieProkuroraDialog._build_clarify_window` | 3617–3752 | Окно «Уточнение»: два слоя (вопросы ИИ и свободный ввод) (v68). |
+| `PostanovlenieProkuroraDialog._clarify_waiting_for` | 3754–3765 | Заявка уточнения по этому узлу ещё в полёте (решение `send_banner`). |
+| `PostanovlenieProkuroraDialog._clarify_answer_file_note` | 3767–3779 | Ссылка на файл с полным текстом ответа ИИ (v70, решение `remove`). |
+| `PostanovlenieProkuroraDialog._clarify_empty_note` | 3781–3828 | Подпись пустого слоя 1 — по факту, а не одна на все случаи (v69). |
+| `PostanovlenieProkuroraDialog._refresh_clarify_buttons` | 3830–3859 | Доступность кнопок окна — отдельно от перестройки вопросов (v69). |
+| `PostanovlenieProkuroraDialog._refresh_clarify_send_state` | 3861–3871 | Пересчитать только кнопки окна (зовётся при печати в слое 2). |
+| `PostanovlenieProkuroraDialog._refresh_clarify_window` | 3873–3966 | Рисует раунд узла: вопросы, ответы прокурора, текст ИИ, кнопки. |
+| `PostanovlenieProkuroraDialog._log_clarify_window_snapshot` | 3968–4062 | Записать фактическое содержимое окна уточнения в diagnostic.jsonl. |
+| `PostanovlenieProkuroraDialog._log_clarify_window_snapshot.text_parts` | 3988–3991 | Обработчик «text parts» в составе приложения. |
+| `PostanovlenieProkuroraDialog._maybe_close_clarify_window` | 4064–4089 | Close only after the exact AI completion marker is stored. |
+| `PostanovlenieProkuroraDialog._sync_clarify_wait_ui` | 4091–4114 | Анимированный индикатор ожидания ответа ИИ (v72). |
+| `PostanovlenieProkuroraDialog._tick_clarify_wait` | 4116–4132 | Раз в секунду: сколько уже ждём ответ ИИ (v72). |
+| `PostanovlenieProkuroraDialog._clarify_status_text` | 4134–4196 | Обработчик «clarify status text» в составе приложения. |
+| `PostanovlenieProkuroraDialog._option_box` | 4198–4247 | Строка варианта: галочка-индикатор + подпись с переносом (v75). |
+| `PostanovlenieProkuroraDialog._build_question_rows` | 4249–4353 | Слой 1: по вопросу ИИ — одиночный выбор, галочки или поле ввода. |
+| `PostanovlenieProkuroraDialog._collect_clarify_answers` | 4355–4396 | Записать ответы окна в дело (`node["clarify"]`, решение `separate`). |
+| `PostanovlenieProkuroraDialog._on_clarify_known_changed` | 4398–4409 | Печать в слое 2: отметить момент ввода (окно не перестраивается). |
+| `PostanovlenieProkuroraDialog._clarify_send_answers` | 4411–4441 | «Отправить ответы»: ответы — в дело и следующим раундом в ИИ. |
+| `PostanovlenieProkuroraDialog._clarify_close_after_send` | 4443–4466 | Закрыть раунды узла после «Отправить ответы» (v85, п.3). |
+| `PostanovlenieProkuroraDialog._clarify_retry` | 4468–4483 | «Повторить уточнение»: та же заявка ещё раз (решение `cap5`). |
+| `PostanovlenieProkuroraDialog._clarify_enough` | 4485–4505 | Стоп-кран окна — то же, что «Пропустить уточнение» в цепочке. |
+| `PostanovlenieProkuroraDialog._refresh_clarify_state` | 4507–4533 | Подписи и доступность кнопок адаптивного слоя в цепочке этапов. |
+| `PostanovlenieProkuroraDialog._refresh_dossier_links_state` | 4535–4559 | Короткий статус ссылок в карточке цепочки (форма открывается шагом). |
+| `PostanovlenieProkuroraDialog._clarify_chain_text` | 4561–4585 | Строка состояния адаптивного слоя под списком подэтапов. |
+| `PostanovlenieProkuroraDialog._build_work_window` | 4589–4661 | Отдельное окно «Обстоятельства» слева от формы (v62). |
+| `PostanovlenieProkuroraDialog._combo_popup_open` | 4670–4677 | Открыт ли сейчас хоть один выпадающий список формы. |
+| `PostanovlenieProkuroraDialog._typing_now` | 4679–4705 | Прокурор печатает в поле этой формы (или окна обстоятельств). |
+| `PostanovlenieProkuroraDialog._watch_typing` | 4707–4715 | Ставит фильтр событий: нажатия клавиш отмечают момент ввода (v67). |
+| `PostanovlenieProkuroraDialog.eventFilter` | 4717–4751 | Отмечает момент ввода и крутит масштаб страницы (v67, п.2 и п.4). |
+| `PostanovlenieProkuroraDialog._ui_busy` | 4753–4755 | Форму сейчас нельзя перерисовывать: открыт список или идёт ввод. |
+| `PostanovlenieProkuroraDialog._defer_sync` | 4757–4764 | Отложить обновление и попробовать снова через 600 мс. |
+| `PostanovlenieProkuroraDialog._on_combo_popup_closed` | 4766–4770 | Список закрыт — применяем отложенное обновление (v67, п.2). |
+| `PostanovlenieProkuroraDialog._apply_deferred_sync` | 4772–4794 | Применить отложенное обновление, когда список закрыт и ввод кончился. |
+| `PostanovlenieProkuroraDialog._sync_right_window` | 4796–4808 | Обновляет окно обстоятельств по выбранному узлу (v62, v67). |
+| `PostanovlenieProkuroraDialog._facts_node_rows` | 4810–4828 | Пункты списка шагов окна «Обстоятельства»: [(подпись, данные)]. |
+| `PostanovlenieProkuroraDialog._refill_combo` | 4830–4871 | Обновить выпадающий список, не закрывая его без нужды (v67, п.2). |
+| `PostanovlenieProkuroraDialog._refresh_facts_nodes` | 4873–4883 | Список узлов окна «Обстоятельства» (v62, v67). |
+| `PostanovlenieProkuroraDialog._on_facts_node` | 4885–4902 | Показывает поле 1 и поле 2 выбранного этапа (v62). |
+| `PostanovlenieProkuroraDialog._refresh_facts_status` | 4904–4919 | Обработчик «refresh facts status» в составе приложения. |
+| `PostanovlenieProkuroraDialog._pretty_node_answer` | 4921–4930 | Ответ ИИ в виде документа (v62). |
+| `PostanovlenieProkuroraDialog._on_facts_input_changed` | 4932–4941 | Правка поля 1: сразу в дело, ответ ИИ помечается устаревшим (v62). |
+| `PostanovlenieProkuroraDialog._save_facts` | 4943–4949 | Обработчик «save facts» в составе приложения. |
+| `PostanovlenieProkuroraDialog._toggle_facts_window` | 4951–4964 | Показать/скрыть окно обстоятельств (v62). |
+| `PostanovlenieProkuroraDialog._place_facts_window` | 4966–4980 | Ставит окно обстоятельств слева от формы (v62). |
+| `PostanovlenieProkuroraDialog._prosecutor_name` | 4982–4984 | Обработчик «prosecutor name» в составе приложения. |
+| `PostanovlenieProkuroraDialog._build_history_tab` | 4988–5021 | Обработчик «build history tab» в составе приложения. |
+| `PostanovlenieProkuroraDialog._fill_types` | 5025–5037 | v62.3: список «Вид решения» из формы убран вместе с вкладкой. |
+| `PostanovlenieProkuroraDialog._on_stage_changed` | 5039–5047 | v62.3: этап документа берётся из узла цепочки, а не из комбобокса. |
+| `PostanovlenieProkuroraDialog._on_type_changed` | 5049–5058 | v62.3: «Вид решения» больше не выбирается вручную. |
+| `PostanovlenieProkuroraDialog._stage_kind` | 5062–5069 | Вид этапа дела по активному узлу цепочки (v62.3). |
+| `PostanovlenieProkuroraDialog._stage_index` | 5071–5077 | Номер этапа для файлов — постоянный для вида этапа (v43). |
+| `PostanovlenieProkuroraDialog._select_stage` | 5079–5090 | v62.3: выбор этапа = выбор узла цепочки, комбобокса в форме нет. |
+| `PostanovlenieProkuroraDialog._refresh_stage_hint` | 5092–5094 | v62: подсказка этапа убрана — длинных пояснений в форме нет. |
+| `PostanovlenieProkuroraDialog._on_stage_kind_changed` | 5096–5107 | Этап сменился: запоминаем его в деле и обновляем вид (v62.3). |
+| `PostanovlenieProkuroraDialog._add_stage` | 5109–5115 | Добавляет выбранный этап в цепочку дела (v49: вкладка «Постановление»). |
+| `PostanovlenieProkuroraDialog._refresh_case_view` | 5117–5176 | Подписи дела: номер, состояние, доступность полей и этапов (v42). |
+| `PostanovlenieProkuroraDialog._on_appeal_changed` | 5178–5238 | Подсказка у поля «Обращение» (v37, v42, v49). |
+| `PostanovlenieProkuroraDialog._keyword_summary` | 5240–5254 | Короткая сводка реквизитов, названных ИИ (v49). |
+| `PostanovlenieProkuroraDialog._intake_check` | 5258–5392 | Проверяет материал; optionally continue IB review after route clarification. |
+| `PostanovlenieProkuroraDialog._send_gap_chains_request` | 5394–5463 | v81 (`one_round_before_chain`): заявка цепочки после ответов. |
+| `PostanovlenieProkuroraDialog._note_deferred` | 5465–5490 | Заявка встала в очередь, а не в активный слот отправки (v76). |
+| `PostanovlenieProkuroraDialog._mark_request_sent` | 5492–5522 | Отмечает В СТРОКЕ СТАТУСА, что заявка ушла и ждём ответ ИИ (v49). |
+| `PostanovlenieProkuroraDialog.note_answer_received` | 5524–5540 | Ответ ИИ получен: форма снова готова к работе (v49). |
+| `PostanovlenieProkuroraDialog.note_clarify_answer` | 5542–5560 | Ответ ИИ на заявку уточнения получен: плашка ожидания снята (v69). |
+| `PostanovlenieProkuroraDialog._intake_recheck` | 5562–5580 | Repeat the mode-appropriate review rather than using Gov intake in IB. |
+| `PostanovlenieProkuroraDialog._take_in_work` | 5582–5595 | «Взять ситуацию в работу» — заявка цепочки постановлений (v90). |
+| `PostanovlenieProkuroraDialog._force_accept` | 5597–5640 | Прокурор не согласен с отказом ИИ и принимает обращение сам (v42). |
+| `PostanovlenieProkuroraDialog.apply_intake_answer` | 5642–5709 | Вызывается из main, когда ответ ИИ на проверку пришёл (v42). |
+| `PostanovlenieProkuroraDialog._open_case_dialog` | 5713–5723 | «Открыть обращение №X»: тот же список дел, что и на старте (v43). |
+| `PostanovlenieProkuroraDialog.new_case` | 5725–5761 | Новое обращение: чистая форма БЕЗ записи на диске (v43, v67). |
+| `PostanovlenieProkuroraDialog.apply_answer_texts` | 5763–5833 | Ответ ИИ → блоки «Обстоятельства» формы (v56). |
+| `PostanovlenieProkuroraDialog._clear_facts` | 5835–5852 | Кнопка «Очистить обстоятельства» (v56). |
+| `PostanovlenieProkuroraDialog.refresh_document` | 5854–5886 | Показывает в форме постановление, собранное из ответа ИИ (v49). |
+| `PostanovlenieProkuroraDialog.adopt_case` | 5888–5906 | Принять свежую копию дела, сохранённую main (v66). |
+| `PostanovlenieProkuroraDialog.refresh_case` | 5908–5961 | Перечитывает дело после ответа ИИ, не сбивая вкладку и этап (v43). |
+| `PostanovlenieProkuroraDialog._goto_chain_after_intake` | 5963–6003 | Автопереход на «Цепочку этапов» после принятия обращения (v63). |
+| `PostanovlenieProkuroraDialog.open_case` | 6005–6040 | Загружает дело в форму: обращение, состояние, обстоятельства (v42). |
+| `PostanovlenieProkuroraDialog._collect_case` | 6044–6064 | Переносит поля формы в дело (v42, v49). |
+| `PostanovlenieProkuroraDialog._refresh_case_keywords` | 6066–6085 | Перечитывает ключевые слова из ответа ИИ на «Проверку ИИ» (v49). |
+| `PostanovlenieProkuroraDialog._fill_defaults` | 6087–6102 | Автозаполнение из Шаблона активного персонажа (v37). |
+| `PostanovlenieProkuroraDialog._doc_prefix` | 6104–6106 | Обработчик «doc prefix» в составе приложения. |
+| `PostanovlenieProkuroraDialog._suggest_number` | 6108–6140 | Suggest a shared case number without replacing a manual value. |
+| `PostanovlenieProkuroraDialog._on_doc_base_changed` | 6142–6165 | Persist a safe user-edited shared ID immediately, without uniqueness gating. |
+| `PostanovlenieProkuroraDialog._node_number` | 6167–6177 | Номер документа узла: общий ID дела плюс стабильный суффикс этапа. |
+| `PostanovlenieProkuroraDialog._show_number_state` | 6179–6211 | Show the editable shared case number; duplicates are intentionally allowed. |
+| `PostanovlenieProkuroraDialog._set_field` | 6213–6214 | Обработчик «set field» в составе приложения. |
+| `PostanovlenieProkuroraDialog._refresh_ooc_hint` | 6216–6230 | Предупреждает о внеигровых терминах прямо при вводе (v36). |
+| `PostanovlenieProkuroraDialog._documents_root` | 6234–6240 | Обработчик «documents root» в составе приложения. |
+| `PostanovlenieProkuroraDialog._current_folder` | 6242–6243 | Обработчик «current folder» в составе приложения. |
+| `PostanovlenieProkuroraDialog._current_folder_text` | 6245–6249 | Обработчик «current folder text» в составе приложения. |
+| `PostanovlenieProkuroraDialog._choose_folder` | 6251–6264 | Обработчик «choose folder» в составе приложения. |
+| `PostanovlenieProkuroraDialog._open_folder` | 6266–6278 | Обработчик «open folder» в составе приложения. |
+| `PostanovlenieProkuroraDialog._build_docs_window` | 6282–6444 | Отдельное окно «Постановления» справа от формы (v67, п.4). |
+| `PostanovlenieProkuroraDialog._toggle_docs_window` | 6446–6471 | Показать/скрыть окно «Постановления» (v67 п.4, v69 — порядок действий). |
+| `PostanovlenieProkuroraDialog._place_docs_window` | 6473–6510 | Ставит окно постановлений рядом с формой (v67 п.4, v69, v70). |
+| `PostanovlenieProkuroraDialog._refresh_docs_window` | 6512–6592 | Перечитать папку обращения и обновить список постановлений (v67, п.4). |
+| `PostanovlenieProkuroraDialog._docs_preferred_row` | 6594–6620 | Какое постановление показать при открытии окна (решение `current_stage`). |
+| `PostanovlenieProkuroraDialog._current_doc_caption` | 6622–6624 | Обработчик «current doc caption» в составе приложения. |
+| `PostanovlenieProkuroraDialog._current_doc` | 6626–6635 | Постановление, выбранное в списке окна «Постановления». |
+| `PostanovlenieProkuroraDialog._on_doc_selected` | 6637–6643 | Выбрано другое постановление — показать его первую страницу. |
+| `PostanovlenieProkuroraDialog._show_doc_page` | 6645–6718 | Показать текущую страницу: целиком, не крупнее 100 % (v67, п.4). |
+| `PostanovlenieProkuroraDialog._docs_effective_zoom` | 6720–6725 | Текущий масштаб: ручной, а без него — «страница целиком». |
+| `PostanovlenieProkuroraDialog._docs_fit_zoom` | 6727–6757 | Автоматический масштаб страницы: по ширине окна (v69) или целиком (v67). |
+| `PostanovlenieProkuroraDialog._docs_refit_on_resize` | 6759–6772 | Заказывает пересчёт автомасштаба после изменения размера окна (v70). |
+| `PostanovlenieProkuroraDialog._docs_refit_now` | 6774–6783 | Пересчитать страницу по новой ширине области просмотра (v70). |
+| `PostanovlenieProkuroraDialog._docs_step_page` | 6785–6793 | «‹ страница» / «страница ›» — листать страницы постановления. |
+| `PostanovlenieProkuroraDialog._docs_zoom_by` | 6795–6801 | Колесо мыши над страницей меняет масштаб (v67, п.4). |
+| `PostanovlenieProkuroraDialog._docs_zoom_step` | 6803–6814 | Шаг масштаба: от «страница целиком», если ручной ещё не задан. |
+| `PostanovlenieProkuroraDialog._docs_zoom_reset` | 6816–6821 | «По размеру»: страница целиком, не крупнее 100 % (режим v67). |
+| `PostanovlenieProkuroraDialog._docs_zoom_fit_width` | 6823–6828 | «По ширине»: страница во всю ширину окна (режим по умолчанию, v69). |
+| `PostanovlenieProkuroraDialog._current_doc_page` | 6830–6837 | Обработчик «current doc page» в составе приложения. |
+| `PostanovlenieProkuroraDialog._open_doc_folder` | 6839–6848 | «Открыть папку» — папка того постановления, что сейчас показано. |
+| `PostanovlenieProkuroraDialog._open_doc_file` | 6850–6858 | «Открыть файл» — текущая страница .png в просмотре изображений. |
+| `PostanovlenieProkuroraDialog._open_dossier_page` | 6860–6869 | Страница итогового дела в системном браузере (v72, `system_browser`). |
+| `PostanovlenieProkuroraDialog._dossier_build_requested` | 6871–6882 | Кнопка «Собрать дело»: заявка итогового дела через main (v72). |
+| `PostanovlenieProkuroraDialog._reveal_path` | 6884–6905 | Открыть папку или файл средствами системы (v67, п.4). |
+| `PostanovlenieProkuroraDialog._collect` | 6909–6994 | Документ этапа. |
+| `PostanovlenieProkuroraDialog._new_blank_case` | 6998–7022 | Чистое дело v66: сразу с общим номером постановлений. |
+| `PostanovlenieProkuroraDialog.set_document` | 7024–7052 | Обработчик «set document» в составе приложения. |
+| `PostanovlenieProkuroraDialog._refresh_history` | 7056–7068 | Обработчик «refresh history» в составе приложения. |
+| `PostanovlenieProkuroraDialog._history_index` | 7070–7073 | Обработчик «history index» в составе приложения. |
+| `PostanovlenieProkuroraDialog._delete_history` | 7075–7095 | Обработчик «delete history» в составе приложения. |
+| `PostanovlenieProkuroraDialog._clear_history` | 7097–7111 | Обработчик «clear history» в составе приложения. |
+| `PostanovlenieProkuroraDialog._load_history` | 7113–7138 | Открывает запись истории в форме (v38, v41). |
+| `PostanovlenieProkuroraDialog._form` | 7142–7148 | Совместимость: главная кнопка теперь отправляет узел цепочки (v62). |
+| `PostanovlenieProkuroraDialog.showEvent` | 7152–7179 | Окно не должно открываться за краем экрана (v39.1). |
+| `PostanovlenieProkuroraDialog.mousePressEvent` | 7181–7188 | Обработчик «mousePressEvent» в составе приложения. |
+| `PostanovlenieProkuroraDialog.mouseMoveEvent` | 7190–7195 | Обработчик «mouseMoveEvent» в составе приложения. |
+| `PostanovlenieProkuroraDialog.mouseReleaseEvent` | 7197–7199 | Обработчик «mouseReleaseEvent» в составе приложения. |
+| `sys_platform_is_mac` | 7202–7204 | Обработчик «sys platform is mac» в составе приложения. |
 
 ### Level 3 · Other fragments
 
@@ -3712,35 +3682,38 @@ postanovlenie_ui.py — форма-конструктор постановлен
 | `Импорты #4` | 22–27 | Подключение библиотек и внутренних модулей. |
 | `Импорты #5` | 29–35 | Подключение библиотек и внутренних модулей. |
 
-## Level 1 · `production_cases.py` · lines 1–563
+## Level 1 · `production_cases.py` · lines 1–718
 
-Linked but independent Government/IB administrative and criminal files.
+Связанные самостоятельные уголовные/административные записи, основания, факты, общие ссылки и раздельные DJA-реестры.
 
 ### Level 2 · Functions and methods
 
 | Name | Lines | Purpose |
 |---|---:|---|
-| `_text` | 32–33 | Обработчик «text» в составе приложения. |
-| `_safe_id` | 36–38 | Обработчик «safe id» в составе приложения. |
-| `completed_source_episode` | 41–117 | Resolve a completed step with an issued document as a branch source. |
-| `completed_ib_source_episode` | 120–179 | Resolve a persisted IB decision document as the branch starting point. |
-| `production_start_gate` | 182–207 | Require recorded basis fields and independent operator confirmations. |
-| `same_act_transition_gate` | 210–247 | Validate prerequisites before recording a same-act transition. |
-| `ProductionCase.__post_init__` | 275–298 | Обработчик «post init» в составе приложения. |
-| `ProductionCase.to_dict` | 300–301 | Обработчик «to dict» в составе приложения. |
-| `ProductionCase.from_dict` | 304–311 | Обработчик «from dict» в составе приложения. |
-| `ProductionCase.add_document` | 313–322 | Обработчик «add document» в составе приложения. |
-| `ProductionCase.add_step` | 324–333 | Обработчик «add step» в составе приложения. |
-| `ProductionCase.close` | 335–358 | Обработчик «close» в составе приложения. |
-| `ProductionCaseStore.for_application` | 364–366 | Use the shared app-data directory, not a user-selected output folder. |
-| `ProductionCaseStore.__init__` | 368–373 | Обработчик «init» в составе приложения. |
-| `ProductionCaseStore._case_path` | 375–379 | Обработчик «case path» в составе приложения. |
-| `ProductionCaseStore.write_document` | 381–411 | Atomically persist an operator-authored document in this production. |
-| `ProductionCaseStore.create` | 413–454 | Обработчик «create» в составе приложения. |
-| `ProductionCaseStore.create_for_source` | 456–523 | Create a branch and link it to an existing Government/IB source case. |
-| `ProductionCaseStore.load` | 525–533 | Обработчик «load» в составе приложения. |
-| `ProductionCaseStore.list_for_source` | 535–542 | Обработчик «list for source» в составе приложения. |
-| `ProductionCaseStore.save` | 544–563 | Обработчик «save» в составе приложения. |
+| `_text` | 36–37 | Обработчик «text» в составе приложения. |
+| `_safe_id` | 40–42 | Обработчик «safe id» в составе приложения. |
+| `completed_source_episode` | 45–121 | Resolve a completed step with an issued document as a branch source. |
+| `completed_ib_source_episode` | 124–183 | Resolve a persisted IB decision document as the branch starting point. |
+| `production_start_gate` | 186–211 | Require recorded basis fields and independent operator confirmations. |
+| `same_act_transition_gate` | 214–251 | Validate prerequisites before recording a same-act transition. |
+| `ProductionCase.__post_init__` | 280–305 | Обработчик «post init» в составе приложения. |
+| `ProductionCase.to_dict` | 307–308 | Обработчик «to dict» в составе приложения. |
+| `ProductionCase.from_dict` | 311–318 | Обработчик «from dict» в составе приложения. |
+| `ProductionCase.add_document` | 320–329 | Обработчик «add document» в составе приложения. |
+| `ProductionCase.add_step` | 331–340 | Обработчик «add step» в составе приложения. |
+| `ProductionCase.add_fact` | 342–360 | Record a material fact with an explicit knowledge state and source. |
+| `ProductionCase.add_incoming_petition` | 362–395 | Register a motion in an appeal/review file and require an answer step. |
+| `ProductionCase.close` | 397–420 | Обработчик «close» в составе приложения. |
+| `record_same_act_transition` | 423–489 | Close the same-act administrative branch and link a criminal branch. |
+| `ProductionCaseStore.for_application` | 495–497 | Use the shared app-data directory, not a user-selected output folder. |
+| `ProductionCaseStore.__init__` | 499–504 | Обработчик «init» в составе приложения. |
+| `ProductionCaseStore._case_path` | 506–510 | Обработчик «case path» в составе приложения. |
+| `ProductionCaseStore.write_document` | 512–542 | Atomically persist an operator-authored document in this production. |
+| `ProductionCaseStore.create` | 544–609 | Обработчик «create» в составе приложения. |
+| `ProductionCaseStore.create_for_source` | 611–678 | Create a branch and link it to an existing Government/IB source case. |
+| `ProductionCaseStore.load` | 680–688 | Обработчик «load» в составе приложения. |
+| `ProductionCaseStore.list_for_source` | 690–697 | Обработчик «list for source» в составе приложения. |
+| `ProductionCaseStore.save` | 699–718 | Обработчик «save» в составе приложения. |
 
 ### Level 3 · Other fragments
 
@@ -3751,7 +3724,7 @@ Linked but independent Government/IB administrative and criminal files.
 | `Импорты #3` | 11–20 | Подключение библиотек и внутренних модулей. |
 | `Импорты #4` | 22–22 | Подключение библиотек и внутренних модулей. |
 | `Константы и настройки #5` | 24–27 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #6` | 29–29 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #6` | 29–33 | Значения уровня модуля и таблицы конфигурации. |
 
 ## Level 1 · `production_registry.py` · lines 1–255
 
@@ -3783,17 +3756,18 @@ Independent DJA number series for criminal and administrative productions.
 | `Импорты #3` | 13–21 | Подключение библиотек и внутренних модулей. |
 | `Константы и настройки #4` | 24–32 | Значения уровня модуля и таблицы конфигурации. |
 
-## Level 1 · `production_start_ui.py` · lines 1–139
+## Level 1 · `production_start_ui.py` · lines 1–204
 
-User-confirmed branch-start form embedded in the existing Government/IB chain.
+Стартовая форма связанной ветви, основание, тип производства и статусы фактов.
 
 ### Level 2 · Functions and methods
 
 | Name | Lines | Purpose |
 |---|---:|---|
-| `ProductionStartDialog.__init__` | 16–91 | Обработчик «init» в составе приложения. |
-| `ProductionStartDialog.payload` | 93–107 | Обработчик «payload» в составе приложения. |
-| `ProductionStartDialog._accept_if_complete` | 109–139 | Обработчик «accept if complete» в составе приложения. |
+| `ProductionStartDialog.__init__` | 16–116 | Обработчик «init» в составе приложения. |
+| `ProductionStartDialog._sync_type_fields` | 118–123 | Обработчик «sync type fields» в составе приложения. |
+| `ProductionStartDialog.payload` | 125–170 | Обработчик «payload» в составе приложения. |
+| `ProductionStartDialog._accept_if_complete` | 172–204 | Обработчик «accept if complete» в составе приложения. |
 
 ### Level 3 · Other fragments
 
@@ -3804,25 +3778,28 @@ User-confirmed branch-start form embedded in the existing Government/IB chain.
 | `Импорты #3` | 4–7 | Подключение библиотек и внутренних модулей. |
 | `Импорты #4` | 9–10 | Подключение библиотек и внутренних модулей. |
 
-## Level 1 · `production_ui.py` · lines 1–225
+## Level 1 · `production_ui.py` · lines 1–265
 
-Operator-facing form for the independent production document chain.
+Desktop-интерфейс цепочки отдельного производства и сбора структурированного ответа ИИ.
 
 ### Level 2 · Functions and methods
 
 | Name | Lines | Purpose |
 |---|---:|---|
-| `ProductionWorkflowDialog.__init__` | 16–116 | Обработчик «init» в составе приложения. |
-| `ProductionWorkflowDialog._current_step` | 118–120 | Обработчик «current step» в составе приложения. |
-| `ProductionWorkflowDialog._refresh_steps` | 122–136 | Обработчик «refresh steps» в составе приложения. |
-| `ProductionWorkflowDialog._select_step` | 138–145 | Обработчик «select step» в составе приложения. |
-| `ProductionWorkflowDialog._run` | 147–154 | Обработчик «run» в составе приложения. |
-| `ProductionWorkflowDialog._add_step` | 156–172 | Обработчик «add step» в составе приложения. |
-| `ProductionWorkflowDialog._add_step.action` | 168–169 | Обработчик «action» в составе приложения. |
-| `ProductionWorkflowDialog._parse_clarifications` | 174–179 | Обработчик «parse clarifications» в составе приложения. |
-| `ProductionWorkflowDialog._answer_question` | 181–200 | Обработчик «answer question» в составе приложения. |
-| `ProductionWorkflowDialog._issue_document` | 202–207 | Обработчик «issue document» в составе приложения. |
-| `ProductionWorkflowDialog._close_production` | 209–225 | Обработчик «close production» в составе приложения. |
+| `ProductionWorkflowDialog.__init__` | 16–129 | Обработчик «init» в составе приложения. |
+| `ProductionWorkflowDialog._current_step` | 131–133 | Обработчик «current step» в составе приложения. |
+| `ProductionWorkflowDialog._refresh_steps` | 135–149 | Обработчик «refresh steps» в составе приложения. |
+| `ProductionWorkflowDialog._select_step` | 151–158 | Обработчик «select step» в составе приложения. |
+| `ProductionWorkflowDialog._run` | 160–167 | Обработчик «run» в составе приложения. |
+| `ProductionWorkflowDialog._add_step` | 169–185 | Обработчик «add step» в составе приложения. |
+| `ProductionWorkflowDialog._add_step.action` | 181–182 | Обработчик «action» в составе приложения. |
+| `ProductionWorkflowDialog._parse_clarifications` | 187–192 | Обработчик «parse clarifications» в составе приложения. |
+| `ProductionWorkflowDialog._answer_question` | 194–213 | Обработчик «answer question» в составе приложения. |
+| `ProductionWorkflowDialog._copy_ai_request` | 215–226 | Обработчик «copy ai request» в составе приложения. |
+| `ProductionWorkflowDialog._issue_ai_document` | 228–240 | Обработчик «issue ai document» в составе приложения. |
+| `ProductionWorkflowDialog._issue_ai_document.action` | 231–234 | Обработчик «action» в составе приложения. |
+| `ProductionWorkflowDialog._issue_document` | 242–247 | Обработчик «issue document» в составе приложения. |
+| `ProductionWorkflowDialog._close_production` | 249–265 | Обработчик «close production» в составе приложения. |
 
 ### Level 3 · Other fragments
 
@@ -3833,26 +3810,30 @@ Operator-facing form for the independent production document chain.
 | `Импорты #3` | 4–8 | Подключение библиотек и внутренних модулей. |
 | `Импорты #4` | 10–10 | Подключение библиотек и внутренних модулей. |
 
-## Level 1 · `production_workflow.py` · lines 1–235
+## Level 1 · `production_workflow.py` · lines 1–387
 
-Independent production chain, clarification parser and issued documents.
+Адаптивная цепочка отдельного производства, уточнения, входящие ходатайства и структурированный AI-документ.
 
 ### Level 2 · Functions and methods
 
 | Name | Lines | Purpose |
 |---|---:|---|
-| `parse_clarification_questions` | 19–49 | Parse user/AI clarification text into numbered question rows. |
-| `unresolved_questions` | 52–60 | Обработчик «unresolved questions» в составе приложения. |
-| `ProductionWorkflow.__init__` | 66–71 | Обработчик «init» в составе приложения. |
-| `ProductionWorkflow._active` | 73–75 | Обработчик «active» в составе приложения. |
-| `ProductionWorkflow.add_step` | 77–110 | Обработчик «add step» в составе приложения. |
-| `ProductionWorkflow.add_clarifications` | 112–126 | Обработчик «add clarifications» в составе приложения. |
-| `ProductionWorkflow.answer_clarification` | 128–145 | Обработчик «answer clarification» в составе приложения. |
-| `ProductionWorkflow.close_clarification_round` | 147–160 | Обработчик «close clarification round» в составе приложения. |
-| `ProductionWorkflow.issue_document` | 162–183 | Обработчик «issue document» в составе приложения. |
-| `ProductionWorkflow.close` | 185–216 | Обработчик «close» в составе приложения. |
-| `ProductionWorkflow._closure_step` | 218–229 | Обработчик «closure step» в составе приложения. |
-| `ProductionWorkflow._step` | 231–235 | Обработчик «step» в составе приложения. |
+| `parse_clarification_questions` | 21–51 | Parse user/AI clarification text into numbered question rows. |
+| `unresolved_questions` | 54–62 | Обработчик «unresolved questions» в составе приложения. |
+| `ProductionWorkflow.__init__` | 71–78 | Обработчик «init» в составе приложения. |
+| `ProductionWorkflow._active` | 80–82 | Обработчик «active» в составе приложения. |
+| `ProductionWorkflow.add_step` | 84–117 | Обработчик «add step» в составе приложения. |
+| `ProductionWorkflow.add_incoming_petition` | 119–126 | Обработчик «add incoming petition» в составе приложения. |
+| `ProductionWorkflow.apply_adaptive_plan` | 128–163 | Replace only the unfinished tail; retain completed work and state. |
+| `ProductionWorkflow.document_generation_request` | 165–217 | Build the AI request for a final, source-grounded production document. |
+| `ProductionWorkflow.add_clarifications` | 219–233 | Обработчик «add clarifications» в составе приложения. |
+| `ProductionWorkflow.answer_clarification` | 235–252 | Обработчик «answer clarification» в составе приложения. |
+| `ProductionWorkflow.close_clarification_round` | 254–267 | Обработчик «close clarification round» в составе приложения. |
+| `ProductionWorkflow.issue_document` | 269–312 | Обработчик «issue document» в составе приложения. |
+| `ProductionWorkflow.issue_ai_document` | 314–335 | Parse the structured AI result and persist it as the final document. |
+| `ProductionWorkflow.close` | 337–368 | Обработчик «close» в составе приложения. |
+| `ProductionWorkflow._closure_step` | 370–381 | Обработчик «closure step» в составе приложения. |
+| `ProductionWorkflow._step` | 383–387 | Обработчик «step» в составе приложения. |
 
 ### Level 3 · Other fragments
 
@@ -3860,9 +3841,9 @@ Independent production chain, clarification parser and issued documents.
 |---|---:|---|
 | `Прочая логика модуля #1` | 1–5 | Инициализация и другие фрагменты вне функций/методов. |
 | `Импорты #2` | 6–6 | Подключение библиотек и внутренних модулей. |
-| `Импорты #3` | 8–10 | Подключение библиотек и внутренних модулей. |
-| `Импорты #4` | 12–12 | Подключение библиотек и внутренних модулей. |
-| `Константы и настройки #5` | 15–16 | Значения уровня модуля и таблицы конфигурации. |
+| `Импорты #3` | 8–12 | Подключение библиотек и внутренних модулей. |
+| `Импорты #4` | 14–14 | Подключение библиотек и внутренних модулей. |
+| `Константы и настройки #5` | 17–18 | Значения уровня модуля и таблицы конфигурации. |
 
 ## Level 1 · `prompt_files.py` · lines 1–100
 
@@ -4081,7 +4062,28 @@ One writable root; conservative, restartable migration of diagnostic storage.
 | `Прочая логика модуля #1` | 1–1 | Инициализация и другие фрагменты вне функций/методов. |
 | `Импорты #2` | 2–8 | Подключение библиотек и внутренних модулей. |
 
-## Level 1 · `tests/test_continuous_png_render.py` · lines 1–84
+## Level 1 · `tests/test_chat_surface_readiness_v112.py` · lines 1–41
+
+Обработчик «участок кода» в составе приложения.
+
+### Level 2 · Functions and methods
+
+| Name | Lines | Purpose |
+|---|---:|---|
+| `_surface` | 12–18 | Обработчик «surface» в составе приложения. |
+| `test_login_surface_never_reports_chat_ready` | 21–25 | Обработчик «test login surface never reports chat ready» в составе приложения. |
+| `test_unknown_surface_with_textbox_never_reports_chat_ready` | 28–33 | Обработчик «test unknown surface with textbox never reports chat ready» в составе приложения. |
+| `test_recognized_gemini_composer_can_become_ready_after_stable_samples` | 36–41 | Обработчик «test recognized gemini composer can become ready after stable samples» в составе приложения. |
+
+### Level 3 · Other fragments
+
+| Name | Lines | Purpose |
+|---|---:|---|
+| `Импорты #1` | 1–1 | Подключение библиотек и внутренних модулей. |
+| `Импорты #2` | 3–3 | Подключение библиотек и внутренних модулей. |
+| `Прочая логика модуля #3` | 5–9 | Инициализация и другие фрагменты вне функций/методов. |
+
+## Level 1 · `tests/test_continuous_png_render.py` · lines 1–95
 
 Обработчик «участок кода» в составе приложения.
 
@@ -4092,7 +4094,8 @@ One writable root; conservative, restartable migration of diagnostic storage.
 | `test_legacy_configuration_keeps_separate_pages_by_default` | 12–14 | Обработчик «test legacy configuration keeps separate pages by default» в составе приложения. |
 | `_long_decree` | 17–43 | Обработчик «long decree» в составе приложения. |
 | `test_continuous_render_reflows_a_multipage_document_without_page_counters` | 46–72 | Обработчик «test continuous render reflows a multipage document without page counters» в составе приложения. |
-| `test_output_switch_removes_old_page_files_and_does_not_stack_in_save_helper` | 75–84 | Обработчик «test output switch removes old page files and does not stack in save helper» в составе приложения. |
+| `test_continuous_output_has_no_application_height_cap` | 75–83 | Обработчик «test continuous output has no application height cap» в составе приложения. |
+| `test_output_switch_removes_old_page_files_and_does_not_stack_in_save_helper` | 86–95 | Обработчик «test output switch removes old page files and does not stack in save helper» в составе приложения. |
 
 ### Level 3 · Other fragments
 
@@ -4103,7 +4106,7 @@ One writable root; conservative, restartable migration of diagnostic storage.
 | `Импорты #3` | 5–7 | Подключение библиотек и внутренних модулей. |
 | `Константы и настройки #4` | 9–9 | Значения уровня модуля и таблицы конфигурации. |
 
-## Level 1 · `tests/test_instruction_domain_routing.py` · lines 1–107
+## Level 1 · `tests/test_instruction_domain_routing.py` · lines 1–109
 
 Обработчик «участок кода» в составе приложения.
 
@@ -4112,10 +4115,10 @@ One writable root; conservative, restartable migration of diagnostic storage.
 | Name | Lines | Purpose |
 |---|---:|---|
 | `names` | 9–10 | Обработчик «names» в составе приложения. |
-| `InstructionDomainRoutingTests.test_government_resolver_owns_only_government_mode_files` | 14–23 | Обработчик «test government resolver owns only government mode files» в составе приложения. |
-| `InstructionDomainRoutingTests.test_ib_resolver_keeps_its_aliases_and_owns_only_ib_files` | 25–42 | Обработчик «test ib resolver keeps its aliases and owns only ib files» в составе приложения. |
-| `InstructionDomainRoutingTests.test_shared_facade_routes_government_and_ib_to_their_own_resolvers` | 44–69 | Обработчик «test shared facade routes government and ib to their own resolvers» в составе приложения. |
-| `InstructionDomainRoutingTests.test_iad_id_and_citizen_ogp_routes_remain_separate_and_unchanged` | 71–103 | Обработчик «test iad id and citizen ogp routes remain separate and unchanged» в составе приложения. |
+| `InstructionDomainRoutingTests.test_government_resolver_owns_only_government_mode_files` | 14–25 | Обработчик «test government resolver owns only government mode files» в составе приложения. |
+| `InstructionDomainRoutingTests.test_ib_resolver_keeps_its_aliases_and_owns_only_ib_files` | 27–44 | Обработчик «test ib resolver keeps its aliases and owns only ib files» в составе приложения. |
+| `InstructionDomainRoutingTests.test_shared_facade_routes_government_and_ib_to_their_own_resolvers` | 46–71 | Обработчик «test shared facade routes government and ib to their own resolvers» в составе приложения. |
+| `InstructionDomainRoutingTests.test_iad_id_and_citizen_ogp_routes_remain_separate_and_unchanged` | 73–105 | Обработчик «test iad id and citizen ogp routes remain separate and unchanged» в составе приложения. |
 
 ### Level 3 · Other fragments
 
@@ -4123,7 +4126,7 @@ One writable root; conservative, restartable migration of diagnostic storage.
 |---|---:|---|
 | `Импорты #1` | 1–2 | Подключение библиотек и внутренних модулей. |
 | `Импорты #2` | 4–6 | Подключение библиотек и внутренних модулей. |
-| `Точка входа #3` | 106–107 | Запуск приложения при непосредственном вызове файла. |
+| `Точка входа #3` | 108–109 | Запуск приложения при непосредственном вызове файла. |
 
 ## Level 1 · `tests/test_law_material_routing_and_case_numbers.py` · lines 1–143
 
@@ -4149,7 +4152,7 @@ One writable root; conservative, restartable migration of diagnostic storage.
 | `Импорты #1` | 1–1 | Подключение библиотек и внутренних модулей. |
 | `Импорты #2` | 3–5 | Подключение библиотек и внутренних модулей. |
 
-## Level 1 · `tests/test_production_lifecycle.py` · lines 1–471
+## Level 1 · `tests/test_production_lifecycle.py` · lines 1–634
 
 Обработчик «участок кода» в составе приложения.
 
@@ -4171,13 +4174,20 @@ One writable root; conservative, restartable migration of diagnostic storage.
 | `ProductionLifecycleTests.test_decline_or_incomplete_authority_creates_no_record_or_number` | 172–207 | Обработчик «test decline or incomplete authority creates no record or number» в составе приложения. |
 | `ProductionLifecycleTests.test_start_creates_separate_admin_record_only_after_all_gates` | 209–229 | Обработчик «test start creates separate admin record only after all gates» в составе приложения. |
 | `ProductionLifecycleTests.test_branch_cannot_be_linked_to_a_different_source_route` | 231–247 | Обработчик «test branch cannot be linked to a different source route» в составе приложения. |
-| `ProductionLifecycleTests.test_production_links_to_source_and_final_html_reuses_branch_dja` | 249–294 | Обработчик «test production links to source and final html reuses branch dja» в составе приложения. |
-| `ProductionLifecycleTests.test_unlinked_new_html_dossier_does_not_reserve_its_own_dja` | 296–304 | Обработчик «test unlinked new html dossier does not reserve its own dja» в составе приложения. |
-| `ProductionLifecycleTests.test_multiple_linked_productions_require_explicit_html_branch_selection` | 306–330 | Обработчик «test multiple linked productions require explicit html branch selection» в составе приложения. |
-| `ProductionLifecycleTests.test_same_act_transition_requires_two_cited_bases_and_two_documents` | 332–355 | Обработчик «test same act transition requires two cited bases and two documents» в составе приложения. |
-| `ProductionLifecycleTests.test_independent_chain_parses_clarifications_issues_documents_and_closes` | 357–411 | Обработчик «test independent chain parses clarifications issues documents and closes» в составе приложения. |
-| `ProductionLifecycleTests.test_ib_source_can_link_branch_only_from_existing_issued_decision` | 413–452 | Обработчик «test ib source can link branch only from existing issued decision» в составе приложения. |
-| `ProductionLifecycleTests.test_closure_needs_legal_basis_and_a_separate_document_reference` | 454–467 | Обработчик «test closure needs legal basis and a separate document reference» в составе приложения. |
+| `ProductionLifecycleTests.test_production_links_to_source_and_final_html_reuses_branch_dja` | 249–295 | Обработчик «test production links to source and final html reuses branch dja» в составе приложения. |
+| `ProductionLifecycleTests.test_unlinked_new_html_dossier_does_not_reserve_its_own_dja` | 297–305 | Обработчик «test unlinked new html dossier does not reserve its own dja» в составе приложения. |
+| `ProductionLifecycleTests.test_multiple_linked_productions_require_explicit_html_branch_selection` | 307–331 | Обработчик «test multiple linked productions require explicit html branch selection» в составе приложения. |
+| `ProductionLifecycleTests.test_same_act_transition_requires_two_cited_bases_and_two_documents` | 333–356 | Обработчик «test same act transition requires two cited bases and two documents» в составе приложения. |
+| `ProductionLifecycleTests.test_same_act_transition_links_closed_admin_to_separate_criminal_start` | 358–379 | Обработчик «test same act transition links closed admin to separate criminal start» в составе приложения. |
+| `ProductionLifecycleTests.test_independent_chain_parses_clarifications_issues_documents_and_closes` | 381–440 | Обработчик «test independent chain parses clarifications issues documents and closes» в составе приложения. |
+| `ProductionLifecycleTests.test_government_and_ib_appeals_register_motions_with_mandatory_chain_response` | 442–463 | Обработчик «test government and ib appeals register motions with mandatory chain response» в составе приложения. |
+| `ProductionLifecycleTests.test_external_production_documents_share_source_numbering_and_are_idempotent` | 465–474 | Обработчик «test external production documents share source numbering and are idempotent» в составе приложения. |
+| `ProductionLifecycleTests.test_evidence_statuses_require_a_concrete_source_for_confirmed_facts` | 476–489 | Обработчик «test evidence statuses require a concrete source for confirmed facts» в составе приложения. |
+| `ProductionLifecycleTests.test_incoming_petition_requires_separate_mandatory_answer_in_review_route` | 491–514 | Обработчик «test incoming petition requires separate mandatory answer in review route» в составе приложения. |
+| `ProductionLifecycleTests.test_adaptive_chain_preserves_done_steps_and_unresolved_clarification_state` | 516–546 | Обработчик «test adaptive chain preserves done steps and unresolved clarification state» в составе приложения. |
+| `ProductionLifecycleTests.test_ai_document_request_and_final_response_use_flexible_title` | 548–574 | Обработчик «test ai document request and final response use flexible title» в составе приложения. |
+| `ProductionLifecycleTests.test_ib_source_can_link_branch_only_from_existing_issued_decision` | 576–615 | Обработчик «test ib source can link branch only from existing issued decision» в составе приложения. |
+| `ProductionLifecycleTests.test_closure_needs_legal_basis_and_a_separate_document_reference` | 617–630 | Обработчик «test closure needs legal basis and a separate document reference» в составе приложения. |
 
 ### Level 3 · Other fragments
 
@@ -4185,7 +4195,7 @@ One writable root; conservative, restartable migration of diagnostic storage.
 |---|---:|---|
 | `Импорты #1` | 1–6 | Подключение библиотек и внутренних модулей. |
 | `Импорты #2` | 8–14 | Подключение библиотек и внутренних модулей. |
-| `Точка входа #3` | 470–471 | Запуск приложения при непосредственном вызове файла. |
+| `Точка входа #3` | 633–634 | Запуск приложения при непосредственном вызове файла. |
 
 ## Level 1 · `tests/test_release_trial_configuration.py` · lines 1–21
 
