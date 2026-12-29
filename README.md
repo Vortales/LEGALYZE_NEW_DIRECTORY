@@ -2,7 +2,7 @@
 
 ## Текущая рабочая копия v113
 
-Для продолжения незакрытых пунктов аудита исходники распакованы отдельно: [рабочая копия v113 и её статус](TestLegalUniversal_v113/README_рабочая_копия.md), приложение — `TestLegalUniversal_v113/TestLegalUniversal_v113/`. v111 и source ZIP v112 не менялись. Полный набор тестов текущей копии: **124 passed, 1 skipped, 22 subtests passed**. Добавлен атомарный same-act coordinator с компенсирующим откатом, но переход и recipient-gate пока не подключены end-to-end к UI/очереди. Это рабочая копия, не релиз; GUI/Windows/Nuitka/живой чат и юридическая приёмка не выполнялись.
+Для продолжения незакрытых пунктов аудита исходники распакованы отдельно: [рабочая копия v113 и её статус](TestLegalUniversal_v113/README_рабочая_копия.md), приложение — `TestLegalUniversal_v113/TestLegalUniversal_v113/`. Архив копии опубликован как [TestLegalUniversal_v113_source.zip](TestLegalUniversal_v113_source.zip), SHA-256 `4bbc68574ad125f33e05231f693b23bf1a58d3107e8fad452be15229cdfe1b5c`. v111 и source ZIP v112 не менялись. Полный набор тестов текущей копии: **124 passed, 1 skipped, 22 subtests passed**. Добавлен атомарный same-act coordinator с компенсирующим откатом, но переход и recipient-gate пока не подключены end-to-end к UI/очереди. Это рабочая копия, не релиз; GUI/Windows/Nuitka/живой чат и юридическая приёмка не выполнялись.
 
 ## Текущий результат по задаче v112
 

@@ -1,6 +1,6 @@
 # TestLegalUniversal v113 — рабочая копия
 
-Эта папка распакована из неизменённого `TestLegalUniversal_v112_source.zip` в новую копию для продолжения работ. Историческую v111 и архив v112 не редактировать. Исходный архив v112: 182 записи, SHA-256 `dc1a6c519eef11c8067067e0dbb740025649d183934f1aba7bad95b60ddf0cdb`.
+Эта папка распакована из неизменённого `TestLegalUniversal_v112_source.zip` в новую копию для продолжения работ. Историческую v111 и архив v112 не редактировать. Исходный архив v112: 182 записи, SHA-256 `dc1a6c519eef11c8067067e0dbb740025649d183934f1aba7bad95b60ddf0cdb`. Архив рабочей копии: [`TestLegalUniversal_v113_source.zip`](../TestLegalUniversal_v113_source.zip), создан без `.venv` и кэшей.
 
 ## Статус
 
