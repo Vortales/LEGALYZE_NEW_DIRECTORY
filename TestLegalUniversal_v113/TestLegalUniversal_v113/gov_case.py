@@ -3862,12 +3862,34 @@ def question_missing_answered_slots(question, rows, prior_answers=None) -> dict:
     return updated
 
 
+def _is_vague_reference_answer(answer_text: str) -> bool:
+    """A bare reference to prior context is not an answer to a detail query.
+
+    In case 0001 from ``Постановление.7z``, the broad question about violations
+    for two people was answered only ``Согласно описанию``. Semantic dedupe then
+    hid the new person-specific questions. Preserve that answer in history, but
+    never treat this kind of acknowledgement as resolving a later question.
+    """
+    text = re.sub(r"[^0-9a-zа-яё]+", " ", str(answer_text or "").casefold())
+    text = re.sub(r"\s+", " ", text).strip()
+    return bool(re.fullmatch(
+        r"(?:(?:все|всё) )?(?:(?:подтвердилось|подтверждено|установлено) )?"
+        r"(?:согласно|по) (?:описанию|вышеуказанному|сказанному|предыдущему ответу)"
+        r"(?: дела)?",
+        text,
+    ))
+
+
 def prior_semantic_question_answer(question, rows, prior_answers=None) -> dict:
     """Найти ответ на семантически тот же и полностью покрытый вопрос."""
     new_slots, _ = _semantic_question_signature(question.get("text", ""))
     for old_question, answer_text, answer in _answer_rows_with_questions(
             rows, prior_answers):
         if not semantically_same_question(question.get("text", ""), old_question):
+            continue
+        # Keep vague acknowledgements in chronology; they are not enough to
+        # suppress a more specific follow-up question.
+        if _is_vague_reference_answer(answer_text):
             continue
         old_slots, _ = _semantic_question_signature(old_question)
         covered = _answer_covered_slots(old_question, answer_text)
