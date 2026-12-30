@@ -13078,8 +13078,12 @@ class MainWindow(QMainWindow):
                 "и «ОРДЕР AS: нужно». Если уголовное дело не подтверждено или "
                 "AS не требуется, верни соответствующее точное «не подтверждено» "
                 "и/или «не нужно». Не спрашивай номер уголовного дела: он уже "
-                "закреплён приложением и включён в память дела.",
-                f"Номер уголовного дела: {case.criminal_case_number or 'не назначен'}",
+                "закреплён приложением и включён в память дела. Номер из реестра "
+                "сам по себе не доказывает фактическое возбуждение уголовного "
+                "дела; подтверждение ищи только в отдельно выданном документе "
+                "связанной уголовной ветви.",
+                f"Номер для реквизита (не подтверждает возбуждение): "
+                f"{case.criminal_case_number or 'не назначен'}",
                 "История выполненных шагов и результаты:",
                 ogp_stages.context_block(case, "3"),
                 "Формат ответа — только точные строки решения, без документа:",
@@ -13124,17 +13128,33 @@ class MainWindow(QMainWindow):
                              "цепочка не изменена и повторного вопроса нет.",
                              THEME["danger"])
             return False
-        case.set_dossier(as_need=need, as_decision="done",
-                         as_decision_answer=str(text or ""))
-        if need == "yes":
-            case.ensure_as_step()
+        if not case.apply_as_decision(need, str(text or "")):
+            # The chat watcher may deliver the same finished response more than
+            # once. Treat an already-applied result as consumed, not as a new
+            # decision or another document-generation action.
+            dialog = getattr(self, "_gov_dialog", None)
+            refresh = getattr(dialog, "refresh_case", None)
+            if callable(refresh):
+                try:
+                    refresh(case)
+                except Exception:
+                    diag.exception("gov.dossier.as_decision_repeat_refresh")
+            return True
         store.save(case)
         diag.event("gov.dossier.as_decision_applied", case=str(case.number),
                    need=need)
         self._set_status(
-            "После HTML: ордер AS добавлен отдельным следующим шагом"
+            "Решение AS сохранено: отдельный шаг добавлен; нажмите «Сформировать», "
+            "чтобы подготовить документ"
             if need == "yes" else "После HTML: ордер AS не требуется",
             THEME["ok"])
+        dialog = getattr(self, "_gov_dialog", None)
+        refresh = getattr(dialog, "refresh_case", None)
+        if callable(refresh):
+            try:
+                refresh(case)
+            except Exception:
+                diag.exception("gov.dossier.as_decision_refresh")
         return True
 
     def _gov_dossier_retry(self, saved_text: str, case) -> bool:

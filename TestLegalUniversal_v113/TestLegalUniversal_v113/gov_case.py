@@ -1344,8 +1344,10 @@ class GovCase:
             old_number = int(old_step.get("n") or 0)
             old_node = nodes.get(f"2.{old_number}") or {}
             title_key = _gov_title_key(old_step.get("title", ""))
+            kind_key = str(old_step.get("kind") or
+                            ogp_chain.step_kind_from_text(old_step.get("title", "")))
             if title_key and old_node:
-                old_node_by_title[title_key] = dict(old_node)
+                old_node_by_title[(title_key, kind_key)] = dict(old_node)
                 old_title_by_node[f"2.{old_number}"] = str(
                     old_step.get("title", "") or "")
         done_titles = []
@@ -1368,6 +1370,7 @@ class GovCase:
             new_steps.append({"n": index,
                               "kind": step.get("kind", ""),
                               "title": step.get("title", ""),
+                              "activity": step.get("activity", ""),
                               "why": step.get("why", ""),
                               "done": bool(step.get("done")),
                               "doc_number": step.get("doc_number", ""),
@@ -1396,6 +1399,7 @@ class GovCase:
             incoming = {"n": len(incoming_steps) + 1,
                         "kind": kind,
                         "title": title,
+                        "activity": _clean(raw.get("activity", "")),
                         "why": _clean(raw.get("why", ""))}
             if raw.get("mandatory_petition_response") and raw.get("petition_id"):
                 incoming.update({"petition_id": raw.get("petition_id"),
@@ -1432,6 +1436,7 @@ class GovCase:
                 incoming_steps.append({"n": len(incoming_steps) + 1,
                                        "kind": old.get("kind", "request"),
                                        "title": old.get("title", ""),
+                                       "activity": old.get("activity", ""),
                                        "why": old.get("why", ""), **preserved})
                 incoming_titles.add(title_key)
         if incoming_steps:
@@ -1445,6 +1450,7 @@ class GovCase:
                    "kind": _clean(raw.get("kind", "")) or
                            ogp_chain.step_kind_from_text(title),
                    "title": title,
+                   "activity": _clean(raw.get("activity", "")),
                    "why": _clean(raw.get("why", ""))}
             if raw.get("mandatory_petition_response") and raw.get("petition_id"):
                 row.update({"petition_id": raw.get("petition_id"),
@@ -1462,7 +1468,9 @@ class GovCase:
         for step in new_steps:
             number = int(step.get("n") or 0)
             title_key = _gov_title_key(step.get("title", ""))
-            old_node = old_node_by_title.get(title_key) if title_key else None
+            kind_key = str(step.get("kind") or
+                            ogp_chain.step_kind_from_text(step.get("title", "")))
+            old_node = old_node_by_title.get((title_key, kind_key)) if title_key else None
             if old_node:
                 # Reindexing the plan must not detach clarification rounds,
                 # prosecutor answers, or other node state from an unchanged
@@ -3057,6 +3065,19 @@ class GovCase:
                     return False
         return bool(self.dossier_last_node())
 
+    def apply_as_decision(self, need: str, answer: str = "") -> bool:
+        """Persist one AS decision and append its document step without drafting it."""
+        value = str(need or "").strip().casefold()
+        row = dict(self.dossier or {})
+        if (value not in {"yes", "no"} or row.get("as_decision") == "done"
+                or not self.as_after_html or not self.dossier_printed()):
+            return False
+        self.set_dossier(as_need=value, as_decision="done",
+                         as_decision_answer=str(answer or ""))
+        if value == "yes":
+            self.ensure_as_step()
+        return True
+
     def ensure_as_step(self) -> int:
         """Append the optional AS warrant after the HTML dossier, only for new cases."""
         if not self.as_after_html or not self.dossier_printed():
@@ -3618,6 +3639,36 @@ def _production_type_from_title(text) -> str:
     if "уголовн" in title:
         return "criminal"
     return ""
+
+
+def criminal_case_initiated(case: "GovCase") -> bool:
+    """Only an issued start document in a linked criminal branch proves initiation."""
+    if case is None:
+        return False
+    refs = [dict(row) for row in (getattr(case, "production_refs", []) or [])
+            if isinstance(row, dict)
+            and str(row.get("production_type") or "").casefold()
+                in {"criminal", "уголовное"}]
+    if not refs:
+        return False
+    try:
+        import production_cases
+        store = production_cases.ProductionCaseStore.for_application("criminal")
+        for ref in refs:
+            production_id = str(ref.get("production_id") or "").strip()
+            branch = store.load(production_id) if production_id else None
+            if (branch is None
+                    or str(branch.source_case_id) != str(case.number)
+                    or str(branch.production_type).casefold() != "criminal"):
+                continue
+            if any(str(row.get("kind") or "")
+                   in {"start", "criminal_start", "ai_final"}
+                   and str(row.get("status") or "") == "issued"
+                   for row in (branch.documents or [])):
+                return True
+    except Exception:
+        diag.exception("gov.criminal_initiation_check")
+    return False
 
 
 #: v92 (пункты 10 и 21 «Обратная связь.docx» выгрузки «Постановление_92.7z»:
@@ -6293,28 +6344,38 @@ def node_request(case: GovCase, kind, prosecutor: str = "") -> str:
                         "итоговым решением по обращению."))
         lines.extend(_facts_lines(case, stage_meta(STAGE_MEASURE)))
     elif _decree(case):
-        # v87.1 (дефект 13): итог надзорного режима — решение по существу
-        # дела, а порядок режима называется так же, как в остальных строках
-        # заявки (`_chain_of`); служебных «этапа 1» и «этапа 2» в окне
-        # прокурора нет — там «Этап 1» (цепочка) и её подэтапы «1.1», «1.2».
-        lines.append("ЗАДАЧА: прими ИТОГОВОЕ решение по существу дела — это "
-                     f"«{steps.row_label(case, '3')}».")
-        lines.append("Сам выбери вид завершения по смыслу дела и всех "
-                     "пройденных шагов цепочки: завершение "
-                     "производства по делу, завершение уголовного дела и "
-                     "передача его в окружной суд, наложение санкции, "
-                     "прекращение производства — тот, который действительно "
-                     "следует из собранных материалов. Обоснуй нормой.")
+        criminal_started = criminal_case_initiated(case)
+        lines.append("ЗАДАЧА: прими ИТОГОВОЕ решение по существу надзорных "
+                     f"материалов — это «{steps.row_label(case, '3')}».")
+        if criminal_started:
+            scope = ("Связанная уголовная ветвь содержит отдельное выданное "
+                     "постановление о возбуждении. Не прекращай эту ветвь в "
+                     "документе по надзорным материалам без самостоятельного "
+                     "основания, компетенции и отдельного решения.")
+        else:
+            scope = ("Не прекращай уголовное дело и не считай его возбужденным: "
+                     "упомянутый или зарезервированный номер, в том числе из "
+                     "плана либо обращения ОГП, не доказывает возбуждение; "
+                     "выданного постановления о возбуждении в связанной ветви нет.")
+        lines.append("Заверши только надзорную проверку. " + scope + " "
+                     "Обоснуй итог нормой из приложенного PDF.")
     else:
+        criminal_started = criminal_case_initiated(case)
         lines.append("ЗАДАЧА: прими ИТОГОВОЕ решение по обращению — это "
                      f"«{steps.row_label(case, '3')}».")
-        lines.append("Сам выбери вид завершения по смыслу обращения, решения "
-                     f"{steps.caption_genitive_of(1).lower()} и всех "
-                     "пройденных шагов цепочки: завершение "
-                     "производства по обращению, завершение уголовного дела и "
-                     "передача его в окружной суд, наложение санкции, "
-                     "прекращение производства — тот, который действительно "
-                     "следует из собранных материалов. Обоснуй нормой.")
+        scope = "Закрой только производство по обращению и прокурорскую проверку. "
+        if criminal_started:
+            scope += ("Связанная уголовная ветвь имеет отдельно выданное "
+                      "постановление о возбуждении; не прекращай её в документе "
+                      "по обращению без самостоятельного основания, компетенции "
+                      "и отдельного решения.")
+        else:
+            scope += ("Не упоминай прекращение уголовного дела и не считай его "
+                      "возбужденным: упомянутый или зарезервированный номер, в "
+                      "том числе из плана либо обращения ОГП, не доказывает "
+                      "возбуждение; выданного постановления о возбуждении в "
+                      "связанной ветви нет.")
+        lines.append(scope + " Обоснуй итог материалами и нормой из PDF.")
         if user_input:
             lines.append("")
             lines.append("ЧТО ДОБАВИЛ ПРОКУРОР (учти обязательно):")
@@ -6336,9 +6397,11 @@ def criminal_case_number_lines(case: GovCase) -> list:
     number = _clean(getattr(case, "criminal_case_number", ""))
     if not number:
         return []
-    return ["НОМЕР УГОЛОВНОГО ДЕЛА УЖЕ ЗАРЕГИСТРИРОВАН КЛИЕНТОМ: "
-            f"{number}. Используй его дословно; не спрашивай номер повторно "
-            "и не назначай другой."]
+    return ["НОМЕР ДЛЯ МАРШРУТА/ДОКУМЕНТА (зарезервирован или указан в "
+            f"материалах): {number}. Используй его дословно, если документ "
+            "действительно требует реквизит; не спрашивай номер повторно и не "
+            "назначай другой. Само наличие этого номера НЕ доказывает, что "
+            "уголовное дело фактически возбуждено или существует."]
 
 
 def _number_lines(case: GovCase, kind) -> list:
@@ -6815,11 +6878,37 @@ def node_document_request(case: GovCase, kind, prosecutor: str = "") -> str:
         lines.append("ЗАДАЧА: вынеси отдельное завершающее постановление по "
                      f"ситуации с названием «{close_document_title(case.case_mode())}». "
                      "Оно не заменяет ходатайства, ордер или итоговое HTML-дело.")
+        if etap == 3:
+            if criminal_case_initiated(case):
+                lines.append("В связанной уголовной ветви есть отдельно выданное "
+                             "постановление о возбуждении; не прекращай эту "
+                             "ветвь данным документом без самостоятельного "
+                             "основания, компетенции и отдельного решения.")
+            else:
+                lines.append("Заверши только надзорную проверку. Не прекращай "
+                             "уголовное дело и не считай его возбужденным: "
+                             "номер, зарезервированный в плане или указанный "
+                             "в обращении ОГП, не доказывает возбуждение; "
+                             "выданного постановления о возбуждении в связанной "
+                             "ветви нет.")
     else:
         lines.append("ЗАДАЧА: вынеси отдельное завершающее постановление по "
                      f"маршруту с названием «{close_document_title(case.case_mode())}». "
                      "Оно не заменяет постановление о результатах/направлении "
                      "и не подменяет итоговое HTML-дело.")
+        if etap == 3:
+            scope = "Закрой только производство по обращению и прокурорскую проверку. "
+            if criminal_case_initiated(case):
+                scope += ("Связанное уголовное дело имеет отдельно выданное "
+                          "постановление о возбуждении; не прекращай его этим "
+                          "документом без самостоятельного основания, компетенции "
+                          "и отдельного решения.")
+            else:
+                scope += ("Не упоминай прекращение уголовного дела: номер, "
+                          "зарезервированный в плане или указанный в обращении "
+                          "ОГП, не доказывает возбуждение; выданного постановления "
+                          "о возбуждении в связанной ветви нет.")
+            lines.append(scope)
     if etap == 3:
         # AS need is intentionally assessed only after the HTML dossier exists.
         lines.extend(step_outcome_lines(

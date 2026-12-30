@@ -3424,6 +3424,10 @@ class PostanovlenieProkurora:
         kwargs = {k: v for k, v in data.items() if k in allowed}
         doc = cls(**kwargs)
         doc.points = [_clean(p) for p in (data.get("points") or []) if _clean(p)]
+        # Structured JSON/history imports must apply the same signer-line
+        # cleanup as live AI parsing (including labelled "Имя Фамилия:" rows).
+        doc.points = [point for point in doc.points
+                      if not is_signature_line(point, doc.get("author_name"))]
         return doc
 
     def to_chat_txt(self) -> str:
@@ -3726,11 +3730,21 @@ _GOV_POSITION_WORD = re.compile(
 _GOV_NAME_TOKEN = re.compile(r"^[А-ЯЁA-Z](?:\.|[а-яёa-z-]{2,}\.?)$")
 
 
-def is_signature_line(line: str) -> bool:
+def is_signature_line(line: str, author_name: str = "") -> bool:
     """Строка — элемент подписи (должность, ФИО, удостоверение), не пункт."""
     text = strip_markdown(str(line or "")).strip(" .;,")
     if not text:
         return False
+    text = re.sub(
+        r"^(?:(?:имя\s+и\s+фамилия|имя\s+фамилия|подписант|подпись|"
+        r"постановление\s+вынес)\s*[:—–-]\s*)+", "", text,
+        flags=re.IGNORECASE).strip()
+    if not text:
+        return True
+    normalized = lambda value: re.sub(r"[^0-9a-zа-яё]+", " ",
+                                      str(value or "").casefold()).strip()
+    if author_name and normalized(text) == normalized(author_name):
+        return True
     low = text.lower()
     # v38: «Принять обращение … (удостоверение № 171034) к собственному
     # производству …» — это ПУНКТ резолюции, а не строка подписи. Раньше
@@ -3926,11 +3940,11 @@ def strip_stage_meta_leadin(point: str) -> str:
     return stripped[:1].upper() + stripped[1:]
 
 
-def strip_signature_points(points: list) -> list:
+def strip_signature_points(points: list, author_name: str = "") -> list:
     """Убирает пункты-подписи из резолюции (v37, v46, v70)."""
     kept = []
     for point in points or []:
-        if not point or is_signature_line(point):
+        if not point or is_signature_line(point, author_name):
             continue
         # v46: «1. Данные о заявителе: …» — пункт формы обращения, а не
         # решение прокурора (выгрузка Постановление_46v).
@@ -4410,6 +4424,35 @@ def incomplete_legal_reference_at_end(text: str) -> bool:
     """
     raw = re.sub(r"\s+", " ", str(text or "")).strip()
     return bool(raw and _INCOMPLETE_LEGAL_REFERENCE_END.search(raw))
+
+
+def drop_repeated_unfinished_basis_tail(text: str, basis: str) -> str:
+    """Remove only a final clipped repeat of a complete introductory basis.
+
+    The complete citation remains in both the introduction and «УСТАНОВИЛ».
+    An incomplete trailing copy is removed only when the same basis is already
+    present in the established text; a unique incomplete citation is preserved
+    for the existing warning/review path.
+    """
+    raw = str(text or "").rstrip()
+    if not raw or not basis or not incomplete_legal_reference_at_end(raw):
+        return text
+    cut = max(raw.rfind(". "), raw.rfind("! "), raw.rfind("? "),
+              raw.rfind("… "))
+    if cut < 0:
+        return text
+    complete = raw[:cut + 1]
+    tail = raw[cut + 2:].strip()
+    tokens = lambda value: re.findall(r"[0-9a-zа-яё]+",
+                                      str(value or "").casefold())
+    wanted = set(tokens(basis))
+    present = set(tokens(complete))
+    repeated = set(tokens(tail))
+    if (len(wanted) >= 4
+            and len(wanted & present) / len(wanted) >= 0.75
+            and len(wanted & repeated) / len(wanted) >= 0.6):
+        return complete
+    return text
 
 
 def clean_established(text: str) -> str:
@@ -5127,7 +5170,8 @@ def parse_gov_answer(answer_text: str, base_doc: PostanovlenieProkurora | None =
                 if brand_new:
                     points.append(plain)
                     saw_content = True
-                elif points and not numbered_line and not is_signature_line(plain):
+                elif points and not numbered_line and not is_signature_line(
+                        plain, doc.get("author_name")):
                     points[-1] = (points[-1] + " " + plain).strip()
                 else:
                     for chunk in re.split(r"(?:^|\s)(?=\d{1,2}[.)]\s)", plain):
@@ -5143,7 +5187,8 @@ def parse_gov_answer(answer_text: str, base_doc: PostanovlenieProkurora | None =
                 saw_content = True
 
     if points:
-        clean_points = [p for p in strip_signature_points(points)
+        clean_points = [p for p in strip_signature_points(
+                            points, doc.get("author_name"))
                         if not _is_basis_echo(p, doc)]
         doc.points = [fix_gov_typos(p) for p in clean_points]
     if facts_lines:
@@ -5152,6 +5197,8 @@ def parse_gov_answer(answer_text: str, base_doc: PostanovlenieProkurora | None =
         # v63: вычищаем из него реплики чата и служебные поля («Проверь
         # обращение…», «Текст обращения — во вложении…», «Состояние: …»).
         raw_established = " ".join(f.strip() for f in facts_lines if f.strip())
+        raw_established = drop_repeated_unfinished_basis_tail(
+            raw_established, doc.get("preamble_basis"))
         if incomplete_legal_reference_at_end(raw_established):
             doc.quality_warnings.append(
                 "Правовая мотивировка заканчивается незавершённым реквизитом "

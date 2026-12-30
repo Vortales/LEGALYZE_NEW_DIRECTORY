@@ -981,6 +981,11 @@ class Postanovlenie:
         kwargs = {k: v for k, v in data.items() if k in allowed}
         doc = cls(**kwargs)
         doc.points = [_clean(p) for p in (data.get("points") or []) if _clean(p)]
+        # Apply the same footer-signature guard to imported structured JSON as
+        # to live AI parsing; otherwise a labelled signer line can print as a
+        # numbered resolution point after reload.
+        doc.points = [point for point in doc.points
+                      if not _signature_point_only(point, doc)]
         # v56: память «что в обстоятельства записал ИИ» (старые файлы её не
         # имеют — тогда считается, что ИИ туда ничего не писал).
         stored = data.get("ai_facts")
@@ -1860,18 +1865,27 @@ def _signature_point_only(point: str, doc: Postanovlenie) -> bool:
     point_norm = normalized(point)
     if not point_norm:
         return False
+    # Structured fields sometimes arrive embedded inside a numbered point,
+    # e.g. "Имя Фамилия: Marcus DeLondo". Strip only signer labels before
+    # comparing, so real operative text containing a name remains untouched.
+    candidate = str(point or "").strip()
+    candidate = re.sub(
+        r"^(?:(?:имя\s+и\s+фамилия|имя\s+фамилия|подписант|подпись|"
+        r"постановление\s+вынес)\s*[:—–-]\s*)+", "", candidate,
+        flags=re.IGNORECASE).strip()
+    candidate_norm = normalized(candidate)
     # Some AI responses put the footer's name and title on separate unnumbered
     # lines; the parser can mistake each for a resolution point. Drop either
     # standalone signature fragment as well as the combined footer signature.
     signature_parts = {part for part in (name, rank) if part}
-    if point_norm in signature_parts:
+    if point_norm in signature_parts or candidate_norm in signature_parts:
         return True
     if not name or not rank:
         return False
     signatures = {normalized(f"{doc.get('author_name')} {doc.get('author_rank')}"),
                   normalized(f"{doc.get('author_rank')} {doc.get('author_name')}"),
                   normalized(f"{doc.get('author_name')}, {doc.get('author_rank')}")}
-    return point_norm in signatures
+    return point_norm in signatures or candidate_norm in signatures
 
 
 def parse_ai_answer(answer_text: str, base: Postanovlenie | None = None) -> Postanovlenie | None:

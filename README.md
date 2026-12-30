@@ -7,7 +7,7 @@
 - [README приложения v113](TestLegalUniversal_v113/TestLegalUniversal_v113/README.md) — текущее состояние последнего DJA-шага «Дело», маршрутов, ограничений и проверок.
 - [README рабочей копии](TestLegalUniversal_v113/README_рабочая_копия.md) — история ветки и сводка текущих задач.
 - [Индекс маршрутов Markdown](TestLegalUniversal_v113/TestLegalUniversal_v113/route_index.md) и [JSON](TestLegalUniversal_v113/TestLegalUniversal_v113/route_index.json).
-- [Архив исходников v113](TestLegalUniversal_v113_source.zip) — SHA-256: `434bc634632277cce605683801f48ff38d09a226048c1d2d8255a627feaa868c`.
+- [Обновлённый архив исходников v113](TestLegalUniversal_v113_source.zip) — 197 файлов, SHA-256: `8237dc6f1be36531aeadb1c3b9d4769fc7e0594a79478835a28cf7083c9a0cac`.
 - [Аудит постановления v113](deliverables/Полный_аудит_Постановление_v113.md), [аудит IB](TestLegalUniversal_v113/TestLegalUniversal_v113/AUDIT_IB_v108.20.md), [анализ логики v111](deliverables/Анализ_логики_v111.md) и [проект расширения v111](deliverables/Проект_расширения_функционала_v111.md).
 
 ### Последний DJA-шаг «Дело»: Government и IB
@@ -18,7 +18,7 @@ IB-сценарий в каталоге называется **«Делопро�
 
 PyQt-интерфейс в этой среде не запускался; живой чат и Windows/Nuitka-сборка не проверялись. Автоматическая правовая валидация не заявляется.
 
-Проверки текущего дерева: полный набор pytest — **141 passed, 1 skipped, 154 subtests passed**; `py_compile` и индекс маршрутов обработали 101 Python-файл. Исходные метаданные `RELEASE_DATE=2026-12-27` остаются и не подтверждают фактическую дату выпуска.
+Проверки текущего дерева: полный набор pytest — **177 passed, 1 skipped, 168 subtests passed**; `compileall` и `git diff --check` прошли. Исходные метаданные `RELEASE_DATE=2026-12-27` остаются и не подтверждают фактическую дату выпуска.
 
 ## Инструкции и их применение
 
