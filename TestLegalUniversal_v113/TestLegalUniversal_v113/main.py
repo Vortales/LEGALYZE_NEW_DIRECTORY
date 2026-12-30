@@ -134,6 +134,7 @@ from pathlib import Path
 
 from websocket import create_connection
 from audio_recorder import AudioRecordingSession
+from status_lifecycle import StatusLifecycle
 from audio_attachment import (
     attachment_names_match, audio_attachment_status, exact_filename_count,
     normalize_input_probe, scope_js_attachment_extension_pattern,
@@ -5987,6 +5988,7 @@ class MainWindow(QMainWindow):
         # Полоса не становится выше, размеры окна и геометрия браузера не
         # меняются: длинный текст обрезается с «…», а целиком виден в подсказке.
         self._status_text = ""
+        self._status_lifecycle = StatusLifecycle()
         self.status_label = QLabel("Подключение…")
         self.status_label.setStyleSheet(
             f"color: {THEME['muted']}; font-size: 9px; border: none;"
@@ -6100,6 +6102,9 @@ class MainWindow(QMainWindow):
         меняй размер окна ни в коем случае, браузер не двигай»).
         """
         text = str(text or "")
+        lifecycle = getattr(self, "_status_lifecycle", None)
+        if lifecycle is not None:
+            lifecycle.advance()
         previous_text = getattr(self, "_status_text", None)
         previous_display = getattr(self, "_status_display_text", None)
         previous_color = getattr(self, "_status_display_color", None)
@@ -6139,6 +6144,43 @@ class MainWindow(QMainWindow):
         self.status_label.setToolTip(display_text)
         self._update_feedback_label()
         self.status_label.setText(self._elided_status(display_text))
+
+    def _refresh_status_display(self):
+        """Reapply cached status after a hide/show or minimize/restore cycle."""
+        label = getattr(self, "status_label", None)
+        if label is None:
+            return
+        display_text = str(getattr(self, "_status_display_text", "") or
+                           getattr(self, "_status_text", ""))
+        display_color = str(getattr(self, "_status_display_color", THEME["muted"]) or
+                            THEME["muted"])
+        if getattr(self, "_status_text", "") == FEEDBACK_STATUS_READY:
+            row = self._active_ib_main_status()
+            if row:
+                ib_label, semantic_color = row
+                display_text = f"{FEEDBACK_STATUS_READY} · IB: {ib_label}"
+                display_color = {
+                    ib_status.WARNING: "#f59e0b",
+                    ib_status.SUCCESS: THEME["ok"],
+                    ib_status.NEUTRAL: THEME["muted"],
+                }.get(semantic_color, THEME["muted"])
+            else:
+                display_text = FEEDBACK_STATUS_READY
+                display_color = THEME["ok"]
+            self._status_display_text = display_text
+            self._status_display_color = display_color
+        label.setStyleSheet(
+            f"color: {display_color}; font-size: 9px; border: none;"
+        )
+        label.setToolTip(display_text)
+        self._update_feedback_label()
+        label.setText(self._elided_status(display_text))
+
+    def _reset_status_if_current(self, revision: int):
+        """Ignore an old delayed 'ready' reset after any newer status update."""
+        lifecycle = getattr(self, "_status_lifecycle", None)
+        if lifecycle is not None and lifecycle.is_current(revision):
+            self._set_status("Готов к работе", THEME["ok"])
 
     def _status_room(self) -> int:
         """Сколько пикселей внизу слева свободно под текст статуса (v76)."""
@@ -6436,6 +6478,10 @@ class MainWindow(QMainWindow):
         # измеряет и окно, и страницу, и состояние Qt — по миллисекундам.
         btrace.mark("window.show", was_hidden=was_hidden, args=self._trace_extra())
         self._trace_watch("show", duration=10.0, fast_until=4.0, min_ms=1200)
+        # После показа/восстановления Qt пересобирает геометрию нижней панели.
+        # Повторно отрисуем сохранённую строку статуса после этого прохода,
+        # не меняя её смысл и не сбрасывая активные сообщения.
+        QTimer.singleShot(0, self._refresh_status_display)
 
     def hideEvent(self, event):
         super().hideEvent(event)
@@ -6481,6 +6527,7 @@ class MainWindow(QMainWindow):
                     self._was_minimized = False
                     btrace.mark("window.restore", args=self._trace_extra())
                     self._schedule_revive()
+                    QTimer.singleShot(0, self._refresh_status_display)
         except Exception:
             diag.exception("main.revive_state")
 
@@ -7232,6 +7279,7 @@ class MainWindow(QMainWindow):
                 self.overlay.sync_geometry()
                 force_topmost(int(self.overlay.winId()))
             self._restore_hidden_document_windows()
+            QTimer.singleShot(0, self._refresh_status_display)
         btrace.mark("hotkey.toggle.end", action=action, args=self._trace_extra())
 
     def _page_eval_async(self, expression, timeout=3, callback=None):
@@ -7384,6 +7432,12 @@ class MainWindow(QMainWindow):
                 # voice-send кнопку; содержимое composer не проверяем.
                 self._native_mic_send_button()
             else:
+                status_revision = self._status_lifecycle.revision
+                QTimer.singleShot(
+                    2500,
+                    lambda revision=status_revision:
+                        self._reset_status_if_current(revision))
+
                 def on_send_eval(val):
                     if isinstance(val, dict) and "x" in val and "y" in val:
                         self._cdp_click_coords(val["x"], val["y"])
@@ -7395,7 +7449,6 @@ class MainWindow(QMainWindow):
                     self._page_eval_async(JS_STOP_AND_SEND, timeout=3, callback=on_send_eval)
 
                 self._page_eval_async(JS_MIC_STOP, timeout=3, callback=on_stop_eval)
-                QTimer.singleShot(2500, lambda: self._set_status("Готов к работе", THEME["ok"]))
 
 
 

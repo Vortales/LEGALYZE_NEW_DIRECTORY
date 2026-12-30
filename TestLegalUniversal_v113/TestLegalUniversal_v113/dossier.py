@@ -1394,7 +1394,7 @@ def dossier_request(case, prosecutor: str, number: str = "",
         "<событие, постановление, результат>»; затем «Правовая оценка "
         "действий:» и «Позиция ОГП по наказанию:»>",
         "IV. ПРАВОВАЯ ОЦЕНКА ДЕЙСТВИЙ: <нормы, которые применены и проверены, "
-        "с указанием статей и частей; разграничение составов>",
+        "с указанием доступных реквизитов и разграничением составов>",
         "V. ИТОГОВЫЕ ПРОЦЕССУАЛЬНЫЕ РЕШЕНИЯ: <по каждой связанной ветви укажи "
         "её тип, номер и подтверждённый статус; изложи только предусмотренный "
         "процессуальный итог, не называй лицо обвиняемым в административной "
@@ -1425,6 +1425,11 @@ def dossier_request(case, prosecutor: str, number: str = "",
         "7) подразделы III–V пиши строками с двоеточием и только когда они "
         "уместны по виду производства; не заполняй уголовные подпункты "
         "автоматически для административной ветви;",
+        "8) все юридические реквизиты бери только из нормативных PDF, "
+        "фактически приложенных к текущему делу, включая дополнительные PDF. "
+        "Если PDF подтверждает пункт, часть и статью, укажи их в порядке "
+        "«пункт, часть, статья, точное название акта»; отсутствующие уровни "
+        "не добавляй, номера из памяти и прежних документов не переноси.",
         # v80 (решение `ai_decides`): ИИ говорит, нужно ли «Дело», в ответе
         # ПОСЛЕДНЕГО постановления, а не в заявке. Здесь признак не нужен.
     ]
@@ -1485,7 +1490,10 @@ def dossier_clarify_request(case, fields: dict, notes, number: str,
         "https://, — без сокращений и без голого домена; подпись строки "
         "станет текстом ссылки в документе;",
         "2) недостающие разделы заполнить по памяти дела и постановлениям — "
-        "даты, номера и нормы бери оттуда, не выдумывай;",
+        "даты и номера бери оттуда, нормы подтверждай по нормативным PDF, "
+        "фактически приложенным к делу, включая дополнительные; не выдумывай;",
+        "2а) в каждой ссылке указывай только имеющиеся в PDF реквизиты в "
+        "порядке «пункт, часть, статья, точное название акта»;",
         "3) в тексте разделов ссылки оборачивай парой "
         f"{PAIR_START}текст-якорь{PAIR_SEP}адрес{PAIR_END};",
     ]
@@ -1827,11 +1835,10 @@ def _pt_serif_css() -> list[str]:
 
 
 def signature_parts(author: str) -> tuple:
-    """Первая строка «Разработал: …» и подпись из неё (v81, `sign_from_ai`).
+    """Первая строка реквизитов и подпись из неё (v81, `sign_from_ai`).
 
-    Ответ ИИ даёт строку «Разработал: должность имя; дата; подпись» — третий
-    элемент и есть графа «подпись»: она печатается на линии подписи в HTML
-    и в PNG, а не остаётся пустой.
+    Ответ ИИ даёт строку «должность/имя; дата; подпись». Третий элемент
+    выводится отдельно в графе подписи, а не повторяется рядом с датой.
     """
     first = ""
     if str(author or "").strip():
@@ -1839,6 +1846,15 @@ def signature_parts(author: str) -> tuple:
     bits = [bit.strip() for bit in first.split(";")]
     sign = bits[2] if len(bits) > 2 else ""
     return first, sign
+
+
+def signature_requisites(author: str) -> str:
+    """Return author/date requisites without repeating the handwritten sign."""
+    first, sign = signature_parts(author)
+    if not sign:
+        return first
+    bits = [bit.strip() for bit in first.split(";")]
+    return "; ".join(bits[:-1]).strip()
 
 
 def signature_hash(fields: dict) -> str:
@@ -2023,8 +2039,10 @@ def dossier_html(fields: dict, case_number: str = "", mode: str = "") -> str:
     parts.append('<div class="sign">')
     parts.append('<div class="author">')
     if author:
-        for line in author.split("\n"):
+        for index, line in enumerate(author.split("\n")):
             line = line.strip()
+            if index == 0:
+                line = signature_requisites(author)
             if line:
                 parts.append(f"<div>{esc(line)}</div>")
     parts.append(f'<div class="pen">{esc(signature_parts(author)[1])}</div>')
@@ -2036,10 +2054,9 @@ def dossier_html(fields: dict, case_number: str = "", mode: str = "") -> str:
     parts.append(
         '<div class="esign">'
         f"<div><b>Электронная подпись документа</b></div>"
-        f"<div>Владелец: {esc(author.splitlines()[0].strip()) if author else 'Офис Генерального прокурора'}</div>"
+        f"<div>Владелец: {esc(signature_requisites(author)) if author else 'Офис Генерального прокурора'}</div>"
         f"<div>Документ: Дело № {esc(number)}</div>"
         f"<div>Отпечаток: {esc(signature_hash(fields))}</div>"
-        "<div>Портал: www.ls.gov</div>"
         f"<div>Дата: {esc(date)}</div>"
         "</div>")
     parts.append(

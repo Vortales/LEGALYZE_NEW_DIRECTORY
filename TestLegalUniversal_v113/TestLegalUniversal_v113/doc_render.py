@@ -14,13 +14,14 @@
 * **Реквизиты внизу**: печать слева, подпись (инициал + фамилия «красивым»
   шрифтом) и должность справа.
 
-Шрифты документа: в каждом текстовом стиле используется PT Serif, включая
-курсивную подпись. Гарнитуры приложения встроены в поставляемые ресурсы.
+Шрифты документа: основной текст использует PT Serif, а подпись — встроенный
+рукописный Marck Script. Гарнитуры приложения входят в поставляемые ресурсы.
 """
 
 from __future__ import annotations
 
 import random
+import re
 import sys
 from contextvars import ContextVar
 from pathlib import Path
@@ -77,9 +78,9 @@ ACCENT = (18, 38, 84)
 
 CANCEL = ImageFont.Layout.RAQM if hasattr(ImageFont, "Layout") else None
 
-#: Handwritten substitutes are intentionally disabled: every document role,
-#: including signature styling, uses one of the bundled PT Serif faces.
-SCRIPT_FONT_NAMES = ()
+#: A bundled handwritten face is used for signatures; Marck Script supports
+#: both Latin and Cyrillic names and is shipped with this version.
+SCRIPT_FONT_NAMES = ("MarckScript-Regular.ttf", "Caveat-Regular.ttf")
 
 #: All document text roles use the bundled PT Serif faces. Do not substitute
 #: system fonts: typography must remain identical on supported machines.
@@ -1128,6 +1129,20 @@ def _new_page(assets: DocAssets) -> Image.Image:
     return page
 
 
+def _printed_document_title(doc) -> str:
+    """Печатный заголовок без повторения общего типа документа.
+
+    В шапке уже есть строка «ПОСТАНОВЛЕНИЕ № …», поэтому свободное название
+    «Постановление о …» выводим как содержательный заголовок «О …».
+    """
+    title = str(doc.document_title() or "").strip()
+    cleaned = re.sub(r"^постановление\s+", "", title, count=1,
+                     flags=re.IGNORECASE).strip()
+    if cleaned != title and cleaned:
+        cleaned = cleaned[:1].upper() + cleaned[1:]
+    return cleaned
+
+
 def _draw_header(page: Image.Image, draw, doc, assets: DocAssets) -> int:
     """Шапка бланка. Возвращает Y, с которого начинается текст."""
     center = PAGE_W // 2
@@ -1184,11 +1199,36 @@ def _draw_header(page: Image.Image, draw, doc, assets: DocAssets) -> int:
 
     # Заголовок документа: жирный, по центру — главный акцент бланка.
     f_title = assets.fonts.get(40, "bold")
-    for _n, line in enumerate(_wrap(draw, doc.document_title(), f_title, PAGE_W - 2 * MARGIN_X)):
+    for _n, line in enumerate(_wrap(draw, _printed_document_title(doc), f_title, PAGE_W - 2 * MARGIN_X)):
         draw.text((center, y), line, font=f_title, fill=INK, anchor="ma")
         y += 52
     y += 28
     return y
+
+
+def _compact_point_indent_for_date(draw, text: str, font, width: int,
+                                   indent: int) -> int:
+    """Keep a date attached to the preceding credential when the indent alone
+    would push it to a new line. Other numbered points keep the established
+    first-line indent.
+    """
+    rows = _wrap_rows(draw, text, font, width, first_width=max(1, width - indent))
+    if len(rows) < 2:
+        return indent
+    first, second = (_row_text(rows[0]), _row_text(rows[1]))
+    credential_at_end = re.search(
+        r"\((?:[^)]*(?:ID\s*[- ]?карта|удостоверени|№)[^)]*)\)\s*$",
+        first, re.IGNORECASE)
+    next_line_starts_date = re.match(
+        r"от\s+\d{1,2}\.\d{1,2}\.\d{2,4}\b", second, re.IGNORECASE)
+    if not (credential_at_end and next_line_starts_date):
+        return indent
+    compact_rows = _wrap_rows(draw, text, font, width)
+    compact_first = _row_text(compact_rows[0]) if compact_rows else ""
+    if re.search(r"\)\s+от\s+\d{1,2}\.\d{1,2}\.\d{2,4}\b",
+                 compact_first, re.IGNORECASE):
+        return 0
+    return indent
 
 
 def _draw_signature(page: Image.Image, text: str, font, right: int, baseline_y: int,
@@ -1400,7 +1440,7 @@ def _render_document_layout(doc, assets: DocAssets, *, continuous: bool = False)
         page = _new_page(assets)
         draw = ImageDraw.Draw(page)
         y = MARGIN_TOP
-        draw.text((PAGE_W // 2, y), doc.document_title().upper(),
+        draw.text((PAGE_W // 2, y), _printed_document_title(doc).upper(),
                   font=assets.fonts.get(24, "bold"), fill=MUTED, anchor="ma")
         draw.line((MARGIN_X, y + 42, PAGE_W - MARGIN_X, y + 42), fill=LINE, width=1)
         y += 78
@@ -1503,9 +1543,14 @@ def _render_document_layout(doc, assets: DocAssets, *, continuous: bool = False)
     # Постановляющая часть.
     section("ПОСТАНОВИЛ:")
     for i, point in enumerate(doc.decision_points(), 1):
-        # v67: отступ пунктов постановляющей части НЕ менялся (1,25 см) —
-        # решение пользователя: «сами блоки „ПОСТАНОВИЛ“, „УСТАНОВИЛ“ НЕ ТРОГАЙ».
-        para(f"{i}. {point}", indent=0, gap=14, red_line_px=RED_LINE_POINTS_PX)
+        # В редком случае длинная строка с реквизитами заявителя заканчивается
+        # скобкой ID-карты, а следующий ряд начинается с даты. Если дата влезает
+        # только при снятии красной строки, экономим отступ именно для этого
+        # пункта; остальные пункты сохраняют принятые 1,25 см.
+        point_text = f"{i}. {point}"
+        point_indent = _compact_point_indent_for_date(
+            draw, point_text, f_body, max_width, RED_LINE_POINTS_PX)
+        para(point_text, indent=0, gap=14, red_line_px=point_indent)
 
     # Основания: нарушенный акт и доказательства (если заданы).
     facts = []

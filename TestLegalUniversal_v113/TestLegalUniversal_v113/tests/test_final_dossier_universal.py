@@ -23,6 +23,8 @@ def test_final_dossier_request_carries_both_branch_summary_and_non_criminal_cont
     assert "КВАЛИФИКАЦИЯ И ПРИМЕНИМЫЕ НОРМЫ:" in request
     assert "СТАТЬИ ОБВИНЕНИЯ:" not in request
     assert "ОБВИНИТЕЛЬНОЕ ЗАКЛЮЧЕНИЕ:" not in request
+    assert "фактически приложенных к текущему делу, включая дополнительные PDF" in request
+    assert "пункт, часть, статья, точное название акта" in request
 
 
 def test_parser_reads_generalized_final_dossier_labels_and_legacy_aliases():

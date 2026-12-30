@@ -1986,6 +1986,7 @@ GOV_ALIASES: dict = {
     "основания вводной части": "preamble_basis",
     "нормы вводной части": "preamble_basis",
     "вводная часть": "preamble_basis",
+    "нормативное основание вводной части": "preamble_basis",
     "взыскание": "penalty",
     "наказание": "penalty",
     "решение": "penalty",
@@ -2816,22 +2817,21 @@ class PostanovlenieProkurora:
         ident = self.get("author_id")
         if ident:
             who = f"{who}, удостоверение № {ident}"
-        # v42 (замечание «много захардкоженной нормативной базы»): если ИИ
-        # прислал нормы вводной части — печатаем ИХ. Зашитый перечень
-        # остаётся запасным вариантом, когда ИИ норм не дал.
+        # Печатаем только основание, которое пришло в ответе ИИ или
+        # подтверждено динамическим реестром для текущего режима. Если его нет,
+        # не подменяем правовое основание шаблонным текстом.
         custom = strip_field_label_leaks(self.get("preamble_basis"))
         if custom:
             basis = custom.rstrip(" ,;")
-            tail = ""
-        elif modes.is_ib(getattr(self, "gov_mode", "")):
-            basis = "основанием, подлежащим проверке по нормативному PDF текущего дела"
             tail = ""
         else:
             refs = law_refs.preamble_basis(mode=self.get("gov_mode"))
             basis = ", ".join(ref for ref in refs[:2] if ref)
             tail = refs[2] if len(refs) > 2 else ""
-            if not basis:
-                basis = "основанием, подлежащим проверке по нормативному PDF текущего дела"
+        if not basis:
+            tail = ""
+        guided = (f"Я, {who}, руководствуясь {basis}, " if basis
+                  else f"Я, {who}, ")
         applicant = self.get("applicant_name") or "гражданина"
         appeal_date = self.get("appeal_date") or self.get("doc_date")
         # v87 (`no_date_no_turn`): «не указана» — не дата. Оборот «от …»
@@ -2848,13 +2848,12 @@ class PostanovlenieProkurora:
                     applicant_phrase = applicant
                 else:
                     applicant_phrase = f"гражданина {applicant}"
-                return (f"Я, {who}, руководствуясь {basis}, "
-                        f"рассмотрев обращение {applicant_phrase}{date_turn},")
+                return (f"{guided}рассмотрев обращение "
+                        f"{applicant_phrase}{date_turn},")
             when = self.get("event_date") or appeal_date or self.get("doc_date")
             when = re.match(r"\\d{1,2}\\.\\d{1,2}\\.\\d{2,4}", when or "")
             when_turn = f" от {when.group(0)}" if when else ""
-            return (f"Я, {who}, руководствуясь {basis}, "
-                    f"рассматривая материалы самостоятельно выявленной "
+            return (f"{guided}рассматривая материалы самостоятельно выявленной "
                     f"ситуации{when_turn},")
         if modes.is_decree(getattr(self, "gov_mode", "")):
             # v87 (`supervision_preamble`, решение пользователя): в надзорном
@@ -2865,8 +2864,8 @@ class PostanovlenieProkurora:
             when = re.match(r"\d{1,2}\.\d{1,2}\.\d{2,4}", when or "")
             when_turn = f" от {when.group(0)}" if when else ""
             return (
-                f"Я, {who}, руководствуясь {basis}"
-                + (f", а также {tail}" if tail else "")
+                guided.rstrip(" ,")
+                + (f", а также {tail}" if tail and basis else "")
                 + ", осуществляя надзорную деятельность и иные полномочия "
                 + "прокурора, рассмотрев материалы надзорной деятельности"
                 + when_turn + ","
@@ -2876,14 +2875,10 @@ class PostanovlenieProkurora:
         else:
             applicant_phrase = f"гражданина {applicant}"
         if not tail:
-            return (
-                f"Я, {who}, руководствуясь {basis}, "
-                f"рассмотрев обращение {applicant_phrase}{date_turn},"
-            )
-        return (
-            f"Я, {who}, руководствуясь {basis}, а также {tail}, "
-            f"рассмотрев обращение {applicant_phrase}{date_turn},"
-        )
+            return (f"{guided}рассмотрев обращение "
+                    f"{applicant_phrase}{date_turn},")
+        return (f"{guided}а также {tail}, рассмотрев обращение "
+                f"{applicant_phrase}{date_turn},")
 
     def redirect_target(self) -> str:
         """Technical candidate label only; never establishes legal jurisdiction.
@@ -3460,7 +3455,13 @@ class PostanovlenieProkurora:
             "`Название документа: ...`. Это только отображаемый заголовок: "
             "не меняй им машинный этап, заданный вид действия или маршрут. "
             "Сохраняй отдельные структурные разделы `УСТАНОВИЛ:` и "
-            "`ПОСТАНОВИЛ:`; их содержание сформулируй по материалам и норме.")
+            "`ПОСТАНОВИЛ:`; их содержание сформулируй по материалам и норме. "
+            "Отдельно верни строку `Основание вводной части: ...` с правовым "
+            "основанием, которое ты установил по фактически приложенным к делу "
+            "нормативным PDF, включая дополнительные PDF; не используй память "
+            "и не придумывай реквизиты. В юридической ссылке укажи только "
+            "имеющиеся в источнике элементы в порядке: пункт, часть, статья, "
+            "затем точное название акта; отсутствующие элементы не добавляй.")
         # v50 (замечание пользователя): «текст обращения экспортируй в файл
         # „Обращение.txt" и экспортируй его в ИИ, минимум текста в поле
         # запроса». Заявка ссылается на вложение, но самого текста обращения в
@@ -4887,6 +4888,24 @@ def normalize_intake_state(value: str) -> str:
     return ""
 
 
+def _extract_ai_preamble_basis(text: str) -> str:
+    """Read the AI's exact introductory legal basis, never infer a citation."""
+    raw = str(text or "")
+    labelled = re.search(
+        r"^\s*(?:Основание вводной части|Нормативное основание вводной части)"
+        r"\s*:\s*(.+?)\s*$", raw, re.IGNORECASE | re.MULTILINE)
+    if labelled:
+        return re.sub(r"\s+", " ", strip_markdown(labelled.group(1))).strip(" ,;.")
+    match = re.search(
+        r"\bруководствуясь\s+(.+?)(?=,\s*(?:рассмотрев|рассматривая|"
+        r"осуществляя)\b|[,;]\s*(?:\n|$))",
+        raw, re.IGNORECASE | re.DOTALL)
+    if not match:
+        return ""
+    value = re.sub(r"\s+", " ", strip_markdown(match.group(1)))
+    return value.strip(" ,;.")
+
+
 def parse_gov_answer(answer_text: str, base_doc: PostanovlenieProkurora | None = None, base=None):
     """Достаёт постановление Прокурора из ответа ИИ.
 
@@ -4904,6 +4923,7 @@ def parse_gov_answer(answer_text: str, base_doc: PostanovlenieProkurora | None =
     block = extract_document_block(text)
     if block.strip():
         text = block
+    ai_preamble_basis = _extract_ai_preamble_basis(text)
     # v54: «[cite: 2]», хвост чата после «===КОНЕЦ ОТВЕТА===» и реплики ИИ
     # «Я могу продолжить работу по этому делу…» — не текст постановления.
     # Чистим ДО разбора: иначе они уезжают в «УСТАНОВИЛ» и в пункты резолюции.
@@ -4915,6 +4935,8 @@ def parse_gov_answer(answer_text: str, base_doc: PostanovlenieProkurora | None =
     text = strip_service_blocks(text)
 
     doc = PostanovlenieProkurora.from_dict((base_doc or PostanovlenieProkurora()).to_dict())
+    if ai_preamble_basis and not doc.get("preamble_basis"):
+        doc.preamble_basis = ai_preamble_basis
     doc.source = "ai"
     doc.created_at = time.time()
     doc.quality_warnings = []
