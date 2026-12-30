@@ -164,6 +164,7 @@ from PyQt6.QtGui import (
 
 from config import (
     load_config, save_config, get_template_filled, get_hotkeys_configured,
+    document_defaults,
     template_profiles, active_profile_name, active_template, add_profile,
     select_profile, rename_profile, delete_profile, DEFAULT_PROFILE_NAME,
     postanovlenie_dir,
@@ -11571,6 +11572,14 @@ class MainWindow(QMainWindow):
                 self._document_doc, pgov.PostanovlenieProkurora) \
                 else pgov.PostanovlenieProkurora()
             doc = pgov.PostanovlenieProkurora.from_dict(doc.to_dict())
+            # Stage 1 can be requested automatically straight from the intake
+            # result, before a document form exists. In that path the blank
+            # model used to be snapshotted with no signature although the
+            # active template had already supplied the prosecutor's name.
+            # Preserve explicit document values, filling only missing/template-
+            # placeholder fields from the active profile.
+            pcases.seed_document_author_fields(
+                doc, document_defaults(self.cfg), getattr(case, "mode", ""))
             doc.apply_keywords(dict(getattr(case, "intake_fields", {}) or {}))
             doc.case_number = str(case.number or "")
             doc.case_stage_kind = pcases.stage_kind_for_node(kind)
@@ -12135,11 +12144,19 @@ class MainWindow(QMainWindow):
             # Прокурору не нужно нажимать кнопку второй раз.
             step_word = gsteps.caption_by_case(case, node_kind) or node_kind
             formed = False
+            redirect_clarify_only = bool(
+                node_kind == "1"
+                and getattr(case, "redirect_clarify_pending", False))
             try:
                 ib_route_review = (gmodes.is_ib_appeal(case.case_mode())
                                    and node_kind == "1"
                                    and case.ib_route_status != pcases.IB_ROUTE_UNKNOWN)
-                if ib_route_review and not case.current_plan():
+                if redirect_clarify_only:
+                    # A sufficient-information reply closes the route question
+                    # round; the operator still confirms the final outcome in
+                    # the case form before any stage-one document is requested.
+                    formed = False
+                elif ib_route_review and not case.current_plan():
                     dialog = getattr(self, "_gov_dialog", None)
                     continue_route_review = getattr(
                         dialog, "_intake_check", None)

@@ -2512,13 +2512,22 @@ class PostanovlenieProkuroraDialog(QDialog):
             self._sync_right_window()
 
     def _set_stage1(self, state: str) -> None:
-        """Прокурор выбирает решение этапа 1; переадресация сначала проходит AI preflight."""
+        """Stage-one redirect goes through adaptive case clarification first."""
         if state == ogp_stages.STATE_REDIRECT:
-            # Не фиксируем переадресацию и не печатаем документ на нажатии.
-            # Сначала ИИ подтверждает допустимость обращения и компетенцию IB;
-            # при отрицательном/неполном ответе состояние остаётся неизменным.
-            self._intake_check(redirect_check=True)
-            return
+            # The route button records intent, not a destination. Resolve missing
+            # facts in the appeal's context through the ordinary adaptive
+            # clarification flow before the operator can commit the redirect.
+            self._collect_case()
+            action = cases.stage1_redirect_action(self.case)
+            if action == "answer":
+                QMessageBox.information(
+                    self, "Уточнение переадресации",
+                    "Сначала ответьте на открытые вопросы в окне «Уточнение».")
+                return
+            if action == "clarify":
+                self.cases.save(self.case)
+                self._send_clarify_request("1", redirect_context=True)
+                return
         if (state == ogp_stages.STATE_ACCEPT
                 and modes.is_ib_appeal(self.mode)):
             ib_preflight_done = cases.ib_clarify_preflight_complete(self.case, "1")
@@ -2530,8 +2539,11 @@ class PostanovlenieProkuroraDialog(QDialog):
                     "При отсутствии переадресации интерфейс позволяет пройти "
                     "цепочку функционально, но не выпустит постановления IB.")
                 return
+        if state != ogp_stages.STATE_REDIRECT:
+            self.case.redirect_clarify_pending = False
         outcome = {ogp_stages.STATE_ACCEPT: ogp_chain.OUTCOME_ACCEPT,
-                   ogp_stages.STATE_REFUSE: ogp_chain.OUTCOME_REFUSE}.get(state)
+                   ogp_stages.STATE_REFUSE: ogp_chain.OUTCOME_REFUSE,
+                   ogp_stages.STATE_REDIRECT: ogp_chain.OUTCOME_REDIRECT}.get(state)
         if not outcome:
             return
         self.case.set_outcome(
@@ -2693,7 +2705,7 @@ class PostanovlenieProkuroraDialog(QDialog):
                 return True
         return False
 
-    def _send_clarify_request(self, kind) -> None:
+    def _send_clarify_request(self, kind, redirect_context: bool = False) -> None:
         """Заявка раунда уточнения: «Этап 2.1-2 (уточнение)» (v68).
 
         Один узел — одна заявка — один ответ (стоящее правило v67): заявка
@@ -2702,6 +2714,9 @@ class PostanovlenieProkuroraDialog(QDialog):
         номер постановления не расходуется: уточнение — служебный слой.
         """
         kind = str(kind or "").strip()
+        redirect_context = bool(
+            redirect_context or
+            (kind == "1" and getattr(self.case, "redirect_clarify_pending", False)))
         if not kind:
             return
         if not str(self.case.appeal_raw or "").strip():
@@ -2735,7 +2750,8 @@ class PostanovlenieProkuroraDialog(QDialog):
         ib_preflight_clarify = (modes.is_ib(self.mode) and kind == "1"
                                 and cases.ib_clarify_preflight_complete(
                                     self.case, kind))
-        if not ogp_stages.clarify_ready(self.case, kind) and not ib_preflight_clarify:
+        if (not ogp_stages.clarify_ready(self.case, kind)
+                and not ib_preflight_clarify and not redirect_context):
             QMessageBox.information(
                 self, "Уточнение",
                 ogp_stages.clarify_hint(self.case) or
@@ -2778,6 +2794,7 @@ class PostanovlenieProkuroraDialog(QDialog):
             # постановлением — «Этап 1-Уточнение»: своя заявка (ИИ спрашивает
             # только недостающие сведения) и своё имя файла.
             intake_round = (str(kind) == "1"
+                            and not redirect_context
                             and not modes.is_ib(self.mode)
                             and cases.intake_clarify_due(self.case, self.mode))
             if intake_round:
@@ -2793,7 +2810,8 @@ class PostanovlenieProkuroraDialog(QDialog):
                 cases.reserve_dossier_number_for(
                     self.cases, self.case, kind, self._prosecutor_name())
                 request_text = cases.clarify_request(
-                    self.case, kind, self._prosecutor_name())
+                    self.case, kind, self._prosecutor_name(),
+                    purpose="redirect" if redirect_context else "")
                 # v88 (`flat_chain`): метка раунда в имени файла — в плоской
                 # нумерации окна, поэтому размер цепочки обязателен: без него
                 # узел «3» печатался бы как «Шаг 2».

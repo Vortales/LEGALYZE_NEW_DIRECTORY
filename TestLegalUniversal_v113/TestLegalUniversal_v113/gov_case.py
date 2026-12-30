@@ -523,7 +523,19 @@ def parse_intake_answer(text: str) -> dict:
     всё вперемешку». Разбор служебных строк при этом идёт по исходному тексту:
     он терпимее к мусору страницы.
     """
-    result = gdata.parse_intake_answer(text)
+    raw = str(text or "")
+    own_request = bool(re.search(
+        r"^\s*ЗАЯВКА\s+НА\s+ПРОВЕРКУ\s+ОБРАЩЕНИЯ(?:\s|$)",
+        raw, re.IGNORECASE | re.MULTILINE))
+    if own_request and not gdata.has_intake_block(raw):
+        # IB's first-step request itself contains the word «Принято» in its
+        # workflow explanation. The permissive legacy state parser used to
+        # classify that request as an accepted answer even though no service
+        # marker was present. Never derive an outcome from our own request.
+        return {"state": "", "status": "", "basis": "", "doc_type": "",
+                "doc_type_raw": "", "todo": "", "confidence": "",
+                "keywords": {}, "raw": raw, "ok": False}
+    result = gdata.parse_intake_answer(raw)
     result["status"] = INTAKE_STATUS_MAP.get(result.get("state", ""), "")
     result["ok"] = bool(result.get("state") and result["status"])
     # v65: страница чата хранит все ответы диалога — берём последний блок
@@ -588,6 +600,9 @@ class GovCase:
     #: документ и регистрировать передачу.
     redirect_check_pending: bool = False
     redirect_check_passed: bool = False
+    #: Пользователь выбрал переадресацию; сначала должен пройти адаптивный
+    #: раунд уточнения маршрута по обращению, до фиксации исхода этапа 1.
+    redirect_clarify_pending: bool = False
     #: Предыдущий ответ первичной проверки остаётся до завершения preflight.
     redirect_check_previous: dict = field(default_factory=dict)
     #: a) что прокурор увидел на видеофиксации.
@@ -6139,6 +6154,48 @@ def intake_request(case: GovCase, prosecutor: str = "",
 
 
 
+def stage1_redirect_action(case: GovCase) -> str:
+    """Return ``clarify``, ``answer``, or ``commit`` for the redirect button."""
+    if case is None:
+        return "clarify"
+    if not bool(getattr(case, "redirect_clarify_pending", False)):
+        # Older cases may predate the adaptive clarification flag. Opt this
+        # route decision into the existing round store rather than leaving the
+        # requested clarification unpersisted.
+        case.adaptive = True
+        case.redirect_clarify_pending = True
+        return "clarify"
+    if ogp_stages.clarify_open_round(case, "1"):
+        return "answer"
+    data = case.clarify_node("1")
+    enough_ai = bool(data.get("enough_ai"))
+    has_completed_clarification = (
+        bool(ogp_stages.clarify_rounds(case, "1"))
+        and ogp_stages.clarify_closed(case, "1")) or enough_ai
+    if not has_completed_clarification:
+        return "clarify"
+    case.redirect_clarify_pending = False
+    return "commit"
+
+
+def seed_document_author_fields(doc, defaults: dict, mode="") -> None:
+    """Fill missing signature fields from the active template before a request snapshot.
+
+    Automatic stage-one document requests do not necessarily have a form
+    document as their base. Seed only absent values (and the model's generic
+    role placeholder) so an existing user-edited signature remains intact.
+    """
+    if doc is None or not isinstance(defaults, dict):
+        return
+    role_placeholder = modes.operator_role(mode, "label")
+    for field in ("author_name", "author_rank", "author_id"):
+        value = _clean(defaults.get(field, ""))
+        current = _clean(doc.get(field, ""))
+        if value and (not current or
+                      (field == "author_rank" and current == role_placeholder)):
+            doc.set(field, value)
+
+
 def node_request(case: GovCase, kind, prosecutor: str = "") -> str:
     """Заявка в ИИ по конкретному узлу: этап 1, подэтап 2.N или этап 3 (v62).
 
@@ -7138,7 +7195,8 @@ def intake_clarify_request(case: GovCase, mode: str = "",
     return "\n".join(lines)
 
 
-def clarify_request(case: GovCase, kind, prosecutor: str = "") -> str:
+def clarify_request(case: GovCase, kind, prosecutor: str = "",
+                    purpose: str = "") -> str:
     """Заявка раунда уточнения: «ЗАЯВКА НА УТОЧНЕНИЕ ШАГА 2 …» (v68, v88).
 
     Обратная связь по выгрузке «Постановление_68.7z»: прокурору между
@@ -7248,7 +7306,19 @@ def clarify_request(case: GovCase, kind, prosecutor: str = "") -> str:
                          f"{fact.get('status', '')}; источник: "
                          f"{fact.get('source') or 'не указан'}")
     lines.append("")
-    if situation:
+    purpose = str(purpose or "").strip().lower()
+    if purpose == "redirect" and not situation and not ib_initial:
+        lines.append(
+            f"ЗАДАЧА: адаптивно уточни, какой орган или подразделение "
+            f"компетентно рассмотреть это обращение и какие факты определяют "
+            f"подведомственность. Используй полный текст обращения, ответы "
+            f"предыдущих проверок и сохранённые ответы прокурора. Не считай "
+            f"выбор кнопки доказательством компетенции и не называй адресата "
+            f"без основания. Задавай только конкретные недостающие вопросы; "
+            f"если сведений достаточно, сообщи, что уточнение завершено, и "
+            f"назови установленный маршрут с основанием. Не выноси постановление "
+            f"и не фиксируй исход дела в этом ответе.")
+    elif situation:
         # v89: постановление этого узла не выносится — описание ситуации
         # документом не оформляется, поэтому «нельзя вынести верно» здесь
         # звучало как задача на несуществующий документ.
