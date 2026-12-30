@@ -7735,19 +7735,6 @@ class MainWindow(QMainWindow):
         root.addLayout(actions)
         dialog.exec()
 
-    def _open_universal_case_manager(self):
-        """Open the fresh, single-case workflow; old split registries are ignored."""
-        try:
-            import universal_case as universal_cases
-            from universal_case_ui import UniversalCaseManagerDialog
-            root = Path(storage_paths.app_dir()) / "documents"
-            store = universal_cases.UniversalCaseStore(root)
-            dialog = UniversalCaseManagerDialog(store, root, self)
-            dialog.exec()
-        except Exception as exc:
-            diag.exception("documents.universal_case.open_failed")
-            QMessageBox.warning(self, "Единое дело не открыто", str(exc))
-
     def _open_document_action(self, doc):
         """Открыть документ раздела: действие → своё окно (v80).
 
@@ -7781,8 +7768,6 @@ class MainWindow(QMainWindow):
             # Самостоятельная ситуация IB — тот же Government-decree маршрут,
             # но с отдельным хранилищем, инструкцией и FIB-бланком.
             self._open_postanovlenie_prokurora(mode=gmodes.MODE_IB_SITUATION)
-        elif action == dmenu.ACTION_UNIVERSAL_CASE:
-            self._open_universal_case_manager()
         elif action == dmenu.ACTION_APPEAL_OGP:
             self._open_appeal_ogp()
         else:
@@ -8061,9 +8046,9 @@ class MainWindow(QMainWindow):
             # v72: кнопка «Собрать дело» в окне «Постановления» — тот же
             # путь, что автозапрос после этапа 3.
             dlg.dossier_requested.connect(self._on_gov_dossier_requested)
-            if hasattr(dlg, "universal_case_requested"):
-                dlg.universal_case_requested.connect(
-                    self._on_universal_case_requested)
+            if hasattr(dlg, "production_start_requested"):
+                dlg.production_start_requested.connect(
+                    self._on_gov_production_start_requested)
             if hasattr(dlg, "incoming_petition_requested"):
                 dlg.incoming_petition_requested.connect(
                     self._on_gov_incoming_petition_requested)
@@ -12425,41 +12410,6 @@ class MainWindow(QMainWindow):
                 self._production_ai_dialog = None
                 self._production_ai_context = {}
 
-    def _on_universal_case_requested(self, case, episode):
-        """Open the unified workflow from a completed Government or IB step."""
-        try:
-            if case is None:
-                raise ValueError("Исходное дело не сохранено")
-            import universal_case as universal_cases
-            from universal_case_ui import UniversalCaseManagerDialog
-            source_id = str(getattr(case, "number", "") or "")
-            episode = dict(episode or {})
-            if not source_id or not episode.get("source_episode_id"):
-                raise ValueError("Не найден исходный документ завершённого шага")
-            mode = gmodes.normalize(getattr(case, "mode", "") or self._gov_mode)
-            original = str(getattr(case, "appeal_raw", "") or "").strip()
-            context = str(episode.get("answer_context") or "").strip()
-            combined = "\n\n".join(part for part in (original, context) if part)
-            source_kind = "situation" if gmodes.is_decree(mode) else "appeal"
-            source_title = ("Единое дело по ситуации" if source_kind == "situation"
-                            else "Единое дело по обращению")
-            source_context = {
-                "title": f"{source_title} · {source_id}",
-                "source_kind": source_kind,
-                "source_text": combined,
-                "origin_case_id": source_id,
-                "origin_document_id": str(episode.get("source_episode_id") or ""),
-                "origin_mode": mode,
-            }
-            root = Path(storage_paths.app_dir()) / "documents"
-            dialog = UniversalCaseManagerDialog(
-                universal_cases.UniversalCaseStore(root), root, self,
-                source_context=source_context)
-            dialog.exec()
-        except Exception as exc:
-            diag.exception("case.universal_case.open_failed")
-            QMessageBox.warning(self, "Единое дело не открыто", str(exc))
-
     def _on_gov_production_start_requested(self, case, episode, payload):
         """Create a separately stored production from a completed chain document."""
         try:
@@ -12737,7 +12687,7 @@ class MainWindow(QMainWindow):
         return stores
 
     def _dossier_number(self, case, prosecutor: str) -> str:
-        """Return the DJA of the associated production, never a dossier-only DJA."""
+        """Reserve the single final DJA for the complete source matter."""
         if case is None:
             return ""
         stores = self._gov_section_stores()
@@ -12747,40 +12697,8 @@ class MainWindow(QMainWindow):
         store = store or (stores[0] if stores else None)
         if store is None:
             return ""
-        refs = [dict(row) for row in (getattr(case, "production_refs", None) or [])
-                if isinstance(row, dict)]
-        dossier_memory = dict(getattr(case, "dossier", None) or {})
-        selected_id = str(dossier_memory.get("production_id") or "").strip()
-        if len(refs) > 1 and not selected_id:
-            labels = []
-            for row in refs:
-                kind = str(row.get("production_type") or "").strip().casefold()
-                kind_label = ("уголовное" if kind in {"criminal", "уголовное"}
-                              else "административное" if kind in {
-                                  "administrative", "административное"}
-                              else "тип не подтверждён")
-                number = str(row.get("production_number") or "без номера").strip()
-                identity = str(row.get("production_id") or "")[:8]
-                labels.append(f"{len(labels) + 1}. {kind_label}: {number} · ветвь {identity}")
-            choice, accepted = QInputDialog.getItem(
-                self, "Выбор производства для итогового HTML-досье",
-                "К какому связанному производству относится итоговое HTML-досье?",
-                labels, 0, False)
-            if not accepted:
-                return ""
-            try:
-                selected_index = labels.index(choice)
-                selected_id = str(refs[selected_index].get("production_id") or "").strip()
-            except (ValueError, IndexError):
-                return ""
-            if not selected_id:
-                return ""
-            case.set_dossier(production_id=selected_id)
-            try:
-                store.save(case, force=True)
-            except Exception:
-                diag.exception("gov.dossier.production_choice_save")
-                return ""
+        # One final DJA belongs to the complete source case. Individual linked
+        # criminal/administrative branch numbers remain in their own records.
         try:
             return str(store.reserve_dossier_number(case, prosecutor) or "")
         except Exception as exc:
@@ -12984,16 +12902,23 @@ class MainWindow(QMainWindow):
                 or self._dossier_number(case, prosecutor)
             if not number:
                 self._set_status(
-                    "Итоговое HTML-Дело не получает отдельный DJA: "
-                    "свяжите его с конкретным уголовным или административным "
-                    "производством.", "#f59e0b")
+                    "Не удалось зарезервировать номер итогового DJA «Дело».",
+                    "#f59e0b")
                 return False
-            # v80 (решение `fixed_parts_by_size`): объём материалов цепочки
-            # решает, сколько заявок-частей уйдёт; по умолчанию — одна.
+            try:
+                import production_cases
+                production_context = production_cases.final_dossier_context(case)
+            except Exception:
+                diag.exception("gov.dossier.production_context")
+                production_context = (
+                    "СВЯЗАННЫЕ ПРОИЗВОДСТВА НЕ УДАЛОСЬ ПРОВЕРИТЬ; "
+                    "не считай их данные подтверждёнными и не делай выводов по отсутствующей записи.")
+            # The final request includes both source-chain material and every
+            # verified linked branch when choosing its number of parts.
             if not parts:
                 try:
                     parts = dossier.parts_for_volume(
-                        dossier.case_material_volume(case))
+                        dossier.case_material_volume(case) + len(production_context))
                 except Exception:
                     diag.exception("gov.dossier.parts_volume")
                     parts = 1
@@ -13009,7 +12934,7 @@ class MainWindow(QMainWindow):
             folder.mkdir(parents=True, exist_ok=True)
             request_text = dossier.dossier_request(
                 case, prosecutor, number=number, part=part, parts=parts,
-                mode=window_mode)
+                mode=window_mode, production_context=production_context)
             request_name = ("Заявка (итоговое дело).txt" if parts <= 1
                             else f"Заявка (дело, часть {part} из {parts}).txt")
             request_path = folder / request_name
@@ -13282,6 +13207,15 @@ class MainWindow(QMainWindow):
             fields["number"] = str(row["number"]).strip()
         elif not str(fields.get("number", "") or "").strip():
             fields["number"] = self._dossier_number(case, prosecutor)
+        # Deterministically render every still-valid linked branch in the final
+        # HTML; AI prose cannot silently omit the criminal or admin record.
+        try:
+            import production_cases
+            branch_summary = production_cases.final_dossier_context(
+                case, summary=True)
+            fields = dossier.append_production_summary(fields, branch_summary)
+        except Exception:
+            diag.exception("gov.dossier.production_summary")
         # v99: VI is authoritative from the static user form only. AI fields,
         # prosecutor clarification URLs and general memory are never sources.
         fields["materials"] = dossier.manual_materials_text(case)

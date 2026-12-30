@@ -509,6 +509,121 @@ def record_same_act_transition(administrative_case: ProductionCase,
             "transition": transition}
 
 
+def final_dossier_context(source_case, store_factory=None, *, summary: bool = False) -> str:
+    """Return verified, branch-separated data for the final source-case DJA.
+
+    The source case owns the single final dossier; linked criminal and
+    administrative records remain independent. Only references that still
+    match their persisted branch records are included as verified data.
+    """
+    refs = [dict(row) for row in (getattr(source_case, "production_refs", []) or [])
+            if isinstance(row, dict)]
+    if not refs:
+        return "" if summary else "Связанные уголовные/административные производства: не зарегистрированы."
+    factory = store_factory or ProductionCaseStore.for_application
+    try:
+        import gov_modes
+        source_mode = gov_modes.normalize(getattr(source_case, "mode", ""))
+    except Exception:
+        source_mode = str(getattr(source_case, "mode", "") or "")
+    result = []
+    label_by_type = {production_registry.CRIMINAL: "УГОЛОВНОЕ",
+                     production_registry.ADMINISTRATIVE: "АДМИНИСТРАТИВНОЕ"}
+    for ref in refs:
+        try:
+            kind = production_registry.normalize_type(ref.get("production_type", ""))
+            production_id = _text(ref.get("production_id"))
+            production = factory(kind).load(production_id) if production_id else None
+            mode = gov_modes.normalize(getattr(production, "mode", "")) if production else ""
+            valid = bool(
+                production
+                and production.production_id == production_id
+                and production.production_type == kind
+                and production.source_case_id == _text(getattr(source_case, "number", ""))
+                and production.source_episode_id == _text(ref.get("source_episode_id"))
+                and production.production_number == _text(ref.get("production_number"))
+                and production.route == _text(ref.get("route"))
+                and mode == source_mode
+                and gov_modes.normalize(ref.get("mode", "")) == source_mode
+            )
+        except Exception:
+            production = None
+            kind = ""
+            valid = False
+        if not valid:
+            result.append({
+                "тип": label_by_type.get(kind, "НЕ УСТАНОВЛЕН"),
+                "номер из ссылки": _text(ref.get("production_number")),
+                "статус": "СВЯЗЬ НЕ ПРОШЛА ПРОВЕРКУ; не использовать как подтверждённые сведения",
+            })
+            continue
+
+        def rows(items, keys):
+            return [{key: row.get(key) for key in keys if key in row}
+                    for row in items[:100] if isinstance(row, dict)]
+
+        result.append({
+            "тип": label_by_type.get(kind, kind.upper()),
+            "номер производства": production.production_number,
+            "статус": production.status,
+            "субъект": production.subject,
+            "описание события": production.event_summary,
+            "административные статьи": rows(
+                production.administrative_articles,
+                ("article", "citation", "text", "status", "episode", "fact")),
+            "факты с их статусом и источником": rows(
+                production.facts,
+                ("key", "fact", "description", "status", "source", "recorded_at")),
+            "зафиксированные правовые основания": rows(
+                production.legal_basis,
+                ("source", "citation", "rule")),
+            "входящие ходатайства": rows(
+                production.incoming_petitions,
+                ("id", "petitioner", "received_at", "status", "text")),
+            "документы и шаги": rows(
+                production.documents + production.steps,
+                ("id", "kind", "title", "number", "document_number", "status",
+                 "result", "summary", "decision", "when", "date")),
+            "связанные производства": list(production.linked_productions),
+            "основание закрытия": production.closure_reason,
+            "основание закрытия по записи": dict(production.closure_basis or {}),
+        })
+    if summary:
+        lines = ["Связанные уголовные и административные производства "
+                 "(сведения из сохранённых записей, ветви раздельны):"]
+        labels = {
+            "номер производства": "Номер",
+            "статус": "Статус",
+            "субъект": "Субъект",
+            "описание события": "Описание события",
+            "административные статьи": "Административные статьи",
+            "факты с их статусом и источником": "Факты, статус и источник",
+            "зафиксированные правовые основания": "Зафиксированные основания",
+            "входящие ходатайства": "Входящие ходатайства",
+            "документы и шаги": "Документы и шаги",
+            "связанные производства": "Связанные производства",
+            "основание закрытия": "Основание закрытия",
+            "основание закрытия по записи": "Записанное основание закрытия",
+            "номер из ссылки": "Номер из ссылки",
+        }
+        for branch in result:
+            lines.append(f"ВЕТВЬ {branch.get('тип', 'НЕ УСТАНОВЛЕНА')}:")
+            for key, label in labels.items():
+                value = branch.get(key)
+                if value in (None, "", [], {}):
+                    continue
+                text = json.dumps(value, ensure_ascii=False, default=str)
+                text = re.sub(r"(?i)(?:https?://|www\.)[^\s\"']+",
+                              "[URL скрыт; исходная запись сохранена]", text)
+                text = re.sub(r"(?i)\b(?:[a-z0-9-]+\.)+(?:com|net|org|ru|gov|edu|io|gg)(?:/[^\s\"']*)?",
+                              "[домен скрыт; исходная запись сохранена]", text)
+                lines.append(f"{label}: {text}")
+        return "\n".join(lines)
+    return ("СВЯЗАННЫЕ САМОСТОЯТЕЛЬНЫЕ ПРОИЗВОДСТВА (каждая ветвь и её "
+            "сведения сохраняются отдельно; проверяй статус, не смешивай факты):\n"
+            + json.dumps(result, ensure_ascii=False, indent=2, default=str))
+
+
 class ProductionCaseStore:
     """Atomic JSON stores separated by production type, linked to source cases."""
     @classmethod

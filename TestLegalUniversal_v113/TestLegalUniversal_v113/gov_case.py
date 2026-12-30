@@ -4489,78 +4489,37 @@ class GovCaseStore:
         return number
 
     def reserve_dossier_number(self, case: "GovCase", prosecutor: str = "") -> str:
-        """Назначить делу номер делопроизводства и записать его (v91).
+        """Reserve the final DJA for the whole source matter, not one branch.
 
-        Решение пользователя `dja_number_registry`. Номер назначается ОДИН
-        раз: повторный вызов возвращает уже назначенный. Новое HTML-«Дело»
-        получает DJA соответствующего производства и не резервирует отдельный
-        номер. Уже напечатанные legacy-досье остаются читаемыми; при отсутствии
-        связанного производства новый номер не создаётся.
+        Criminal and administrative production numbers remain branch-specific
+        (their ``-УГ``/``-АД`` suffixes live in their own stores). The final
+        dossier has one untyped DJA and can summarize every linked branch.
+        Existing printed dossiers retain their historical identifier.
         """
         if case is None:
-            raise ValueError("a source case is required to resolve its production DJA")
-        if case is not None:
-            refs = [dict(row) for row in (getattr(case, "production_refs", None) or [])
-                    if isinstance(row, dict)]
-            dossier_memory = dict(getattr(case, "dossier", None) or {})
-            selected_id = str(dossier_memory.get("production_id") or "").strip()
-            if refs:
-                if selected_id:
-                    refs = [row for row in refs
-                            if str(row.get("production_id") or "").strip() == selected_id]
-                elif len(refs) > 1:
-                    raise ValueError("select the production for the final HTML dossier")
-                if len(refs) != 1:
-                    raise ValueError("selected production link is missing")
-                ref = refs[0]
-                import production_registry
-                from production_cases import ProductionCaseStore
-                kind = production_registry.normalize_type(ref.get("production_type", ""))
-                production = ProductionCaseStore.for_application(kind).load(
-                    str(ref.get("production_id") or ""))
-                source_mode = modes.normalize(getattr(case, "mode", ""))
-                confirmations = (dict(getattr(production, "start_confirmations", {}) or {})
-                                 if production is not None else {})
-                valid_basis = bool(production is not None and any(
-                    isinstance(row, dict)
-                    and all(str(row.get(key) or "").strip()
-                            for key in ("source", "citation", "rule"))
-                    for row in (production.legal_basis or [])))
-                valid_confirmations = (
-                    all(confirmations.get(key) is True
-                        for key in ("user_confirmed", "competence_confirmed",
-                                    "procedure_confirmed"))
-                    and bool(confirmations.get("confirmed_at")))
-                if (production is None
-                        or production.status in {"waiting_review", "declined_before_start"}
-                        or not valid_basis or not valid_confirmations
-                        or production.production_id != str(ref.get("production_id") or "")
-                        or production.source_case_id != str(case.number or "")
-                        or not str(getattr(production, "mode", "") or "").strip()
-                        or not str(ref.get("mode", "") or "").strip()
-                        or modes.normalize(production.mode) != source_mode
-                        or modes.normalize(ref.get("mode", "")) != source_mode
-                        or not str(production.source_episode_id or "").strip()
-                        or production.source_episode_id
-                        != str(ref.get("source_episode_id") or "")
-                        or not str(production.route or "").strip()
-                        or production.route != str(ref.get("route") or "")
-                        or production.production_number
-                        != str(ref.get("production_number") or "")
-                        or not production_registry.parse_number(production.production_number)
-                        or production.production_type != kind):
-                    raise ValueError("linked production record needs manual review")
-                case.set_dossier(number=production.production_number,
-                                 reserved=production.production_number,
-                                 production_id=production.production_id)
-                self.save(case, force=True)
-                return production.production_number
-            old_number = str(dossier_memory.get("number")
-                             or dossier_memory.get("reserved") or "").strip()
-            if old_number and (case.dossier_printed() or case.dossier_history
-                               or dossier_memory.get("request")):
+            raise ValueError("a source case is required to reserve the final DJA")
+        dossier_memory = dict(getattr(case, "dossier", None) or {})
+        old_number = str(dossier_memory.get("number")
+                         or dossier_memory.get("reserved") or "").strip()
+        if old_number:
+            # Preserve completed/legacy records. An untyped number already
+            # assigned to this final step is also stable across retries.
+            if (case.dossier_printed() or case.dossier_history
+                    or not old_number.upper().endswith(("-УГ", "-АД"))):
                 return old_number
-            raise ValueError("no linked production DJA; separate HTML number is disabled")
+
+        import dossier as _dossier
+        initials = _dossier.prosecutor_initials(prosecutor)
+        seq = self.next_dossier_seq(exclude=str(case.number or ""),
+                                    initials=initials)
+        number = _dossier.make_dossier_number(
+            prosecutor, when=datetime.now(), seq=seq)
+        self.reserve_dossier_seq(seq, number=number,
+                                 case_number=str(case.number or ""),
+                                 initials=initials)
+        case.set_dossier(number=number, reserved=number, production_id="")
+        self.save(case, force=True)
+        return number
 
     def next_dossier_seq(self, exclude: str = "", initials: str = "") -> int:
         """ПЕРВЫЙ СВОБОДНЫЙ суффикс итогового дела для инициалов (v108.3).

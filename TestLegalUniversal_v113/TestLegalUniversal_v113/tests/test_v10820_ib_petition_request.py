@@ -132,7 +132,7 @@ def test_incomplete_latest_marker_pair_never_falls_back_to_an_old_petition():
     assert ib_documents.extract_ogp_request_block(page) == ""
 
 
-def test_handler_and_ib_catalog_name_the_action_as_a_petition_not_a_decree():
+def test_handler_and_ib_catalog_name_the_route_as_casework_not_a_petition():
     main_source = (ROOT / "main.py").read_text(encoding="utf-8")
     handler = main_source.split("def _apply_ib_petition_answer", 1)[1].split(
         "@pyqtSlot(str)\n    @diag.trace\n    def _apply_gov_answer", 1)[0]
@@ -145,8 +145,8 @@ def test_handler_and_ib_catalog_name_the_action_as_a_petition_not_a_decree():
         "pgov.extract_ai_answer(text, request_text, want=\"document\")")
     assert "Ходатайство IB не создано" in handler
     assert "Постановление не сформировано" not in handler
-    assert 'ACTION_IB_APPEAL, "Ходатайство в ОГП о передаче обращения"' in menu_source
-    assert '"window_title": "Документы — FIB — Ходатайство в ОГП о передаче обращения"' in mode_source
-    assert '"document_label": "Ходатайство в ОГП о передаче обращения"' in mode_source
+    assert 'ACTION_IB_APPEAL, "Делопроизводство по обращению"' in menu_source
+    assert '"window_title": "Документы — FIB — Делопроизводство по обращению"' in mode_source
+    assert '"document_label": "Делопроизводство по обращению"' in mode_source
     assert '"folder_name": "Ходатайства в ОГП по обращениям IB"' in mode_source
     assert '"Постановление по обращению IB"' in case_source

@@ -246,13 +246,12 @@ class ProductionLifecycleTests(unittest.TestCase):
             self.assertEqual(result["reason"], "source_mode_mismatch")
             self.assertEqual(source.production_refs, [])
 
-    def test_production_links_to_source_and_final_html_reuses_branch_dja(self):
+    def test_final_dossier_reserves_one_untyped_dja_independent_of_branch(self):
         with tempfile.TemporaryDirectory() as root:
             source_store = gov_case.GovCaseStore(
                 Path(root) / "source", mode=gov_modes.MODE_REVIEW)
             source = gov_case.GovCase(number="1", appeal_raw="Source material")
             source_store.save(source, force=True)
-            original_number_and_nodes = (source.number, dict(source.work_nodes))
             branch_store = production_cases.ProductionCaseStore(
                 Path(root) / "shared", "administrative")
             branch, result = branch_store.create_for_source(
@@ -263,48 +262,73 @@ class ProductionLifecycleTests(unittest.TestCase):
                 route="government_review", mode=gov_modes.MODE_REVIEW)
             self.assertTrue(result["allowed"])
             reloaded = source_store.load("1")
-            self.assertEqual((reloaded.number, dict(reloaded.work_nodes)),
-                             original_number_and_nodes)
-            self.assertEqual(len(reloaded.work_plan), 1)
-            self.assertEqual(reloaded.work_plan[0]["kind"], "production_branch")
-            self.assertEqual(reloaded.production_refs[0]["production_id"],
-                             branch.production_id)
+            self.assertEqual(len(reloaded.production_refs), 1)
             with patch.object(production_registry, "registry_root",
                               return_value=Path(root) / "shared"):
+                final_number = source_store.reserve_dossier_number(reloaded, "M N")
                 reused = source_store.reserve_dossier_number(reloaded, "M N")
-            self.assertEqual(reused, branch.production_number)
-            self.assertFalse(source_store.dossier_registry_path().exists())
+            self.assertEqual(final_number, reused)
+            self.assertRegex(final_number, r"^DJA-\d{8}MN-01$")
+            self.assertNotEqual(final_number, branch.production_number)
+            self.assertFalse(final_number.endswith(("-УГ", "-АД")))
             reloaded.production_refs[0]["mode"] = gov_modes.MODE_DECREE
-            with patch.object(production_registry, "registry_root",
-                              return_value=Path(root) / "shared"):
-                with self.assertRaisesRegex(ValueError, "manual review"):
-                    source_store.reserve_dossier_number(reloaded, "M N")
-            reloaded.production_refs[0]["mode"] = gov_modes.MODE_REVIEW
-            reloaded.production_refs[0]["source_episode_id"] = "wrong-document"
-            with patch.object(production_registry, "registry_root",
-                              return_value=Path(root) / "shared"):
-                with self.assertRaisesRegex(ValueError, "manual review"):
-                    source_store.reserve_dossier_number(reloaded, "M N")
-            reloaded.production_refs[0]["source_episode_id"] = branch.source_episode_id
-            damaged = branch_store.load(branch.production_id)
-            damaged.start_confirmations = {}
-            branch_store.save(damaged)
-            with patch.object(production_registry, "registry_root",
-                              return_value=Path(root) / "shared"):
-                with self.assertRaisesRegex(ValueError, "manual review"):
-                    source_store.reserve_dossier_number(reloaded, "M N")
+            self.assertEqual(source_store.reserve_dossier_number(reloaded, "M N"),
+                             final_number)
 
-    def test_unlinked_new_html_dossier_does_not_reserve_its_own_dja(self):
+    def test_unlinked_source_case_can_reserve_its_final_dja(self):
         with tempfile.TemporaryDirectory() as root:
             store = gov_case.GovCaseStore(
                 Path(root) / "source", mode=gov_modes.MODE_REVIEW)
             case = gov_case.GovCase(number="1", appeal_raw="Source material")
             store.save(case, force=True)
-            with self.assertRaisesRegex(ValueError, "separate HTML number is disabled"):
-                store.reserve_dossier_number(case, "M N")
-            self.assertFalse(store.dossier_registry_path().exists())
+            number = store.reserve_dossier_number(case, "M N")
+            self.assertRegex(number, r"^DJA-\d{8}MN-01$")
+            self.assertTrue(store.dossier_registry_path().is_file())
+            saved = store.load("1")
+            self.assertEqual(saved.dossier_number(), number)
+            self.assertEqual(saved.reserved_dossier_number(), number)
 
-    def test_multiple_linked_productions_require_explicit_html_branch_selection(self):
+    def test_final_dossier_context_includes_each_verified_branch_separately(self):
+        with tempfile.TemporaryDirectory() as root:
+            source_store = gov_case.GovCaseStore(
+                Path(root) / "source", mode=gov_modes.MODE_REVIEW)
+            source = gov_case.GovCase(number="1", appeal_raw="Source material")
+            source_store.save(source, force=True)
+            stores = {}
+            for kind in ("administrative", "criminal"):
+                branch_store = production_cases.ProductionCaseStore(
+                    Path(root) / "shared", kind)
+                stores[kind] = branch_store
+                branch, _ = branch_store.create_for_source(
+                    source_store=source_store, source_case=source,
+                    source_episode_id="episode-1", initials="MN",
+                    legal_basis=self.legal_basis, user_confirmed=True,
+                    competence_confirmed=True, procedure_confirmed=True,
+                    route="government_review", mode=gov_modes.MODE_REVIEW)
+                branch.subject = f"subject-{kind}"
+                branch.event_summary = f"event-{kind}"
+                branch.facts = [{"fact": f"fact-{kind}", "status": "reported",
+                                 "source": ("https://example.com/evidence" if kind == "administrative"
+                                            else f"doc-{kind}")}]
+                branch_store.save(branch)
+            source = source_store.load("1")
+            context = production_cases.final_dossier_context(
+                source, store_factory=lambda kind: stores[kind])
+            self.assertIn("АДМИНИСТРАТИВНОЕ", context)
+            self.assertIn("УГОЛОВНОЕ", context)
+            self.assertIn("subject-administrative", context)
+            self.assertIn("subject-criminal", context)
+            self.assertIn("fact-administrative", context)
+            self.assertIn("fact-criminal", context)
+            summary = production_cases.final_dossier_context(
+                source, store_factory=lambda kind: stores[kind], summary=True)
+            self.assertIn("ВЕТВЬ УГОЛОВНОЕ", summary)
+            self.assertIn("ВЕТВЬ АДМИНИСТРАТИВНОЕ", summary)
+            self.assertIn("fact-administrative", summary)
+            self.assertIn("fact-criminal", summary)
+            self.assertNotIn("https://example.com", summary)
+
+    def test_multiple_linked_productions_need_no_final_dossier_branch_selection(self):
         with tempfile.TemporaryDirectory() as root:
             source_store = gov_case.GovCaseStore(
                 Path(root) / "source", mode=gov_modes.MODE_REVIEW)
@@ -319,16 +343,10 @@ class ProductionLifecycleTests(unittest.TestCase):
                         competence_confirmed=True, procedure_confirmed=True,
                         route="government_review", mode=gov_modes.MODE_REVIEW)
             source = source_store.load("1")
-            with self.assertRaisesRegex(ValueError, "select the production"):
-                source_store.reserve_dossier_number(source, "M N")
-            selected = source.production_refs[1]
-            source.set_dossier(production_id=selected["production_id"])
-            with patch.object(production_registry, "registry_root",
-                              return_value=Path(root) / "shared"):
-                selected_number = source_store.reserve_dossier_number(source, "M N")
-            self.assertEqual(selected_number, selected["production_number"])
-            self.assertEqual(source.dossier["production_id"],
-                             selected["production_id"])
+            number = source_store.reserve_dossier_number(source, "M N")
+            self.assertRegex(number, r"^DJA-\d{8}MN-01$")
+            self.assertFalse(source.dossier.get("production_id"))
+            self.assertEqual(len(source.production_refs), 2)
 
     def test_same_act_transition_requires_two_cited_bases_and_two_documents(self):
         base = self.legal_basis

@@ -205,8 +205,8 @@ PROFILES: dict = {
 _IB_REVIEW_PROFILE = dict(PROFILES[MODE_REVIEW])
 _IB_REVIEW_PROFILE.update({
     "key": MODE_IB_REVIEW,
-    "window_title": "Документы — FIB — Ходатайство в ОГП о передаче обращения",
-    "document_label": "Ходатайство в ОГП о передаче обращения",
+    "window_title": "Документы — FIB — Делопроизводство по обращению",
+    "document_label": "Делопроизводство по обращению",
     "case_word": "Обращение IB",
     "case_word_plural": "Обращения IB",
     "case_word_accusative": "обращение IB",
