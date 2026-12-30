@@ -14,8 +14,8 @@
 * **Реквизиты внизу**: печать слева, подпись (инициал + фамилия «красивым»
   шрифтом) и должность справа.
 
-Шрифты: кириллица гарантированно есть в DejaVu; для подписи используется
-любой найденный курсивный/рукописный шрифт, иначе — крупный наклонный DejaVu.
+Шрифты документа: в каждом текстовом стиле используется PT Serif, включая
+курсивную подпись. Гарнитуры приложения встроены в поставляемые ресурсы.
 """
 
 from __future__ import annotations
@@ -77,22 +77,16 @@ ACCENT = (18, 38, 84)
 
 CANCEL = ImageFont.Layout.RAQM if hasattr(ImageFont, "Layout") else None
 
-#: Кандидаты рукописных шрифтов (если пользователь положит свой в data/fonts).
-SCRIPT_FONT_NAMES = (
-    # Порядок = предпочтение. Caveat — самый читаемый «рукописный» шрифт с
-    # полной кириллицей; Marck Script — классическая пропись.
-    "Caveat-Regular.ttf", "Caveat.ttf", "MarckScript-Regular.ttf",
-    "GreatVibes-Regular.ttf", "GreatVibes.ttf", "BadScript-Regular.ttf",
-    "Pacifico-Regular.ttf",
-)
+#: Handwritten substitutes are intentionally disabled: every document role,
+#: including signature styling, uses one of the bundled PT Serif faces.
+SCRIPT_FONT_NAMES = ()
 
-#: PT Serif — профессиональная гарнитура с кириллицей (ParaType, OFL).
-#: Именно она даёт «официальный документ», а не «текст из блокнота».
-SERIF_REGULAR = ("PTSerif-Regular.ttf", "DejaVuSerif.ttf", "times.ttf")
-SERIF_BOLD = ("PTSerif-Bold.ttf", "DejaVuSerif-Bold.ttf", "timesbd.ttf")
-SERIF_ITALIC = ("PTSerif-Italic.ttf", "DejaVuSerif-Italic.ttf", "timesi.ttf")
-
-SANS_NAMES = ("DejaVuSans.ttf", "arial.ttf", "segoeui.ttf")
+#: All document text roles use the bundled PT Serif faces. Do not substitute
+#: system fonts: typography must remain identical on supported machines.
+SERIF_REGULAR = ("PTSerif-Regular.ttf",)
+SERIF_BOLD = ("PTSerif-Bold.ttf",)
+SERIF_ITALIC = ("PTSerif-Italic.ttf",)
+SANS_NAMES = ("PTSerif-Regular.ttf",)
 
 
 def _first_existing(candidates) -> Path | None:

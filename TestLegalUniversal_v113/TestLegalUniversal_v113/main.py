@@ -12714,10 +12714,13 @@ class MainWindow(QMainWindow):
         store = store or (stores[0] if stores else None)
         if store is None:
             return ""
-        # One final DJA belongs to the complete source case. Individual linked
-        # criminal/administrative branch numbers remain in their own records.
+        # Only verified saved branch records determine the single final
+        # dossier's suffix; unchecked references never influence classification.
         try:
-            return str(store.reserve_dossier_number(case, prosecutor) or "")
+            import production_cases
+            kinds = production_cases.final_dossier_types(case)
+            return str(store.reserve_dossier_number(
+                case, prosecutor, production_types=kinds) or "")
         except Exception as exc:
             diag.event("gov.dossier.production_dja_unavailable",
                        case=str(getattr(case, "number", "") or ""),

@@ -4,9 +4,9 @@ Source-material numbers (for example, ``0001``) and the source's shared
 Document sequence (``0001-1``, ``0001-2``) are deliberately not managed here.
 Each production type has its own counter per initials, shared across dates and
 Government/IB routes. The type is also printed as a Cyrillic tail (``-УГ`` or
-``-АД``) so separate series cannot produce indistinguishable DJA strings.
-Existing legacy criminal numbers are not interpreted or migrated automatically:
-their meaning may be ambiguous.
+``-АД``) so separate branch series cannot produce indistinguishable DJA strings.
+The final source dossier has its own classification tail (``-АД``, ``-УК`` or
+``-К``); those final numbers are managed outside this branch registry.
 """
 from __future__ import annotations
 
@@ -82,6 +82,18 @@ def parse_number(value: str) -> dict[str, Any] | None:
         "production_type": _SUFFIX_TYPE.get(suffix, ""),
         "number": _text(value),
     }
+
+
+def number_in_use(number: str, root: str | Path | None = None) -> bool:
+    """Whether an exact identifier is already held by a production branch."""
+    candidate = _text(number).upper()
+    if not candidate:
+        return False
+    path = registry_path(root)
+    with _LOCK, _exclusive_registry_lock(path):
+        return any(_text(row.get("number")).upper() == candidate
+                   and _text(row.get("status")).casefold() != "cancelled"
+                   for row in _read(path))
 
 
 def _reservation_type(row: dict[str, Any]) -> str:

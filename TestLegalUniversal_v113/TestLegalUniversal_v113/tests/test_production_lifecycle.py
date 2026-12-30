@@ -87,11 +87,24 @@ class ProductionRegistryTests(unittest.TestCase):
                          production_registry.ADMINISTRATIVE)
         self.assertTrue(dossier.dossier_number_ok(criminal))
         self.assertTrue(dossier.dossier_number_ok(administrative))
+        self.assertTrue(dossier.dossier_number_ok("DJA-11062026MN-01-УК"))
+        self.assertTrue(dossier.dossier_number_ok("DJA-11062026MN-01-К"))
         self.assertEqual(dossier.seq_of(criminal), 1)
         self.assertEqual(dossier.initials_from_dossier_number(administrative), "MN")
         self.assertEqual(dossier.make_dossier_number(
             "M N", when=datetime(2026, 6, 11), seq=1,
-            production_type="criminal"), criminal)
+            production_type="criminal"), "DJA-11062026MN-01-УК")
+        self.assertEqual(dossier.make_dossier_number(
+            "M N", when=datetime(2026, 6, 11), seq=1,
+            production_type="complex"), "DJA-11062026MN-01-К")
+        self.assertEqual(dossier.final_dossier_kind(
+            {production_registry.ADMINISTRATIVE}), production_registry.ADMINISTRATIVE)
+        self.assertEqual(dossier.final_dossier_kind(
+            {production_registry.CRIMINAL}), production_registry.CRIMINAL)
+        self.assertEqual(dossier.final_dossier_kind(
+            {production_registry.ADMINISTRATIVE, production_registry.CRIMINAL}), "complex")
+        self.assertEqual(dossier.retag_dossier_number(
+            "DJA-11062026MN-01", "complex"), "DJA-11062026MN-01-К")
         self.assertTrue(dossier.dossier_number_ok("DJA-11062026MN-01"))
 
     def test_confirmed_number_must_have_matching_production_suffix(self):
@@ -246,7 +259,7 @@ class ProductionLifecycleTests(unittest.TestCase):
             self.assertEqual(result["reason"], "source_mode_mismatch")
             self.assertEqual(source.production_refs, [])
 
-    def test_final_dossier_reserves_one_untyped_dja_independent_of_branch(self):
+    def test_final_dossier_reserves_one_classified_dja_independent_of_branch(self):
         with tempfile.TemporaryDirectory() as root:
             source_store = gov_case.GovCaseStore(
                 Path(root) / "source", mode=gov_modes.MODE_REVIEW)
@@ -265,15 +278,16 @@ class ProductionLifecycleTests(unittest.TestCase):
             self.assertEqual(len(reloaded.production_refs), 1)
             with patch.object(production_registry, "registry_root",
                               return_value=Path(root) / "shared"):
-                final_number = source_store.reserve_dossier_number(reloaded, "M N")
-                reused = source_store.reserve_dossier_number(reloaded, "M N")
+                final_number = source_store.reserve_dossier_number(
+                    reloaded, "M N", production_types={production_registry.ADMINISTRATIVE})
+                reused = source_store.reserve_dossier_number(
+                    reloaded, "M N", production_types={production_registry.ADMINISTRATIVE})
             self.assertEqual(final_number, reused)
-            self.assertRegex(final_number, r"^DJA-\d{8}MN-01$")
+            self.assertRegex(final_number, r"^DJA-\d{8}MN-02-АД$")
             self.assertNotEqual(final_number, branch.production_number)
-            self.assertFalse(final_number.endswith(("-УГ", "-АД")))
             reloaded.production_refs[0]["mode"] = gov_modes.MODE_DECREE
             self.assertEqual(source_store.reserve_dossier_number(reloaded, "M N"),
-                             final_number)
+                             final_number.removesuffix("-АД"))
 
     def test_unlinked_source_case_can_reserve_its_final_dja(self):
         with tempfile.TemporaryDirectory() as root:
@@ -320,6 +334,10 @@ class ProductionLifecycleTests(unittest.TestCase):
             self.assertIn("subject-criminal", context)
             self.assertIn("fact-administrative", context)
             self.assertIn("fact-criminal", context)
+            verified_types = production_cases.final_dossier_types(
+                source, store_factory=lambda kind: stores[kind])
+            self.assertEqual(verified_types, {
+                production_registry.ADMINISTRATIVE, production_registry.CRIMINAL})
             summary = production_cases.final_dossier_context(
                 source, store_factory=lambda kind: stores[kind], summary=True)
             self.assertIn("ВЕТВЬ УГОЛОВНОЕ", summary)
@@ -343,8 +361,12 @@ class ProductionLifecycleTests(unittest.TestCase):
                         competence_confirmed=True, procedure_confirmed=True,
                         route="government_review", mode=gov_modes.MODE_REVIEW)
             source = source_store.load("1")
-            number = source_store.reserve_dossier_number(source, "M N")
-            self.assertRegex(number, r"^DJA-\d{8}MN-01$")
+            linked_types = production_cases.final_dossier_types(
+                source, store_factory=lambda kind: production_cases.ProductionCaseStore(
+                    Path(root) / "shared", kind))
+            number = source_store.reserve_dossier_number(
+                source, "M N", production_types=linked_types)
+            self.assertRegex(number, r"^DJA-\d{8}MN-01-К$")
             self.assertFalse(source.dossier.get("production_id"))
             self.assertEqual(len(source.production_refs), 2)
 

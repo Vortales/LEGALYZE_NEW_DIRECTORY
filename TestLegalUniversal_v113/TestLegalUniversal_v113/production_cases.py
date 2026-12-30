@@ -509,6 +509,41 @@ def record_same_act_transition(administrative_case: ProductionCase,
             "transition": transition}
 
 
+def final_dossier_types(source_case, store_factory=None) -> set[str]:
+    """Verified production types linked to a source case, never raw refs alone."""
+    refs = [dict(row) for row in (getattr(source_case, "production_refs", []) or [])
+            if isinstance(row, dict)]
+    factory = store_factory or ProductionCaseStore.for_application
+    try:
+        import gov_modes
+        source_mode = gov_modes.normalize(getattr(source_case, "mode", ""))
+    except Exception:
+        source_mode = str(getattr(source_case, "mode", "") or "")
+    verified = set()
+    for ref in refs:
+        try:
+            kind = production_registry.normalize_type(ref.get("production_type", ""))
+            production_id = _text(ref.get("production_id"))
+            production = factory(kind).load(production_id) if production_id else None
+            import gov_modes
+            valid = bool(
+                production
+                and production.production_id == production_id
+                and production.production_type == kind
+                and production.source_case_id == _text(getattr(source_case, "number", ""))
+                and production.source_episode_id == _text(ref.get("source_episode_id"))
+                and production.production_number == _text(ref.get("production_number"))
+                and production.route == _text(ref.get("route"))
+                and gov_modes.normalize(getattr(production, "mode", "")) == source_mode
+                and gov_modes.normalize(ref.get("mode", "")) == source_mode
+            )
+            if valid:
+                verified.add(kind)
+        except Exception:
+            continue
+    return verified
+
+
 def final_dossier_context(source_case, store_factory=None, *, summary: bool = False) -> str:
     """Return verified, branch-separated data for the final source-case DJA.
 

@@ -4503,32 +4503,52 @@ class GovCaseStore:
         self.save(case, force=True)
         return number
 
-    def reserve_dossier_number(self, case: "GovCase", prosecutor: str = "") -> str:
-        """Reserve the final DJA for the whole source matter, not one branch.
+    def reserve_dossier_number(self, case: "GovCase", prosecutor: str = "",
+                               production_types=None) -> str:
+        """Reserve one classified final DJA for the complete source matter.
 
-        Criminal and administrative production numbers remain branch-specific
-        (their ``-УГ``/``-АД`` suffixes live in their own stores). The final
-        dossier has one untyped DJA and can summarize every linked branch.
-        Existing printed dossiers retain their historical identifier.
+        Linked branches retain their independent branch numbers. The single
+        final dossier is marked ``-АД`` or ``-УК`` for one verified type and
+        ``-К`` for both; printed historical dossiers retain their identifier.
         """
         if case is None:
             raise ValueError("a source case is required to reserve the final DJA")
         dossier_memory = dict(getattr(case, "dossier", None) or {})
         old_number = str(dossier_memory.get("number")
                          or dossier_memory.get("reserved") or "").strip()
-        if old_number:
-            # Preserve completed/legacy records. An untyped number already
-            # assigned to this final step is also stable across retries.
-            if (case.dossier_printed() or case.dossier_history
-                    or not old_number.upper().endswith(("-УГ", "-АД"))):
-                return old_number
-
         import dossier as _dossier
+        import production_registry as _production_registry
+        kind = _dossier.final_dossier_kind(production_types)
+        if old_number:
+            # A printed file is immutable. Before printing, retain its reserved
+            # date/sequence while updating the tail, unless that exact number
+            # is already held by a branch record.
+            if case.dossier_printed() or case.dossier_history:
+                return old_number
+            tagged = _dossier.retag_dossier_number(old_number, kind)
+            if tagged and not _production_registry.number_in_use(tagged):
+                if tagged == old_number:
+                    return old_number
+                case.set_dossier(number=tagged, reserved=tagged, production_id="")
+                self.save(case, force=True)
+                return tagged
+
         initials = _dossier.prosecutor_initials(prosecutor)
         seq = self.next_dossier_seq(exclude=str(case.number or ""),
                                     initials=initials)
-        number = _dossier.make_dossier_number(
-            prosecutor, when=datetime.now(), seq=seq)
+        moment = datetime.now()
+        # Final suffixes intentionally share the human-readable ``-АД`` tail
+        # with administrative branch IDs. Skip an exact branch collision so
+        # the one final dossier keeps its own unique DJA identifier.
+        used_final = self.used_dossier_seqs(
+            exclude=str(case.number or ""), initials=initials)
+        while True:
+            number = _dossier.make_dossier_number(
+                prosecutor, when=moment, seq=seq, production_type=kind)
+            if (seq not in used_final
+                    and not _production_registry.number_in_use(number)):
+                break
+            seq += 1
         self.reserve_dossier_seq(seq, number=number,
                                  case_number=str(case.number or ""),
                                  initials=initials)
@@ -6410,7 +6430,13 @@ def reserve_dossier_number_for(store, case: GovCase, kind,
     if str(kind or "").strip() not in DOSSIER_NUMBER_KINDS:
         return ""
     try:
-        return str(store.reserve_dossier_number(case, prosecutor) or "")
+        import production_cases
+        kinds = production_cases.final_dossier_types(case)
+    except Exception:
+        kinds = set()
+    try:
+        return str(store.reserve_dossier_number(
+            case, prosecutor, production_types=kinds) or "")
     except Exception:
         return ""
 

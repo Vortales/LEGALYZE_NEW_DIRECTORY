@@ -142,7 +142,7 @@ _SCHEME_RE = re.compile(r"^https?://", re.IGNORECASE)
 
 _LINK_RE = re.compile(r"https?://[^\s<>\"')\]]+", re.IGNORECASE)
 _NUMBER_RE = re.compile(
-    r"^DJA-\d{8}[A-ZА-ЯЁ]{1,4}-\d{2,}(?:-(?:УГ|АД))?$", re.IGNORECASE)
+    r"^DJA-\d{8}[A-ZА-ЯЁ]{1,4}-\d{2,}(?:-(?:УГ|УК|АД|К))?$", re.IGNORECASE)
 
 #: v92 (пункты 4 и 20 «Обратная связь.docx» выгрузки «Постановление_92.7z»:
 #: «не спрашивал ссылки на страницы … не приложил ссылку видеофиксаци», «нету
@@ -527,7 +527,7 @@ def dossier_number_ok(number: str) -> bool:
 #: следующего свободного номера, можно ли как-то помнить свободный номер?»):
 #: хвост номера делопроизводства — это ПОРЯДКОВЫЙ номер дела в разделе
 #: каталога «Документы → Government» («DJA-11122026MN-01» → 1).
-_SEQ_TAIL_RE = re.compile(r"-(\d{1,4})(?:-(?:УГ|АД))?\s*$", re.IGNORECASE)
+_SEQ_TAIL_RE = re.compile(r"-(\d{1,4})(?:-(?:УГ|УК|АД|К))?\s*$", re.IGNORECASE)
 
 
 def seq_of(number: str) -> int:
@@ -1153,30 +1153,88 @@ def prosecutor_initials(prosecutor: str) -> str:
 
 
 _DJA_NUMBER_PARTS_RE = re.compile(
-    r"^DJA-\d{8}([A-ZА-ЯЁ]{1,4})-(\d{1,4})(?:-(УГ|АД))?$",
+    r"^DJA-(\d{8})([A-ZА-ЯЁ]{1,4})-(\d{1,4})(?:-(УГ|УК|АД|К))?$",
     re.IGNORECASE)
 
 
-def initials_from_dossier_number(number: str) -> str:
-    """Инициалы из уже сохранённого номера DJA (пусто для старого формата)."""
+FINAL_DOSSIER_SUFFIX = {
+    production_registry.ADMINISTRATIVE: "АД",
+    production_registry.CRIMINAL: "УК",
+    "complex": "К",
+}
+
+
+def final_dossier_kind(production_types) -> str:
+    """Classification of the one final dossier from its verified branch types."""
+    kinds = {production_registry.normalize_type(value)
+             for value in (production_types or ()) if str(value or "").strip()}
+    if (production_registry.ADMINISTRATIVE in kinds
+            and production_registry.CRIMINAL in kinds):
+        return "complex"
+    if production_registry.ADMINISTRATIVE in kinds:
+        return production_registry.ADMINISTRATIVE
+    if production_registry.CRIMINAL in kinds:
+        return production_registry.CRIMINAL
+    return ""
+
+
+def dossier_type_from_number(number: str) -> str:
+    """Return administrative/criminal/complex from a final DJA type tail."""
     match = _DJA_NUMBER_PARTS_RE.match(str(number or "").strip())
-    return match.group(1).upper() if match else ""
+    if not match:
+        return ""
+    suffix = str(match.group(4) or "").upper()
+    if suffix == "АД":
+        return production_registry.ADMINISTRATIVE
+    if suffix in {"УГ", "УК"}:
+        return production_registry.CRIMINAL
+    if suffix == "К":
+        return "complex"
+    return ""
+
+
+def retag_dossier_number(number: str, production_type: str = "") -> str:
+    """Keep a reserved date/sequence while updating its classification suffix."""
+    match = _DJA_NUMBER_PARTS_RE.match(str(number or "").strip())
+    if not match:
+        return ""
+    date, initials, sequence = match.group(1, 2, 3)
+    kind = str(production_type or "").strip().casefold()
+    if kind in {"", "none", "untyped"}:
+        suffix = ""
+    else:
+        kind = production_registry.normalize_type(kind) if kind != "complex" else kind
+        suffix = FINAL_DOSSIER_SUFFIX[kind]
+    return f"DJA-{date}{initials.upper()}-{int(sequence):02d}" + (
+        "-" + suffix if suffix else "")
+
+
+def initials_from_dossier_number(number: str) -> str:
+    """Инициалы из DJA-номера, включая типовые хвосты нового формата."""
+    match = _DJA_NUMBER_PARTS_RE.match(str(number or "").strip())
+    return match.group(2).upper() if match else ""
 
 
 def make_dossier_number(prosecutor: str, when=None, seq: int = 1,
                         production_type: str = "") -> str:
-    """Build a DJA identifier, with a type tail for a production-bound file.
+    """Build a DJA number for a branch or one classified final source dossier.
 
-    The historical untyped shape remains readable for archived records. New
-    production records pass ``production_type`` and end in ``-УГ`` or ``-АД``;
-    final HTML reuses that production DJA rather than reserving its own number.
+    Final dossiers use ``-АД`` or ``-УК`` for one verified branch, ``-К`` for
+    both, and no suffix if no administrative/criminal branch is linked.
+    Branch-production numbers remain managed by ``production_registry`` and
+    retain their independent ``-АД``/``-УГ`` suffixes.
     """
     moment = when or datetime.now()
     letters = prosecutor_initials(prosecutor)
     number = f"DJA-{moment.strftime('%d%m%Y')}{letters}-{int(seq):02d}"
-    if str(production_type or "").strip():
-        kind = production_registry.normalize_type(production_type)
-        number += "-" + production_registry.TYPE_SUFFIX[kind]
+    kind = str(production_type or "").strip().casefold()
+    if kind:
+        if kind == "complex":
+            suffix = FINAL_DOSSIER_SUFFIX["complex"]
+        else:
+            normalized = production_registry.normalize_type(kind)
+            suffix = FINAL_DOSSIER_SUFFIX[normalized]
+        number += "-" + suffix
     return number
 
 
@@ -1652,6 +1710,27 @@ _IMAGE_CACHE: dict = {}
 #: печать — 132 px, поэтому 260 px хватает и для экрана, и для печати. Без
 #: уменьшения страница «Дела» весила 2,7 МБ (гербы в `data/` — большие PNG).
 IMAGE_MAX_PX = 260
+_FONT_DATA_CACHE: dict = {}
+
+
+def _font_data_uri(kind: str = "regular") -> str:
+    """Return an embedded PT Serif font; HTML dossiers remain offline-safe."""
+    kind = str(kind or "regular").casefold()
+    if kind in _FONT_DATA_CACHE:
+        return _FONT_DATA_CACHE[kind]
+    uri = ""
+    try:
+        fonts = render.DocAssets().fonts
+        attr = {"regular": "body_path", "bold": "bold_path",
+                "italic": "italic_path"}.get(kind, "body_path")
+        path = Path(getattr(fonts, attr, "") or "")
+        if path.is_file():
+            uri = "data:font/ttf;base64," + base64.b64encode(
+                path.read_bytes()).decode("ascii")
+    except Exception:
+        uri = ""
+    _FONT_DATA_CACHE[kind] = uri
+    return uri
 
 
 def _image_data_uri(names: tuple, attribute: str = "", mode: str = "",
@@ -1732,6 +1811,21 @@ def stamp_data_uri(mode: str = "") -> str:
     return _image_data_uri(names, attribute="stamp", mode=mode)
 
 
+def _pt_serif_css() -> list[str]:
+    """Embed the application's PT Serif faces for a consistent offline page."""
+    rules = []
+    for kind, weight, style in (("regular", 400, "normal"),
+                               ("bold", 700, "normal"),
+                               ("italic", 400, "italic")):
+        uri = _font_data_uri(kind)
+        if uri:
+            rules.append(
+                '@font-face { font-family: "PT Serif Embedded"; '
+                f'src: url("{uri}") format("truetype"); '
+                f"font-weight: {weight}; font-style: {style}; font-display: swap; }}")
+    return rules
+
+
 def signature_parts(author: str) -> tuple:
     """Первая строка «Разработал: …» и подпись из неё (v81, `sign_from_ai`).
 
@@ -1802,8 +1896,9 @@ def dossier_html(fields: dict, case_number: str = "", mode: str = "") -> str:
         "<style>",
         ":root { --ink: #181a20; --muted: #5a606c; --line: #aab0bc; "
         "--accent: #12265c; --paper: #ffffff; }",
+        *_pt_serif_css(),
         "body { margin: 0; padding: 2em 1em; background: #eceef3; "
-        "font-family: Georgia, 'Times New Roman', serif; color: var(--ink); "
+        "font-family: 'PT Serif Embedded', serif; color: var(--ink); "
         "line-height: 1.6; }",
         ".sheet { max-width: 52em; margin: 0 auto; background: var(--paper); "
         "border: 1px solid var(--line); border-top: 6px solid var(--accent); "
@@ -1853,13 +1948,13 @@ def dossier_html(fields: dict, case_number: str = "", mode: str = "") -> str:
         ".sign .author { flex: 1 1 auto; }",
         ".sign .author div { margin: .2em 0; }",
         ".sign .pen { margin-top: 1.1em; border-bottom: 1px solid var(--ink); "
-        "font-family: 'Segoe Script', 'Comic Sans MS', cursive; "
+        "font-family: 'PT Serif Embedded', serif; font-style: italic; "
         "font-size: 1.12em; line-height: 1.5; "
         "min-width: 13em; height: 1.6em; }",
         ".sign .pen + .hint { color: var(--muted); font-size: .82em; }",
         ".sign .stamp { width: 132px; opacity: .92; }",
         ".esign { margin-top: 1.4em; padding: .7em .95em; background: #fafbfd; "
-        "border: 1px solid var(--line); font-family: 'Courier New', monospace; "
+        "border: 1px solid var(--line); font-family: 'PT Serif Embedded', serif; "
         "font-size: .84em; color: var(--muted); word-break: break-all; }",
         ".esign b { color: var(--ink); }",
         "footer { display: flex; justify-content: space-between; gap: 1em; "
