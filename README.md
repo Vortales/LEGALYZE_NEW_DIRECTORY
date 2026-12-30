@@ -2,47 +2,39 @@
 
 ## Актуальная рабочая копия
 
-В этой ветке актуальная рабочая копия исходников — **TestLegalUniversal v113**. Это исходники, не выпущенное приложение и не Windows/Nuitka-сборка.
+Текущая новая рабочая копия — **TestLegalUniversal v114**, созданная отдельно на базе v113. Историческая v113 и её архив не перезаписывались.
 
-- [README приложения v113](TestLegalUniversal_v113/TestLegalUniversal_v113/README.md) — текущее состояние последнего DJA-шага «Дело», маршрутов, ограничений и проверок.
-- [README рабочей копии](TestLegalUniversal_v113/README_рабочая_копия.md) — история ветки и сводка текущих задач.
-- [Индекс маршрутов Markdown](TestLegalUniversal_v113/TestLegalUniversal_v113/route_index.md) и [JSON](TestLegalUniversal_v113/TestLegalUniversal_v113/route_index.json).
-- [Обновлённый архив исходников v113](TestLegalUniversal_v113_source.zip) — 197 файлов, SHA-256: `8237dc6f1be36531aeadb1c3b9d4769fc7e0594a79478835a28cf7083c9a0cac`.
-- [Аудит постановления v113](deliverables/Полный_аудит_Постановление_v113.md), [аудит IB](TestLegalUniversal_v113/TestLegalUniversal_v113/AUDIT_IB_v108.20.md), [анализ логики v111](deliverables/Анализ_логики_v111.md) и [проект расширения v111](deliverables/Проект_расширения_функционала_v111.md).
+- [README приложения v114](TestLegalUniversal_v114/TestLegalUniversal_v114/README.md)
+- [README рабочей копии v114](TestLegalUniversal_v114/README_рабочая_копия.md)
+- [CHANGELOG v114](TestLegalUniversal_v114/TestLegalUniversal_v114/CHANGELOG_v114.md)
+- [Индекс маршрутов](TestLegalUniversal_v114/TestLegalUniversal_v114/route_index.md) и [JSON](TestLegalUniversal_v114/TestLegalUniversal_v114/route_index.json)
+- [Архив исходников v114](TestLegalUniversal_v114_source.zip) — 199 файлов, SHA-256: `9fb9763475602ff950d2135e383ea21254bd59140eaf8583b1c57126403ef449`
+- [Исторический README v113](TestLegalUniversal_v113/TestLegalUniversal_v113/README.md) и [архив v113](TestLegalUniversal_v113_source.zip) сохранены без изменений.
 
-### Последний DJA-шаг «Дело»: Government и IB
+## Существенные изменения v114
 
-Финальный шаг существующего делопроизводства создаёт одно итоговое «Дело»; классификация DJA определяется только проверенными связанными производствами: `-АД` для административного, `-УК` для уголовного и `-К` для смешанного случая. Смешанный случай остаётся одним документом, а проверенные ветви сохраняются внутри заявки и HTML раздельными блоками: собственные номера, статусы, факты/источники, основания, документы и решения. Итоговый формат использует нейтральные сведения о лицах и процессуальных итогах, а не только уголовные обвинение/санкции. Отдельного экрана/карточки universal-case нет; ветви продолжают создаваться существующей формой отдельного производства.
+1. В пользовательских материалах и runtime-инструкциях требуется русское написание **«Сан-Андреас»**.
+2. Поддержана введённая база `115-24-5/31`:
+   - Government/IB: одна база на обращение или ситуацию; документы получают `-1`, `-2`, и далее. Следующее обращение/ситуация увеличивает часть после `/`. Очереди Government/IB общие в каждой группе, «по обращению» и «по ситуации» независимы.
+   - IAD/ID: номер с ведомственным префиксом, например `LSCSD-IAD-115-24-5/31`; каждое следующее постановление повышает номер после `/` в отдельной очереди ведомства.
+   - Старые данные не мигрируются; внутренние ключи остаются отдельными.
+3. Итоговое дело использует нейтральный раздел V «Итоговые процессуальные решения»; отдельное обвинительное заключение и новый раздел VII не добавляются. Старый заголовок разбирается для совместимости, но не печатается.
 
-IB-сценарий в каталоге называется **«Делопроизводство по обращению»**; ходатайство ОГП является возможным шагом этого маршрута, а не названием всего сценария.
+## Тестирование и ограничения
 
-PyQt-интерфейс в этой среде не запускался; живой чат и Windows/Nuitka-сборка не проверялись. Автоматическая правовая валидация не заявляется.
+Полный набор pytest v114: **182 passed, 1 skipped, 168 subtests passed**. `compileall` и `git diff --check` прошли. GUI, живой AI-чат, Windows/Nuitka-сборка и юридическая оценка норм в этой среде не выполнялись.
 
-Проверки текущего дерева: полный набор pytest — **177 passed, 1 skipped, 168 subtests passed**; `compileall` и `git diff --check` прошли. Исходные метаданные `RELEASE_DATE=2026-12-27` остаются и не подтверждают фактическую дату выпуска.
+Внутренние метаданные приложения (`CURRENT_VERSION=2.51.18`, `RELEASE_DATE=2026-12-27`) оставлены как в основе; они не подтверждают фактическую дату релиза.
 
-## Инструкции и их применение
+## Проектные материалы
 
-В runtime загружаются только инструкции выбранного маршрута. `instruction_standard.txt` — редакционный стандарт автора, он не прикладывается к запросам.
-
-- [Редакционный стандарт](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/instruction_standard.txt).
-- **Government:** [общие правила](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/gov_common.txt) + [делопроизводство по обращению](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/gov_review.txt) **или** [по ситуации](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/gov_decree.txt) + общие статусы фактов [evidence_statuses.txt](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/evidence_statuses.txt).
-- **IB:** [общие правила](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/ib_common.txt) + [поступившее обращение](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/ib_review.txt) **или** [ситуация IB](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/ib_decree.txt) + тот же файл [evidence_statuses.txt](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/evidence_statuses.txt).
-- **IAD/ID:** [общие правила семьи](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/iad_common.txt) + один подходящий файл: [IAD LSPD](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/iad_lspd.txt), [IAD Sheriff](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/iad_sheriff.txt) или [ID FIB](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/id_fib.txt).
-- **Обращение гражданина в ОГП:** отдельная [инструкция OGP](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/ogp_appeal.txt), не Government и не IB.
-
-Маршрутизацию см. в [`gov_instructions.py`](TestLegalUniversal_v113/TestLegalUniversal_v113/gov_instructions.py), [`ib_instructions.py`](TestLegalUniversal_v113/TestLegalUniversal_v113/ib_instructions.py), совместимом [`instructions.py`](TestLegalUniversal_v113/TestLegalUniversal_v113/instructions.py) и поисковом [`instruction_resources.py`](TestLegalUniversal_v113/TestLegalUniversal_v113/instruction_resources.py).
-
-## Документы проекта
-
-- [Инструкция проекта](ПАПКА%20ПРОЕКТА/ИНСТРУКЦИЯ%20ПРОЕКТА.txt), [структура проекта](ПАПКА%20ПРОЕКТА/СТРУКТУРА%20ПРОЕКТА.txt) и [единый файл приёмов](ПАПКА%20ПРОЕКТА/ПРИЁМЫ_РАБОТЫ/ЕДИНЫЙ_ФАЙЛ_ПРИЁМОВ.md).
-- [Диагностический аудит v111](AUDIT_111_DIAGNOSTICS.md).
-
-Правовые нормативные материалы отдельными файлами в текущем дереве не опубликованы; наличие инструкции или теста не заменяет их проверку и юридическую оценку.
+- [Аудит постановления v113](deliverables/Полный_аудит_Постановление_v113.md), [аудит IB](TestLegalUniversal_v113/TestLegalUniversal_v113/AUDIT_IB_v108.20.md), [анализ логики v111](deliverables/Анализ_логики_v111.md) и [проект расширения v111](deliverables/Проект_расширения_функционала_v111.md)
+- [Инструкция проекта](ПАПКА%20ПРОЕКТА/ИНСТРУКЦИЯ%20ПРОЕКТА.txt), [структура проекта](ПАПКА%20ПРОЕКТА/СТРУКТУРА%20ПРОЕКТА.txt) и [единый файл приёмов](ПАПКА%20ПРОЕКТА/ПРИЁМЫ_РАБОТЫ/ЕДИНЫЙ_ФАЙЛ_ПРИЁМОВ.md)
+- [Диагностический аудит v111](AUDIT_111_DIAGNOSTICS.md)
 
 ## Правила работы с репозиторием
 
-- При чтении корневого README сверяйте актуальную версию, прямые ссылки, метаданные и соответствующий архив с содержимым текущей ветки; исправляйте устаревшие сведения.
-- Версии `TestLegalUniversal_vXX` и их архивы сохраняют историю. Не перезаписывайте и не удаляйте предыдущие версии без прямого указания.
-- Пользователь самостоятельно обновляет слои 2 и 3 `Memphis.enc`. Не изменяйте этот файл и не включайте его в публикацию.
-- Проверяйте только реально запускавшиеся сценарии; явно отмечайте GUI, сборку EXE, живой чат и производственное поведение, если их не тестировали.
-- Оставайтесь на текущей PR-ветке. Не переключайте ветку и не сливайте/закрывайте PR без отдельного поручения.
+- Версионированные каталоги и архивы хранят историю; не перезаписывать прошлые версии.
+- Пользователь самостоятельно обновляет слои 2 и 3 `Memphis.enc`; этот файл не изменять и не включать в публикацию.
+- Фактические проверки отделять от непроверенных GUI, сборки, живого чата и production-сценариев.
+- Работать в текущей PR-ветке, не переключать ветки и не сливать/закрывать PR без отдельного поручения.
