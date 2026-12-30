@@ -567,8 +567,8 @@ class PostanovlenieProkuroraDialog(QDialog):
     #: ИИ итоговое «Дело» (архив «По новым документам.7z», решение
     #: `after_stage3`): (дело). Автозапрос после этапа 3 идёт тем же путём.
     dossier_requested = pyqtSignal(object)
-    #: Start a separately stored production from a completed document step.
-    production_start_requested = pyqtSignal(object, object, object)
+    #: Add the selected source step to a fresh unified case, not a split production.
+    universal_case_requested = pyqtSignal(object, object)
     incoming_petition_requested = pyqtSignal(object, object)
     #: v99: пользователь сохранил или пропустил статическую форму материалов;
     #: заявка «Дела» не отправляется этим сигналом — нужен отдельный клик шага.
@@ -1639,15 +1639,15 @@ class PostanovlenieProkuroraDialog(QDialog):
             lambda: self._on_plan_selected())
         layout.addWidget(self.plan_list, 1)
         self.production_start_btn = QPushButton(
-            "Начать производство по выбранному шагу цепочки…")
+            "Добавить участников и позиции в единое дело…")
         self.production_start_btn.setToolTip(
-            "Уголовная или административная ветвь создаётся из документа "
-            "завершённого шага текущей цепочки с выданным документом. Неразобранный "
-            "или неотвеченный раунд уточнения блокирует ветвь, пока прокурор явно "
-            "не ответит или не закроет уточнение. Затем отдельно подтверждаются "
-            "правовое основание, компетенция и процессуальный порядок.")
+            "Из выбранного завершённого шага создаётся или открывается одно "
+            "универсальное дело по ситуации. Внутри отдельно добавляются все "
+            "участники, их уголовные и административные производства, позиции "
+            "по статьям/эпизодам, факты, доказательства и исходы. Новая отдельная "
+            "DJA-ветвь этим действием не создаётся.")
         self.production_start_btn.clicked.connect(
-            lambda _c=False: self._start_separate_production())
+            lambda _c=False: self._open_universal_case())
         layout.addWidget(self.production_start_btn)
         self.production_refs_label = self._label("", "Caption")
         self.production_refs_label.setWordWrap(True)
@@ -2466,20 +2466,16 @@ class PostanovlenieProkuroraDialog(QDialog):
         if button is not None:
             button.setEnabled(bool(self._selected_completed_source_episode()))
 
-    def _start_separate_production(self) -> None:
-        episode, preferred_type = self._selected_production_start()
+    def _open_universal_case(self) -> None:
+        episode, _preferred_type = self._selected_production_start()
         if not episode:
             QMessageBox.information(
                 self, "Нужен завершённый шаг",
                 "Выберите завершённый шаг общей цепочки, у которого уже есть "
-                "номер выданного документа. Исходное дело останется без "
-                "изменения своей последовательности.")
+                "выданный документ. Новое уголовное или административное дело "
+                "создаётся в единой карточке со всеми участниками.")
             return
-        from production_start_ui import ProductionStartDialog
-        dialog = ProductionStartDialog(episode, self, preferred_type=preferred_type)
-        if dialog.exec() == QDialog.DialogCode.Accepted:
-            self.production_start_requested.emit(
-                self.case, episode, dialog.payload())
+        self.universal_case_requested.emit(self.case, episode)
 
     def _on_plan_selected(self) -> None:
         """Клик по строке фиксирует свободный выбор прокурора."""

@@ -807,6 +807,16 @@ QLineEdit {{
     selection-background-color: {THEME['accent2']};
 }}
 QLineEdit:focus {{ border: 1px solid {THEME['accent']}; background: #171b38; }}
+QPlainTextEdit {{
+    background: {THEME['bg2']};
+    border: 1px solid {THEME['line']};
+    border-radius: 8px;
+    padding: 10px 12px;
+    color: {THEME['text']};
+    font-size: 14px;
+    selection-background-color: {THEME['accent2']};
+}}
+QPlainTextEdit:focus {{ border: 1px solid {THEME['accent']}; background: #171b38; }}
 QComboBox {{
     background: {THEME['bg2']};
     border: 1px solid {THEME['line']};
@@ -2903,23 +2913,6 @@ class TemplateWindow(DraggableDialog):
         self.profile_hint.setWordWrap(True)
         root.addWidget(self.profile_hint)
 
-        png_row = QHBoxLayout()
-        png_label = QLabel("Формат постановлений PNG")
-        png_label.setStyleSheet(f"color: {THEME['muted']}; font-size: 12px;")
-        png_row.addWidget(png_label)
-        self.png_output_combo = QComboBox()
-        self.png_output_combo.addItem("Отдельные страницы A4", "pages")
-        self.png_output_combo.addItem("Одно непрерывное длинное изображение", "continuous")
-        mode_index = self.png_output_combo.findData(
-            str(cfg.get("png_output_mode", "pages") or "pages"))
-        self.png_output_combo.setCurrentIndex(max(0, mode_index))
-        self.png_output_combo.setToolTip(
-            "Для постановлений общего рендерера: непрерывный режим заново размещает "
-            "текст на одном высоком холсте без «стр. 1 из N», повторных шапок и "
-            "разрывов между листами. Старые настройки по умолчанию сохраняют A4-листы.")
-        png_row.addWidget(self.png_output_combo, 1)
-        root.addLayout(png_row)
-
         root.addSpacing(10)
 
         form = QFormLayout()
@@ -3135,7 +3128,6 @@ class TemplateWindow(DraggableDialog):
         # v26: шаблон сохраняется только локально (config.json + Шаблон.txt).
         # v35: и обязательно в профиль ТЕКУЩЕГО персонажа.
         save_template(self.cfg, self.get_template())
-        self.cfg["png_output_mode"] = self.png_output_combo.currentData() or "pages"
         save_config(self.cfg)
         self.accept()
 
@@ -7621,6 +7613,10 @@ class MainWindow(QMainWindow):
         docs_host = QWidget()
         docs_host.setLayout(docs_box)
         right.addWidget(docs_host, 1)
+        document_settings = QPushButton("Настройки документов")
+        document_settings.clicked.connect(
+            lambda _c=False: (menu.accept(), self._open_document_settings()))
+        right.addWidget(document_settings)
         close = QPushButton("Отмена")
         close.clicked.connect(lambda _c=False: menu.reject())
         right.addWidget(close)
@@ -7697,6 +7693,61 @@ class MainWindow(QMainWindow):
         finally:
             self._documents_menu = None
 
+    def _open_document_settings(self):
+        """Document-level output options, kept outside the «Шаблон» editor."""
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Настройки документов")
+        dialog.setMinimumWidth(520)
+        dialog.setStyleSheet(self.styleSheet() or BASE_QSS)
+        root = QVBoxLayout(dialog)
+        root.setContentsMargins(22, 18, 22, 18)
+        title = QLabel("Настройки документов")
+        title.setStyleSheet("font-size: 16px; font-weight: 700;")
+        root.addWidget(title)
+        hint = QLabel("Формат применяется к PNG постановлений.")
+        hint.setStyleSheet(f"color: {THEME['muted']}; font-size: 12px;")
+        hint.setWordWrap(True)
+        root.addWidget(hint)
+        form = QFormLayout()
+        mode = QComboBox()
+        mode.addItem("Отдельные страницы A4", "pages")
+        mode.addItem("Одно непрерывное длинное изображение", "continuous")
+        current = mode.findData(str(self.cfg.get("png_output_mode", "pages") or "pages"))
+        mode.setCurrentIndex(max(0, current))
+        mode.setToolTip(
+            "Непрерывный режим размещает текст на одном высоком холсте без "
+            "нумерации страниц, повторных шапок и разрывов между листами.")
+        form.addRow("Формат постановлений PNG", mode)
+        root.addLayout(form)
+        actions = QHBoxLayout()
+        actions.addStretch(1)
+        cancel = QPushButton("Отмена")
+        cancel.clicked.connect(dialog.reject)
+        save = QPushButton("Сохранить")
+        save.setObjectName("Primary")
+        def _save_settings():
+            self.cfg["png_output_mode"] = mode.currentData() or "pages"
+            save_config(self.cfg)
+            dialog.accept()
+        save.clicked.connect(_save_settings)
+        actions.addWidget(cancel)
+        actions.addWidget(save)
+        root.addLayout(actions)
+        dialog.exec()
+
+    def _open_universal_case_manager(self):
+        """Open the fresh, single-case workflow; old split registries are ignored."""
+        try:
+            import universal_case as universal_cases
+            from universal_case_ui import UniversalCaseManagerDialog
+            root = Path(storage_paths.app_dir()) / "documents"
+            store = universal_cases.UniversalCaseStore(root)
+            dialog = UniversalCaseManagerDialog(store, root, self)
+            dialog.exec()
+        except Exception as exc:
+            diag.exception("documents.universal_case.open_failed")
+            QMessageBox.warning(self, "Единое дело не открыто", str(exc))
+
     def _open_document_action(self, doc):
         """Открыть документ раздела: действие → своё окно (v80).
 
@@ -7730,6 +7781,8 @@ class MainWindow(QMainWindow):
             # Самостоятельная ситуация IB — тот же Government-decree маршрут,
             # но с отдельным хранилищем, инструкцией и FIB-бланком.
             self._open_postanovlenie_prokurora(mode=gmodes.MODE_IB_SITUATION)
+        elif action == dmenu.ACTION_UNIVERSAL_CASE:
+            self._open_universal_case_manager()
         elif action == dmenu.ACTION_APPEAL_OGP:
             self._open_appeal_ogp()
         else:
@@ -8008,9 +8061,9 @@ class MainWindow(QMainWindow):
             # v72: кнопка «Собрать дело» в окне «Постановления» — тот же
             # путь, что автозапрос после этапа 3.
             dlg.dossier_requested.connect(self._on_gov_dossier_requested)
-            if hasattr(dlg, "production_start_requested"):
-                dlg.production_start_requested.connect(
-                    self._on_gov_production_start_requested)
+            if hasattr(dlg, "universal_case_requested"):
+                dlg.universal_case_requested.connect(
+                    self._on_gov_universal_case_requested)
             if hasattr(dlg, "incoming_petition_requested"):
                 dlg.incoming_petition_requested.connect(
                     self._on_gov_incoming_petition_requested)
@@ -12371,6 +12424,41 @@ class MainWindow(QMainWindow):
             if getattr(self, "_production_ai_dialog", None) is dialog:
                 self._production_ai_dialog = None
                 self._production_ai_context = {}
+
+    def _on_gov_universal_case_requested(self, case, episode):
+        """Open the unified workflow from a completed source-chain document."""
+        try:
+            if case is None:
+                raise ValueError("Исходное дело не сохранено")
+            import universal_case as universal_cases
+            from universal_case_ui import UniversalCaseManagerDialog
+            source_id = str(getattr(case, "number", "") or "")
+            episode = dict(episode or {})
+            if not source_id or not episode.get("source_episode_id"):
+                raise ValueError("Не найден исходный документ завершённого шага")
+            mode = gmodes.normalize(getattr(case, "mode", "") or self._gov_mode)
+            original = str(getattr(case, "appeal_raw", "") or "").strip()
+            context = str(episode.get("answer_context") or "").strip()
+            combined = "\n\n".join(part for part in (original, context) if part)
+            source_kind = "situation" if gmodes.is_decree(mode) else "appeal"
+            source_title = ("Единое дело по ситуации" if source_kind == "situation"
+                            else "Единое дело по обращению")
+            source_context = {
+                "title": f"{source_title} · {source_id}",
+                "source_kind": source_kind,
+                "source_text": combined,
+                "origin_case_id": source_id,
+                "origin_document_id": str(episode.get("source_episode_id") or ""),
+                "origin_mode": mode,
+            }
+            root = Path(storage_paths.app_dir()) / "documents"
+            dialog = UniversalCaseManagerDialog(
+                universal_cases.UniversalCaseStore(root), root, self,
+                source_context=source_context)
+            dialog.exec()
+        except Exception as exc:
+            diag.exception("gov.universal_case.open_failed")
+            QMessageBox.warning(self, "Единое дело не открыто", str(exc))
 
     def _on_gov_production_start_requested(self, case, episode, payload):
         """Create a separately stored production from a completed chain document."""
