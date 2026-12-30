@@ -20,6 +20,23 @@ LINE = (185, 192, 202)
 WHITE = (255, 255, 255)
 
 
+def _draw_signature(page, text: str, font, x: int, y: int,
+                    handwritten: bool = True) -> None:
+    """Draw the IB sign with the same bundled script face as other PNG forms."""
+    if not text:
+        return
+    probe = Image.new("RGBA", (1, 1))
+    bbox = ImageDraw.Draw(probe).textbbox((0, 0), text, font=font)
+    layer = Image.new(
+        "RGBA", (max(1, bbox[2] - bbox[0]) + 24,
+                 max(1, bbox[3] - bbox[1]) + 24), (0, 0, 0, 0))
+    ImageDraw.Draw(layer).text(
+        (12 - bbox[0], 12 - bbox[1]), text, font=font, fill=ACCENT)
+    if not handwritten:
+        layer = layer.rotate(3.5, resample=Image.Resampling.BICUBIC, expand=True)
+    page.paste(layer, (x, y), layer)
+
+
 def _wrap(draw, text: str, font, width: int) -> list[str]:
     lines: list[str] = []
     for paragraph in str(text or "").splitlines() or [""]:
@@ -83,7 +100,7 @@ def render_ib_document(doc: IBDocument, target_dir: str | Path, stem: str,
     add_page()
     draw = ImageDraw.Draw(page)
     y = top + 265
-    draw.text((width // 2, y), doc.document_title().upper(),
+    draw.text((width // 2, y), layout._printed_document_title(doc).upper(),
               font=font_title, fill=INK, anchor="ma")
     y += 80
 
@@ -95,7 +112,7 @@ def render_ib_document(doc: IBDocument, target_dir: str | Path, stem: str,
         add_page()
         draw = ImageDraw.Draw(page)
         y = top + 265
-        draw.text((width // 2, y), doc.document_title().upper(),
+        draw.text((width // 2, y), layout._printed_document_title(doc).upper(),
                   font=font_head, fill=MUTED, anchor="ma")
         y += 72
 
@@ -139,8 +156,13 @@ def render_ib_document(doc: IBDocument, target_dir: str | Path, stem: str,
     draw.text((margin_x, y), f"Должностное лицо: {doc.author or '________________'}",
               font=font_body, fill=INK)
     y += 48
-    draw.text((margin_x, y), "Подпись: ______________________________",
-              font=font_body, fill=INK)
+    draw.text((margin_x, y + 8), "Подпись:", font=font_body, fill=INK)
+    signature_x = margin_x + 150
+    signature_font = assets.fonts.get(52, "script")
+    _draw_signature(page, doc.signature(), signature_font, signature_x, y - 6,
+                    assets.fonts.script_is_handwritten)
+    draw.line((signature_x, y + 48, signature_x + 360, y + 48),
+              fill=LINE, width=2)
     stamp = Image.open(assets.stamp).convert("RGBA")
     stamp.thumbnail((330, 330), Image.Resampling.LANCZOS)
     page.paste(stamp, (width - margin_x - stamp.width, max(top, y - 75)), stamp)

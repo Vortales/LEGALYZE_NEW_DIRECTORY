@@ -1136,6 +1136,8 @@ def _printed_document_title(doc) -> str:
     «Постановление о …» выводим как содержательный заголовок «О …».
     """
     title = str(doc.document_title() or "").strip()
+    if title.casefold() == "постановление ib":
+        return title
     cleaned = re.sub(r"^постановление\s+", "", title, count=1,
                      flags=re.IGNORECASE).strip()
     if cleaned != title and cleaned:

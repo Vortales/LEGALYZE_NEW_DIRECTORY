@@ -378,7 +378,17 @@ class IBDocument:
         return _clean(self.legal_basis)
 
     def signature(self) -> str:
-        return _clean(self.author)
+        """Return initials plus surname for the handwritten signature field."""
+        raw = _clean(self.author)
+        name = re.split(r"[,;(]", raw, maxsplit=1)[0]
+        if re.fullmatch(r"(?:сотрудник|специальный агент|агент)(?:\s+ib)?",
+                        name.strip(), re.IGNORECASE):
+            return ""
+        parts = re.findall(r"[A-Za-zА-Яа-яЁё][A-Za-zА-Яа-яЁё'’\-]*", name)
+        if len(parts) >= 2:
+            first, surname = parts[-2:]
+            return f"{first[0].upper()}. {surname[:1].upper() + surname[1:]}"
+        return parts[0] if parts else raw
 
     def get(self, key: str, default: str = "") -> str:
         return _clean(getattr(self, key, default))
