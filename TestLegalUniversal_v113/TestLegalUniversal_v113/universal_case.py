@@ -552,6 +552,16 @@ class UniversalCaseStore:
                 continue
         return sorted(result, key=lambda row: (row.created_at, row.case_id))
 
+    def find_by_origin(self, *, origin_case_id: str, origin_mode: str) -> UniversalCase | None:
+        """Find by source identity and domain/mode; Government and IB counters may overlap."""
+        source_id = _text(origin_case_id)
+        mode = _text(origin_mode).casefold()
+        if not source_id or not mode:
+            return None
+        return next((case for case in self.list_cases()
+                     if case.origin_case_id == source_id
+                     and case.origin_mode.casefold() == mode), None)
+
 
 class DJASequenceRegistry:
     """One continuous sequence per responsible initials, across dates and tracks."""

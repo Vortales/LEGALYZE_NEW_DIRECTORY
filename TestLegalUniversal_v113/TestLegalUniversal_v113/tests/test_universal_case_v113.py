@@ -152,6 +152,24 @@ class UniversalCaseModelTests(unittest.TestCase):
         case.close(reason="Все производства по участникам разрешены")
         self.assertEqual(case.status, uc.CASE_CLOSED)
 
+    def test_origin_lookup_scopes_overlapping_case_numbers_by_mode(self):
+        with tempfile.TemporaryDirectory() as root:
+            store = uc.UniversalCaseStore(root)
+            government = store.create(
+                title="Gov", origin_case_id="0001", origin_document_id="G-1",
+                origin_mode="decree")
+            ib = store.create(
+                title="IB", origin_case_id="0001", origin_document_id="I-1",
+                origin_mode="ib_situation")
+            self.assertEqual(store.find_by_origin(
+                origin_case_id="0001", origin_mode="decree").case_id,
+                government.case_id)
+            self.assertEqual(store.find_by_origin(
+                origin_case_id="0001", origin_mode="ib_situation").case_id,
+                ib.case_id)
+            self.assertIsNone(store.find_by_origin(
+                origin_case_id="0001", origin_mode="ib_review"))
+
     def test_case_store_round_trips_only_universal_schema(self):
         with tempfile.TemporaryDirectory() as root:
             store = uc.UniversalCaseStore(root)

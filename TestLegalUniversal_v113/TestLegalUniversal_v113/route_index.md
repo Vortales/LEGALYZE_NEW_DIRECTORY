@@ -705,7 +705,7 @@ Small, pure gate for automatic «Документ» attachment counts.
 | `Прочая логика модуля #1` | 1–1 | Инициализация и другие фрагменты вне функций/методов. |
 | `Импорты #2` | 2–2 | Подключение библиотек и внутренних модулей. |
 
-## Level 1 · `documents_menu.py` · lines 1–296
+## Level 1 · `documents_menu.py` · lines 1–300
 
 Каталог экранов документов, включая маршрут единого дела и настройки PNG.
 
@@ -714,15 +714,15 @@ Small, pure gate for automatic «Документ» attachment counts.
 | Name | Lines | Purpose |
 |---|---:|---|
 | `document` | 97–101 | Описание одной кнопки раздела. |
-| `organizations` | 214–216 | Перечень организаций-разделов в порядке показа. |
-| `organization` | 219–225 | Раздел по ключу; неизвестный ключ — пустой раздел с тем же именем. |
-| `documents_of` | 228–230 | Документы раздела (пустой список, если документов пока нет). |
-| `organization_title` | 233–235 | Полное название организации для заголовков и журнала. |
-| `groups_of` | 238–249 | Порядок групп раздела: сначала прокурор, затем «каждый сотрудник». |
-| `documents_in_group` | 252–256 | Документы одной группы раздела — в порядке каталога. |
-| `needs_divider` | 259–267 | Нужна ли черта между группами раздела (решение `line_with_captions`). |
-| `department_for_action` | 270–282 | Ведомство, жёстко привязанное к разделу (решение `two_histories`). |
-| `organization_of_department` | 285–296 | Раздел, которому принадлежит ведомство: LSPD -> lspd, LSCSD -> sheriff. |
+| `organizations` | 218–220 | Перечень организаций-разделов в порядке показа. |
+| `organization` | 223–229 | Раздел по ключу; неизвестный ключ — пустой раздел с тем же именем. |
+| `documents_of` | 232–234 | Документы раздела (пустой список, если документов пока нет). |
+| `organization_title` | 237–239 | Полное название организации для заголовков и журнала. |
+| `groups_of` | 242–253 | Порядок групп раздела: сначала прокурор, затем «каждый сотрудник». |
+| `documents_in_group` | 256–260 | Документы одной группы раздела — в порядке каталога. |
+| `needs_divider` | 263–271 | Нужна ли черта между группами раздела (решение `line_with_captions`). |
+| `department_for_action` | 274–286 | Ведомство, жёстко привязанное к разделу (решение `two_histories`). |
+| `organization_of_department` | 289–300 | Раздел, которому принадлежит ведомство: LSPD -> lspd, LSCSD -> sheriff. |
 
 ### Level 3 · Other fragments
 
@@ -744,8 +744,8 @@ Small, pure gate for automatic «Документ» attachment counts.
 | `Константы и настройки #14` | 79–79 | Значения уровня модуля и таблицы конфигурации. |
 | `Константы и настройки #15` | 83–90 | Значения уровня модуля и таблицы конфигурации. |
 | `Константы и настройки #16` | 93–94 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #17` | 109–208 | Значения уровня модуля и таблицы конфигурации. |
-| `Константы и настройки #18` | 211–211 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #17` | 109–212 | Значения уровня модуля и таблицы конфигурации. |
+| `Константы и настройки #18` | 215–215 | Значения уровня модуля и таблицы конфигурации. |
 
 ## Level 1 · `dossier.py` · lines 1–2343
 
@@ -2137,7 +2137,7 @@ machine_profile.py — паспорт машины: чем компьютер п
 | `MainWindow._on_gov_incoming_petition_requested` | 12342–12371 | Persist an incoming motion and its mandatory response step in an appeal. |
 | `MainWindow._open_production_workflow_dialog` | 12373–12426 | Open the branch workflow with automatic AI transport and fallback. |
 | `MainWindow._open_production_workflow_dialog.send_request` | 12378–12414 | Обработчик «send request» в составе приложения. |
-| `MainWindow._on_gov_universal_case_requested` | 12428–12461 | Open the unified workflow from a completed source-chain document. |
+| `MainWindow._on_universal_case_requested` | 12428–12461 | Open the unified workflow from a completed Government or IB step. |
 | `MainWindow._on_gov_production_start_requested` | 12463–12655 | Create a separately stored production from a completed chain document. |
 | `MainWindow._on_gov_dossier_requested` | 12657–12672 | Кнопка «Собрать дело»: заявка итогового дела (v72, `after_stage3`). |
 | `MainWindow._dossier_prosecutor` | 12674–12718 | Имя прокурора для номера дела (v78, решение `template_first`). |
@@ -4415,7 +4415,26 @@ Coverage for the complete Government intake keyword contract (v113).
 | `Импорты #2` | 3–3 | Подключение библиотек и внутренних модулей. |
 | `Точка входа #3` | 17–18 | Запуск приложения при непосредственном вызове файла. |
 
-## Level 1 · `tests/test_universal_case_v113.py` · lines 1–174
+## Level 1 · `tests/test_universal_case_routes_v113.py` · lines 1–18
+
+Обработчик «участок кода» в составе приложения.
+
+### Level 2 · Functions and methods
+
+| Name | Lines | Purpose |
+|---|---:|---|
+| `UniversalCaseRouteTests.test_universal_case_is_available_from_government_and_fib` | 9–14 | Обработчик «test universal case is available from government and fib» в составе приложения. |
+
+### Level 3 · Other fragments
+
+| Name | Lines | Purpose |
+|---|---:|---|
+| `Импорты #1` | 1–1 | Подключение библиотек и внутренних модулей. |
+| `Импорты #2` | 3–3 | Подключение библиотек и внутренних модулей. |
+| `Импорты #3` | 5–5 | Подключение библиотек и внутренних модулей. |
+| `Точка входа #4` | 17–18 | Запуск приложения при непосредственном вызове файла. |
+
+## Level 1 · `tests/test_universal_case_v113.py` · lines 1–192
 
 Обработчик «участок кода» в составе приложения.
 
@@ -4432,7 +4451,8 @@ Coverage for the complete Government intake keyword contract (v113).
 | `UniversalCaseModelTests.test_new_conflicting_fact_reopens_resolved_positions_with_history` | 102–117 | Обработчик «test new conflicting fact reopens resolved positions with history» в составе приложения. |
 | `UniversalCaseModelTests.test_dja_series_is_continuous_across_dates_and_track_types` | 119–135 | Обработчик «test dja series is continuous across dates and track types» в составе приложения. |
 | `UniversalCaseModelTests.test_as_decision_is_gated_by_final_dja_and_exact_document_number` | 137–153 | Обработчик «test as decision is gated by final dja and exact document number» в составе приложения. |
-| `UniversalCaseModelTests.test_case_store_round_trips_only_universal_schema` | 155–170 | Обработчик «test case store round trips only universal schema» в составе приложения. |
+| `UniversalCaseModelTests.test_origin_lookup_scopes_overlapping_case_numbers_by_mode` | 155–171 | Обработчик «test origin lookup scopes overlapping case numbers by mode» в составе приложения. |
+| `UniversalCaseModelTests.test_case_store_round_trips_only_universal_schema` | 173–188 | Обработчик «test case store round trips only universal schema» в составе приложения. |
 
 ### Level 3 · Other fragments
 
@@ -4441,7 +4461,7 @@ Coverage for the complete Government intake keyword contract (v113).
 | `Импорты #1` | 1–1 | Подключение библиотек и внутренних модулей. |
 | `Импорты #2` | 3–5 | Подключение библиотек и внутренних модулей. |
 | `Импорты #3` | 7–7 | Подключение библиотек и внутренних модулей. |
-| `Точка входа #4` | 173–174 | Запуск приложения при непосредственном вызове файла. |
+| `Точка входа #4` | 191–192 | Запуск приложения при непосредственном вызове файла. |
 
 ## Level 1 · `tests/test_v10820_ib_petition_request.py` · lines 1–152
 
@@ -4856,7 +4876,7 @@ trial_gate.py — ограничение срока тестовой верси�
 | `Константы и настройки #8` | 54–54 | Значения уровня модуля и таблицы конфигурации. |
 | `Константы и настройки #9` | 56–59 | Значения уровня модуля и таблицы конфигурации. |
 
-## Level 1 · `universal_case.py` · lines 1–625
+## Level 1 · `universal_case.py` · lines 1–635
 
 Новая модель единого дела: участники, отдельные позиции, фактические ревизии, общий DJA и lifecycle-gates.
 
@@ -4900,8 +4920,9 @@ trial_gate.py — ограничение срока тестовой верси�
 | `UniversalCaseStore.save` | 523–536 | Обработчик «save» в составе приложения. |
 | `UniversalCaseStore.load` | 538–543 | Обработчик «load» в составе приложения. |
 | `UniversalCaseStore.list_cases` | 545–553 | Обработчик «list cases» в составе приложения. |
-| `DJASequenceRegistry.__init__` | 559–561 | Обработчик «init» в составе приложения. |
-| `DJASequenceRegistry.reserve` | 563–625 | Обработчик «reserve» в составе приложения. |
+| `UniversalCaseStore.find_by_origin` | 555–563 | Find by source identity and domain/mode; Government and IB counters may overlap. |
+| `DJASequenceRegistry.__init__` | 569–571 | Обработчик «init» в составе приложения. |
+| `DJASequenceRegistry.reserve` | 573–635 | Обработчик «reserve» в составе приложения. |
 
 ### Level 3 · Other fragments
 

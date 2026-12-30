@@ -54,13 +54,13 @@ class UniversalCaseManagerDialog(QDialog):
     def _new_case(self):
         origin_id = str(self.source_context.get("origin_case_id") or "")
         origin_document = str(self.source_context.get("origin_document_id") or "")
-        if origin_id:
-            existing = next((row for row in self.store.list_cases()
-                             if row.origin_case_id == origin_id), None)
-            if existing is not None:
-                self._edit(existing)
-                self._refresh()
-                return
+        origin_mode = str(self.source_context.get("origin_mode") or "")
+        existing = self.store.find_by_origin(origin_case_id=origin_id,
+                                             origin_mode=origin_mode)
+        if existing is not None:
+            self._edit(existing)
+            self._refresh()
+            return
         title, ok = QInputDialog.getText(
             self, "Новое единое дело", "Ситуация / обращение",
             text=str(self.source_context.get("title") or ""))

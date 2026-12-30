@@ -8063,7 +8063,7 @@ class MainWindow(QMainWindow):
             dlg.dossier_requested.connect(self._on_gov_dossier_requested)
             if hasattr(dlg, "universal_case_requested"):
                 dlg.universal_case_requested.connect(
-                    self._on_gov_universal_case_requested)
+                    self._on_universal_case_requested)
             if hasattr(dlg, "incoming_petition_requested"):
                 dlg.incoming_petition_requested.connect(
                     self._on_gov_incoming_petition_requested)
@@ -12425,8 +12425,8 @@ class MainWindow(QMainWindow):
                 self._production_ai_dialog = None
                 self._production_ai_context = {}
 
-    def _on_gov_universal_case_requested(self, case, episode):
-        """Open the unified workflow from a completed source-chain document."""
+    def _on_universal_case_requested(self, case, episode):
+        """Open the unified workflow from a completed Government or IB step."""
         try:
             if case is None:
                 raise ValueError("Исходное дело не сохранено")
@@ -12457,7 +12457,7 @@ class MainWindow(QMainWindow):
                 source_context=source_context)
             dialog.exec()
         except Exception as exc:
-            diag.exception("gov.universal_case.open_failed")
+            diag.exception("case.universal_case.open_failed")
             QMessageBox.warning(self, "Единое дело не открыто", str(exc))
 
     def _on_gov_production_start_requested(self, case, episode, payload):

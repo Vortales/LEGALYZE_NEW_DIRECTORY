@@ -1,44 +1,51 @@
 # Legalyze — карта репозитория
 
-## Текущая рабочая копия v113
+## Актуальная рабочая копия
 
-Для продолжения незакрытых пунктов аудита исходники распакованы отдельно: [рабочая копия v113 и её статус](TestLegalUniversal_v113/README_рабочая_копия.md), приложение — `TestLegalUniversal_v113/TestLegalUniversal_v113/`. Архив копии опубликован как [TestLegalUniversal_v113_source.zip](TestLegalUniversal_v113_source.zip), SHA-256 `4bbc68574ad125f33e05231f693b23bf1a58d3107e8fad452be15229cdfe1b5c`. v111 и source ZIP v112 не менялись. Полный набор тестов текущей копии: **124 passed, 1 skipped, 22 subtests passed**. Добавлен атомарный same-act coordinator с компенсирующим откатом, но переход и recipient-gate пока не подключены end-to-end к UI/очереди. Это рабочая копия, не релиз; GUI/Windows/Nuitka/живой чат и юридическая приёмка не выполнялись.
+В этой ветке актуальная рабочая копия исходников — **TestLegalUniversal v113**. Это исходники, не выпущенное приложение и не Windows/Nuitka-сборка.
 
-## Текущий результат по задаче v112
+- [README приложения v113](TestLegalUniversal_v113/TestLegalUniversal_v113/README.md) — состояние универсального дела, маршрутов, ограничений и проверок.
+- [README рабочей копии](TestLegalUniversal_v113/README_рабочая_копия.md) — история ветки и сводка текущих задач.
+- [Журнал изменений единого дела](TestLegalUniversal_v113/TestLegalUniversal_v113/CHANGELOG_v113_universal_case.md).
+- [Индекс маршрутов Markdown](TestLegalUniversal_v113/TestLegalUniversal_v113/route_index.md) и [JSON](TestLegalUniversal_v113/TestLegalUniversal_v113/route_index.json).
+- [Архив исходников v113](TestLegalUniversal_v113_source.zip) — SHA-256: `5e576486c6fe22cb58c43aab69e6eb09d669cc5366fb737ca49b0c9e71584571`.
+- [Аудит постановления v113](deliverables/Полный_аудит_Постановление_v113.md), [аудит IB](TestLegalUniversal_v113/TestLegalUniversal_v113/AUDIT_IB_v108.20.md), [анализ логики v111](deliverables/Анализ_логики_v111.md) и [проект расширения v111](deliverables/Проект_расширения_функционала_v111.md).
 
-Исходники TestLegalUniversal v112 упакованы в **[TestLegalUniversal_v112_source.zip](TestLegalUniversal_v112_source.zip)** вместе с демонстрационными HTML/PNG. После проверки архива исходный каталог версии v112 удалён из дерева Git согласно Основной задаче 112; v111 сохранена исторической и не переписывалась.
+### Единое дело: Government и IB
 
-- [Сравнение v112 с v111 и комплексный аудит Основной задачи 112](deliverables/Сравнение_v112_с_v111_и_аудит_ТЗ.md) — что сделано, как устроено, что остаётся частичным/непроверенным.
-- [Архив прежнего delta v112](deliverables/v112_preservation_bundle.zip) и [аудит его сохранения](deliverables/v112_preservation_audit.md) — отдельные прежние материалы, не заменяют полный source ZIP текущей v112.
-- [README и индекс маршрутов исторической v111](TestLegalUniversal_v111/TestLegalUniversal_v111/README.md), [Markdown-индекс v111](TestLegalUniversal_v111/TestLegalUniversal_v111/route_index.md), [source archive v111](TestLegalUniversal_v111_source.zip).
-- README v112, её `CHANGELOG_v112.md`, `route_index.json`/`route_index.md`, код, runtime-инструкции, тесты и примеры находятся внутри `TestLegalUniversal_v112_source.zip` по пути `TestLegalUniversal_v112/TestLegalUniversal_v112/` (демонстрационные материалы — `TestLegalUniversal_v112/demo_documents/`).
+Универсальное дело доступно из разделов **Government** и **Federal Investigation Bureau (FIB/IB)**. Оно также открывается по завершённому шагу цепочки Government или IB: при создании сохраняется связь с исходным делом, выданным документом и режимом, а исходный текст дополняется контекстом ответа по шагу. В общей карточке хранятся все участники, а уголовные и административные позиции каждого лица ведутся раздельно. Старые split-production записи автоматически не переносятся.
 
-Архив содержит исходный код, ресурсы и тесты; это **не** Windows/Nuitka-сборка. В архив не включены `.venv`, кэши, `.pyc`, `.git` и корневой `Memphis.enc`. Рабочая копия v112 прошла перед упаковкой полный тестовый набор: **110 passed, 1 skipped, 22 subtests passed**; выбранные Python-файлы успешно скомпилированы. GUI, Windows/Nuitka и живой чат не запускались. Подробные границы — в аудите выше.
+Итоговая заявка DJA универсального дела строится отдельным кодовым контрактом и передаётся ИИ вручную через буфер обмена; автоматической отправки нет. PyQt-интерфейс в этой среде не запускался, живой чат и Windows/Nuitka-сборка не проверялись. Тесты модели и маршрута не являются юридической приёмкой.
 
-## Сравнение с v111 и приоритет требований
+Проверки актуального дерева: **144 passed, 1 skipped, 154 subtests passed**; `py_compile` — 99 файлов приложения и тестов. Индекс маршрутов построен для 103 Python-файлов. В `config.py` сохранены старые метаданные `2.51.18` и `RELEASE_DATE=2026-12-27`; эта дата позже даты подготовки (`2026-12-11`) и не подтверждает выпуск.
 
-Сводка полного сравнения и статуса каждого согласованного требования — в [аудите v112](deliverables/Сравнение_v112_с_v111_и_аудит_ТЗ.md). При расхождении приоритет отдавался [Основной задаче 112](Основная%20задача_112.txt), а не более широким рекомендациям [проекта расширения v111](deliverables/Проект_расширения_функционала_v111.md). Аудит отмечает в том числе пункты, которые реализованы только на уровне модели/helper и ещё не подключены сквозным пользовательским сценарием.
+## Инструкции и их применение
 
-## Материалы разбора и проектные правила
+В runtime загружаются только инструкции выбранного маршрута. `instruction_standard.txt` — редакционный стандарт автора, он не прикладывается к запросам.
 
-- [Анализ логики v111](deliverables/Анализ_логики_v111.md).
-- [Инструкция проекта](ПАПКА%20ПРОЕКТА/ИНСТРУКЦИЯ%20ПРОЕКТА.txt), [структура проекта](ПАПКА%20ПРОЕКТА/СТРУКТУРА%20ПРОЕКТА.txt), [аудит изменений](ПАПКА%20ПРОЕКТА/АУДИТ%20ИЗМЕНЕНИЙ.txt) и [единый файл приёмов работы](ПАПКА%20ПРОЕКТА/ПРИЁМЫ_РАБОТЫ/ЕДИНЫЙ_ФАЙЛ_ПРИЁМОВ.md).
-- [Законодательная база](clean_Законодательная%20база.docx) и [Регламент ОГП](clean_Регламент%20ОГП.docx) — материалы проекта для ручной актуальной правовой сверки, не заключение о реальном законодательстве.
+- [Редакционный стандарт](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/instruction_standard.txt).
+- **Government:** [общие правила](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/gov_common.txt) + [делопроизводство по обращению](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/gov_review.txt) **или** [по ситуации](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/gov_decree.txt) + общие статусы фактов [evidence_statuses.txt](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/evidence_statuses.txt).
+- **IB:** [общие правила](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/ib_common.txt) + [поступившее обращение](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/ib_review.txt) **или** [ситуация IB](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/ib_decree.txt) + тот же файл [evidence_statuses.txt](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/evidence_statuses.txt).
+- **IAD/ID:** [общие правила семьи](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/iad_common.txt) + один подходящий файл: [IAD LSPD](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/iad_lspd.txt), [IAD Sheriff](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/iad_sheriff.txt) или [ID FIB](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/id_fib.txt).
+- **Обращение гражданина в ОГП:** отдельная [инструкция OGP](TestLegalUniversal_v113/TestLegalUniversal_v113/data/instructions/ogp_appeal.txt), не Government и не IB.
 
-## Runtime-инструкции внутри source archive v112
+Маршрутизацию см. в [`gov_instructions.py`](TestLegalUniversal_v113/TestLegalUniversal_v113/gov_instructions.py), [`ib_instructions.py`](TestLegalUniversal_v113/TestLegalUniversal_v113/ib_instructions.py), совместимом [`instructions.py`](TestLegalUniversal_v113/TestLegalUniversal_v113/instructions.py) и поисковом [`instruction_resources.py`](TestLegalUniversal_v113/TestLegalUniversal_v113/instruction_resources.py).
 
-Тексты лежат в `TestLegalUniversal_v112/TestLegalUniversal_v112/data/instructions/` внутри ZIP. `instruction_standard.txt` — редакционный стандарт автора, **не runtime-файл**.
+### Нужны ли отдельные правки инструкций для универсального дела?
 
-- Government: `gov_common.txt` + `gov_review.txt` или `gov_decree.txt`.
-- IB: `ib_common.txt` + `ib_review.txt` или `ib_decree.txt`.
-- Общие статусы фактов Government/IB: `evidence_statuses.txt`.
-- IAD/ID: `iad_common.txt` + один из `iad_lspd.txt`, `iad_sheriff.txt`, `id_fib.txt`.
-- Обращение гражданина в ОГП: `ogp_appeal.txt`.
+Пока нет: заключительная заявка универсального DJA формируется в [`universal_case.py`](TestLegalUniversal_v113/TestLegalUniversal_v113/universal_case.py) и **не проходит через резолверы Government/IB**. Она содержит отдельные правила о всех участниках, раздельных уголовных/административных позициях, текущих версиях фактов, точных маркерах и границах вывода. Поэтому инструкции Government и IB остаются независимыми и не были объединены или изменены ради этой функции. Если универсальной заявке добавят загрузку правовых PDF, юридические поля/маркеры либо самостоятельный нормативный маршрут, потребуется отдельная universal-инструкция и тесты её сборки и подключения.
 
-Резолверы и фасад внутри архива: `gov_instructions.py`, `ib_instructions.py`, `instruction_resources.py`, `instructions.py`. Маршрутные индексы: `route_index.md` и `route_index.json`. `ib_ui.py` удалён из v112 после проверки, что он не подключён как пользовательский маршрут; `ib_instructions.py` сохранён, так как используется фасадом.
+## Документы проекта
 
-## Архивирование и исторические версии
+- [Инструкция проекта](ПАПКА%20ПРОЕКТА/ИНСТРУКЦИЯ%20ПРОЕКТА.txt), [структура проекта](ПАПКА%20ПРОЕКТА/СТРУКТУРА%20ПРОЕКТА.txt) и [единый файл приёмов](ПАПКА%20ПРОЕКТА/ПРИЁМЫ_РАБОТЫ/ЕДИНЫЙ_ФАЙЛ_ПРИЁМОВ.md).
+- [Диагностический аудит v111](AUDIT_111_DIAGNOSTICS.md).
 
-Версии `TestLegalUniversal_vXX` и source ZIP сохраняют историю. Историческая v111 остаётся отдельной папкой/архивом; полный исходный код v112 теперь представлен архивом, а не активным каталогом. Пользовательский корневой `Memphis.enc` не изменять и не включать в публикацию. Проверять только сценарии, которые реально запускались; тесты модели не являются юридическим заключением.
+Правовые нормативные материалы отдельными файлами в текущем дереве не опубликованы; наличие инструкции или теста не заменяет их проверку и юридическую оценку.
 
-В исходных метаданных приложения сохранены `2.51.18` и дата `2026-12-27`. Эта дата позже текущей проверки (`2026-12-11`) и не считается датой выпуска. Сам архив не означает релиз или готовность EXE.
+## Правила работы с репозиторием
+
+- При чтении корневого README сверяйте актуальную версию, прямые ссылки, метаданные и соответствующий архив с содержимым текущей ветки; исправляйте устаревшие сведения.
+- Версии `TestLegalUniversal_vXX` и их архивы сохраняют историю. Не перезаписывайте и не удаляйте предыдущие версии без прямого указания.
+- Пользователь самостоятельно обновляет слои 2 и 3 `Memphis.enc`. Не изменяйте этот файл и не включайте его в публикацию.
+- Проверяйте только реально запускавшиеся сценарии; явно отмечайте GUI, сборку EXE, живой чат и производственное поведение, если их не тестировали.
+- Оставайтесь на текущей PR-ветке. Не переключайте ветку и не сливайте/закрывайте PR без отдельного поручения.

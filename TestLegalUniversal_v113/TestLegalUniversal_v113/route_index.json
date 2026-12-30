@@ -4872,7 +4872,7 @@
           "path": "documents_menu.py",
           "lines": [
             1,
-            296
+            300
           ],
           "description": "Каталог экранов документов, включая маршрут единого дела и настройки PNG.",
           "level_2_callables": [
@@ -4891,8 +4891,8 @@
               "name": "organizations",
               "kind": "function/method",
               "lines": [
-                214,
-                216
+                218,
+                220
               ],
               "description": "Перечень организаций-разделов в порядке показа."
             },
@@ -4901,8 +4901,8 @@
               "name": "organization",
               "kind": "function/method",
               "lines": [
-                219,
-                225
+                223,
+                229
               ],
               "description": "Раздел по ключу; неизвестный ключ — пустой раздел с тем же именем."
             },
@@ -4911,8 +4911,8 @@
               "name": "documents_of",
               "kind": "function/method",
               "lines": [
-                228,
-                230
+                232,
+                234
               ],
               "description": "Документы раздела (пустой список, если документов пока нет)."
             },
@@ -4921,8 +4921,8 @@
               "name": "organization_title",
               "kind": "function/method",
               "lines": [
-                233,
-                235
+                237,
+                239
               ],
               "description": "Полное название организации для заголовков и журнала."
             },
@@ -4931,8 +4931,8 @@
               "name": "groups_of",
               "kind": "function/method",
               "lines": [
-                238,
-                249
+                242,
+                253
               ],
               "description": "Порядок групп раздела: сначала прокурор, затем «каждый сотрудник»."
             },
@@ -4941,8 +4941,8 @@
               "name": "documents_in_group",
               "kind": "function/method",
               "lines": [
-                252,
-                256
+                256,
+                260
               ],
               "description": "Документы одной группы раздела — в порядке каталога."
             },
@@ -4951,8 +4951,8 @@
               "name": "needs_divider",
               "kind": "function/method",
               "lines": [
-                259,
-                267
+                263,
+                271
               ],
               "description": "Нужна ли черта между группами раздела (решение `line_with_captions`)."
             },
@@ -4961,8 +4961,8 @@
               "name": "department_for_action",
               "kind": "function/method",
               "lines": [
-                270,
-                282
+                274,
+                286
               ],
               "description": "Ведомство, жёстко привязанное к разделу (решение `two_histories`)."
             },
@@ -4971,8 +4971,8 @@
               "name": "organization_of_department",
               "kind": "function/method",
               "lines": [
-                285,
-                296
+                289,
+                300
               ],
               "description": "Раздел, которому принадлежит ведомство: LSPD -> lspd, LSCSD -> sheriff."
             }
@@ -5144,7 +5144,7 @@
               "kind": "configuration",
               "lines": [
                 109,
-                208
+                212
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             },
@@ -5153,8 +5153,8 @@
               "name": "Константы и настройки #18",
               "kind": "configuration",
               "lines": [
-                211,
-                211
+                215,
+                215
               ],
               "description": "Значения уровня модуля и таблицы конфигурации."
             }
@@ -16472,13 +16472,13 @@
             },
             {
               "level": 2,
-              "name": "MainWindow._on_gov_universal_case_requested",
+              "name": "MainWindow._on_universal_case_requested",
               "kind": "function/method",
               "lines": [
                 12428,
                 12461
               ],
-              "description": "Open the unified workflow from a completed source-chain document."
+              "description": "Open the unified workflow from a completed Government or IB step."
             },
             {
               "level": 2,
@@ -34408,11 +34408,75 @@
         },
         {
           "level": 1,
+          "name": "test_universal_case_routes_v113.py",
+          "path": "tests/test_universal_case_routes_v113.py",
+          "lines": [
+            1,
+            18
+          ],
+          "description": "Обработчик «участок кода» в составе приложения.",
+          "level_2_callables": [
+            {
+              "level": 2,
+              "name": "UniversalCaseRouteTests.test_universal_case_is_available_from_government_and_fib",
+              "kind": "function/method",
+              "lines": [
+                9,
+                14
+              ],
+              "description": "Обработчик «test universal case is available from government and fib» в составе приложения."
+            }
+          ],
+          "level_3_fragments": [
+            {
+              "level": 3,
+              "name": "Импорты #1",
+              "kind": "imports",
+              "lines": [
+                1,
+                1
+              ],
+              "description": "Подключение библиотек и внутренних модулей."
+            },
+            {
+              "level": 3,
+              "name": "Импорты #2",
+              "kind": "imports",
+              "lines": [
+                3,
+                3
+              ],
+              "description": "Подключение библиотек и внутренних модулей."
+            },
+            {
+              "level": 3,
+              "name": "Импорты #3",
+              "kind": "imports",
+              "lines": [
+                5,
+                5
+              ],
+              "description": "Подключение библиотек и внутренних модулей."
+            },
+            {
+              "level": 3,
+              "name": "Точка входа #4",
+              "kind": "entrypoint",
+              "lines": [
+                17,
+                18
+              ],
+              "description": "Запуск приложения при непосредственном вызове файла."
+            }
+          ]
+        },
+        {
+          "level": 1,
           "name": "test_universal_case_v113.py",
           "path": "tests/test_universal_case_v113.py",
           "lines": [
             1,
-            174
+            192
           ],
           "description": "Обработчик «участок кода» в составе приложения.",
           "level_2_callables": [
@@ -34508,11 +34572,21 @@
             },
             {
               "level": 2,
-              "name": "UniversalCaseModelTests.test_case_store_round_trips_only_universal_schema",
+              "name": "UniversalCaseModelTests.test_origin_lookup_scopes_overlapping_case_numbers_by_mode",
               "kind": "function/method",
               "lines": [
                 155,
-                170
+                171
+              ],
+              "description": "Обработчик «test origin lookup scopes overlapping case numbers by mode» в составе приложения."
+            },
+            {
+              "level": 2,
+              "name": "UniversalCaseModelTests.test_case_store_round_trips_only_universal_schema",
+              "kind": "function/method",
+              "lines": [
+                173,
+                188
               ],
               "description": "Обработчик «test case store round trips only universal schema» в составе приложения."
             }
@@ -34553,8 +34627,8 @@
               "name": "Точка входа #4",
               "kind": "entrypoint",
               "lines": [
-                173,
-                174
+                191,
+                192
               ],
               "description": "Запуск приложения при непосредственном вызове файла."
             }
@@ -36806,7 +36880,7 @@
           "path": "universal_case.py",
           "lines": [
             1,
-            625
+            635
           ],
           "description": "Новая модель единого дела: участники, отдельные позиции, фактические ревизии, общий DJA и lifecycle-gates.",
           "level_2_callables": [
@@ -37172,11 +37246,21 @@
             },
             {
               "level": 2,
+              "name": "UniversalCaseStore.find_by_origin",
+              "kind": "function/method",
+              "lines": [
+                555,
+                563
+              ],
+              "description": "Find by source identity and domain/mode; Government and IB counters may overlap."
+            },
+            {
+              "level": 2,
               "name": "DJASequenceRegistry.__init__",
               "kind": "function/method",
               "lines": [
-                559,
-                561
+                569,
+                571
               ],
               "description": "Обработчик «init» в составе приложения."
             },
@@ -37185,8 +37269,8 @@
               "name": "DJASequenceRegistry.reserve",
               "kind": "function/method",
               "lines": [
-                563,
-                625
+                573,
+                635
               ],
               "description": "Обработчик «reserve» в составе приложения."
             }
