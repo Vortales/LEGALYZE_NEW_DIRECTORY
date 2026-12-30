@@ -3,11 +3,10 @@
 Задача пользователя: описать ситуацию и доказательства, приложить ссылки —
 и получить готовое обращение в Офис Генерального прокурора в виде BB-кода.
 
-Окно держит тот же принцип, что и постановления (v56–v59): **всё, что написал
-оператор, — это вход для ИИ**. Текст обращения пишет только ИИ; окно
-показывает его ответ, проверяет обязательные пункты формы (ч. 4 ст. 8
-Закона об ОГП и перечень
-Регламента подачи обращений) и отдаёт текст в буфер обмена.
+Окно передаёт сведения анкеты в заявку, показывает полученный проект и
+позволяет скопировать его. Оно не проверяет юридическую полноту и не
+подтверждает соответствие формы: оператор сверяет проект с нормативными PDF,
+фактически приложенными к текущему делу.
 
 Постоянные реквизиты (телефон, почта, Discord, адрес) подставляются из
 «Шаблон» — замечание пользователя: «а если в Шаблон не заполнено, то уже
@@ -225,9 +224,11 @@ class OgpAppealDialog(QDialog):
         left.addWidget(self.fields["representative"])
 
         left.addWidget(self._label(
-            "2. Предмет обращения (Регламент подачи обращений)", "Section"))
+            "2. Предмет обращения (по нормативному PDF текущего дела)", "Section"))
         self.fields["category"] = StableComboBox()
-        self.fields["category"].addItem("— выберите формулировку —")
+        self.fields["category"].setEditable(True)
+        self.fields["category"].setPlaceholderText(
+            "Укажите формулировку только после проверки нормативного PDF")
         for item in appeal_mod.CATEGORIES:
             self.fields["category"].addItem(item)
         left.addWidget(self.fields["category"])
@@ -347,12 +348,13 @@ class OgpAppealDialog(QDialog):
         self._refresh_subject()
 
     def _refresh_subject(self) -> None:
-        """Тема форума по ч. 2/ч. 3 ст. 6: зависит от того, кто нарушитель."""
+        """Show a neutral draft subject without asserting the required format."""
         name = self.fields["applicant"].text().strip()
         org = self.fields["offender_org"].text().strip().lower()
         against_officer = "огп" in org or "прокурат" in org
         self.subject_value = appeal_mod.subject_for(name, against_officer)
-        self.missing_hint.setText(self.subject_value)
+        self.missing_hint.setText(
+            "Черновая тема (проверьте по PDF): " + self.subject_value)
 
     def _refresh_buttons(self) -> None:
         has_result = bool(self.generated.strip())
@@ -402,7 +404,10 @@ class OgpAppealDialog(QDialog):
                     + ", ".join(mark for _key, mark in missing) + ".")
         elif notes and notes.lower() not in ("нет", "нет."):
             tail = f" ИИ отметил: {notes}"
-        self.status.setText("Обращение получено и проверено по форме." + tail)
+        self.status.setText(
+            "Черновик получен. Юридическая полнота этим окном не "
+            "подтверждена; сверьте выводы и реквизиты с нормативными PDF "
+            "текущего дела." + tail)
         self._refresh_buttons()
 
     def copy_result(self) -> None:

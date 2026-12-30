@@ -7816,27 +7816,8 @@ class MainWindow(QMainWindow):
         return Path(__file__).resolve().parent
 
     def _document_regulation(self):
-        """Локальная копия устава — обычно её нет (v78).
-
-        Решение пользователя: «Удали data/reestr, устав есть в .pdf файле как
-        для LSPD так и для LSCSD». Уставы ведомств лежат в слое 3 файла базы
-        (`основной источник комплекта` → `ЗБ.pdf`), который прикладывается к каждой
-        заявке, а норму и вилку взысканий по нему называет ИИ. Клиент базу не
-        разбирает (решение v74), поэтому папка `data/reestr` из продукта
-        удалена и функция возвращает `None`: окно IAD показывает нейтральную
-        подсказку, а проверка пунктов по локальному уставу не выполняется.
-
-        Если пользователь сам положит JSON устава в `data/reestr`, он будет
-        прочитан — прежний порядок сохранён.
-        """
-        if not hasattr(self, "_doc_regulation_cache"):
-            path = pdoc.default_regulation_path(self._program_dir() / "data")
-            self._doc_regulation_cache = pdoc.Regulation(path) if path else None
-            diag.event("documents.regulation", loaded=bool(path),
-                       title=(self._doc_regulation_cache.title
-                              if self._doc_regulation_cache else ""),
-                       reason=("" if path else "charter_in_base_file"))
-        return self._doc_regulation_cache
+        """No local legal registry; current-case normative PDFs are authoritative."""
+        return None
 
     def _document_history(self, department_key: str = ""):
         """История постановлений IAD ведомства (v41: своя папка вида; v78: своя

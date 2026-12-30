@@ -392,14 +392,15 @@ class PostanovlenieDialog(QDialog):
         optional_head.addWidget(self._label("Нарушение и взыскание (необязательно)", "Section"))
         optional_head.addStretch()
         self.violation_hint = self._label(
-            "Не заполняйте — ИИ подберёт взыскание по тяжести проступка и нормы",
+            "Не указывайте квалификацию или меру без сверки с приложенным нормативным PDF",
             "Caption")
         optional_head.addWidget(self.violation_hint)
         outer.addLayout(optional_head)
 
         violation = self._compact(QFormLayout())
         self.fields["violation_act"] = self._input(self.profile.charter)
-        self.fields["violation_clause"] = self._input("например: 3.1 (если знаете пункт)")
+        self.fields["violation_clause"] = self._input(
+            "Точные реквизиты из PDF; пример формата: статья X, часть Y (не норма)")
         # v78 (решение пользователя `ai_only`): список взысканий в окне не
         # предлагается — поле осталось свободным текстом. Перечень видов и
         # вилку по пунктам задаёт устав ведомства в слое 3 файла базы
@@ -410,15 +411,15 @@ class PostanovlenieDialog(QDialog):
         self.cb_penalty.setEditable(True)
         self.cb_penalty.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
         self.cb_penalty.lineEdit().setPlaceholderText(
-            "например: строгий выговор — или оставьте пустым, решит ИИ")
+            "Точная формулировка из нормативного PDF; пример — не значение нормы")
         self.cb_penalty.currentTextChanged.connect(lambda text: self._set_field("penalty", text))
         violation.addRow(self._field_label("Нарушенный акт"), self.fields["violation_act"])
         violation.addRow(self._field_label("Пункт / статья"), self.fields["violation_clause"])
         # v33: основание шире устава — УК, процессуальные кодексы, иные акты.
         self.texts["legal_basis"] = QPlainTextEdit()
         self.texts["legal_basis"].setPlaceholderText(
-            "Другие нормы «в части касающейся»: статьи УК, процессуального "
-            "кодекса, КоАП, иных актов (необязательно — ИИ подберёт сам).")
+            "Правовое основание и точные реквизиты из нормативного PDF текущего дела; "
+            "если PDF отсутствует или норма не найдена — не угадывать, указать пробел")
         self.texts["legal_basis"].setFixedHeight(56)
         self.texts["legal_basis"].textChanged.connect(
             lambda: self._set_field("legal_basis", self.texts["legal_basis"].toPlainText()))

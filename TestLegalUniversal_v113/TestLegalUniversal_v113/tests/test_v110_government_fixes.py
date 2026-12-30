@@ -139,7 +139,8 @@ class GovernmentV110FixTests(unittest.TestCase):
         parsed = gov_docs.parse_gov_answer(answer)
         self.assertIsNotNone(parsed)
         self.assertEqual(parsed.printed_title, "Ордер AS")
-        self.assertEqual(parsed.doc_type, gov_docs.GOV_DOC_TYPES[0])
+        self.assertEqual(parsed.doc_type, "")
+        self.assertEqual(parsed.title(), "Вид решения не установлен")
         self.assertIn("Ордер AS", parsed.to_document_txt())
 
 

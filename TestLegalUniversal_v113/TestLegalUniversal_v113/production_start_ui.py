@@ -62,16 +62,16 @@ class ProductionStartDialog(QDialog):
         self.event_summary.setPlaceholderText(
             "Кратко изложите установленное событие и связь с исходным документом")
         self.basis_source = QLineEdit()
-        self.basis_source.setPlaceholderText("Источник правовой нормы")
+        self.basis_source.setPlaceholderText("Название нормативного PDF, приложенного к текущему делу")
         self.basis_citation = QLineEdit()
-        self.basis_citation.setPlaceholderText("Точная статья / часть / пункт")
+        self.basis_citation.setPlaceholderText("Точные реквизиты, дословно из PDF; пример формата: статья X, часть Y")
         self.basis_rule = QPlainTextEdit()
         self.basis_rule.setPlaceholderText(
-            "Какое правило применимо к этому производству и почему")
+            "Содержание применимого правила по приложенному PDF; если не найдено — не угадывать, указать пробел")
         self.articles = QPlainTextEdit()
         self.articles.setPlaceholderText(
-            "Административные статьи: одна точная статья/часть на строку; "
-            "все статьи этого эпизода войдут в одно дело")
+            "Реквизиты административных норм — только из PDF текущего дела, "
+            "одна подтверждённая норма на строку; не угадывать/не переносить примеры")
         self.articles.setMaximumHeight(72)
         self.facts = QPlainTextEdit()
         self.facts.setPlaceholderText(

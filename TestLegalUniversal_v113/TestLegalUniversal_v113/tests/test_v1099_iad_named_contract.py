@@ -86,9 +86,9 @@ class IadNamedContractTests(unittest.TestCase):
         original_kind = doc.kind()
         doc.doc_title = "Снять дисциплинарное взыскание и закрыть проверку"
         self.assertEqual(doc.kind(), original_kind)
-        points = " ".join(doc.decision_points())
-        self.assertIn("Назначить сотруднику", points)
-        self.assertNotIn("снять дисциплинарное взыскание", points.casefold())
+        # A missing AI decision must not be reconstructed from cached legal
+        # assumptions merely because the stable action kind is known.
+        self.assertEqual(doc.decision_points(), [])
 
     def test_generated_request_does_not_contain_answer_trigger_markers(self):
         request = self.make_base().to_chat_txt()
