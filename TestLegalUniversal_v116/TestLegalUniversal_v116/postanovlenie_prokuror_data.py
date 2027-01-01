@@ -3334,6 +3334,12 @@ class PostanovlenieProkurora:
         elif self.get("violation_act"):
             parts.append(self.get("violation_act"))
         legal = self.get("legal_basis")
+        established = self.facts_text()
+        if legal and _key(legal) and _key(legal) in _key(established):
+            # A verbatim basis sentence extracted from «УСТАНОВИЛ» is stored
+            # in the structured field for validation/history, but is already
+            # printed there. Do not duplicate the same wording in the form.
+            legal = ""
         if legal:
             # v51 (п.1): «Нормативное основание» из ответа ИИ — несколько
             # норм через «;». Раньше вся строка печаталась одним куском, и
@@ -4956,6 +4962,43 @@ def _extract_ai_preamble_basis(text: str) -> str:
     return value.strip(" ,;.")
 
 
+def _extract_ai_narrative_legal_basis(text: str) -> str:
+    """Mirror explicit legal-citation sentences into the structured basis field.
+
+    Some answers put exact, PDF-attributed legal grounds in «УСТАНОВИЛ» but
+    omit the separate «Правовое основание» field. Preserve those sentences
+    verbatim as metadata; do not move them into the preamble or rewrite their
+    legal meaning. Rendering suppresses a duplicate copy when the sentences
+    are already present in the narrative.
+    """
+    raw = str(text or "")
+    if not raw.strip():
+        return ""
+    # Periods in conventional citation abbreviations are not sentence ends.
+    protected = re.sub(
+        r"\b(ст|ч|п|гл|пп|чч)\.",
+        lambda match: match.group(1) + "\ue000", raw,
+        flags=re.IGNORECASE)
+    chunks = re.split(r"(?<=[.!?])\s+", protected)
+    chunks = [chunk.replace("\ue000", ".").strip() for chunk in chunks]
+    cue = re.compile(
+        r"\b(?:в\s+соответствии\s+(?:с|со)|в\s+силу|на\s+основании|"
+        r"руководствуясь)\b", re.IGNORECASE)
+    citation = re.compile(
+        r"\b(?:стат(?:ья|ьи|ье|ью|ей|ьей|ьям|ьями)|ст\.|глав[а-яё]*|гл\.|"
+        r"пункт[а-яё]*|п\.|част[а-яё]*|ч\.|закон[а-яё]*|"
+        r"кодекс[а-яё]*|регламент[а-яё]*|устав[а-яё]*|"
+        r"конституц[а-яё]*)", re.IGNORECASE)
+    selected = []
+    for chunk in chunks:
+        if not cue.search(chunk) or not citation.search(chunk):
+            continue
+        value = re.sub(r"\s+", " ", strip_markdown(chunk)).strip()
+        if value and value not in selected:
+            selected.append(value)
+    return "\n".join(selected)
+
+
 def parse_gov_answer(answer_text: str, base_doc: PostanovlenieProkurora | None = None, base=None):
     """Достаёт постановление Прокурора из ответа ИИ.
 
@@ -5213,6 +5256,11 @@ def parse_gov_answer(answer_text: str, base_doc: PostanovlenieProkurora | None =
                 "до проверки и восстановления текста.")
         established = clean_established(raw_established)
         doc.established = fix_gov_typos(established)
+        if not doc.get("legal_basis"):
+            # The model occasionally follows the requested legal citation in
+            # its reasoning but omits the dedicated field. Mirror only exact
+            # citation-bearing sentences; do not infer or alter a norm.
+            doc.legal_basis = _extract_ai_narrative_legal_basis(doc.established)
     if free_lines:
         joined = "\n".join(free_lines).strip()
         if not doc.get("situation"):

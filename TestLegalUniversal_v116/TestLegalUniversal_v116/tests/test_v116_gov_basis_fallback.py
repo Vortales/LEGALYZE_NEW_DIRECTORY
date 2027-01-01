@@ -1,0 +1,51 @@
+import gov_modes
+import postanovlenie_prokuror_data as gov_documents
+
+
+def test_basis_in_reasoning_is_structured_without_moving_or_duplicating_text():
+    first = (
+        "В соответствии со статьей 8 Закона об ОГП, а также положениями "
+        "главы I и главы II Регламента подачи обращений, обращение "
+        "подлежит принятию к производству.")
+    second = (
+        "Кроме того, на основании пункта 4 части 1 статьи 32 "
+        "Процессуального кодекса сотрудник обязан сохранить материалы.")
+    response = (
+        "===ПОСТАНОВЛЕНИЕ===\n"
+        "Название документа: Постановление о принятии обращения\n"
+        "УСТАНОВИЛ:\n"
+        "Обращение рассмотрено. " + first + " " + second + "\n"
+        "ПОСТАНОВИЛ:\nПринять обращение к производству.\n"
+        "===КОНЕЦ ПОСТАНОВЛЕНИЯ===")
+    base = gov_documents.PostanovlenieProkurora(
+        doc_type="Постановление о принятии обращения",
+        gov_mode=gov_modes.MODE_REVIEW,
+        author_name="Прокурор",
+        applicant_name="Заявитель",
+        appeal_date="01.01.2027",
+    )
+
+    doc = gov_documents.parse_gov_answer(response, base_doc=base)
+
+    assert doc is not None
+    assert doc.legal_basis == first + "\n" + second
+    assert doc.preamble_basis == ""
+    assert first in doc.facts_text() and second in doc.facts_text()
+    assert doc.basis_text() == ""
+    rendered = doc.to_document_txt()
+    assert rendered.count(first) == 1
+    assert rendered.count(second) == 1
+    assert "Правовая оценка и основание:" not in rendered
+    assert not any("основание не указано" in issue.lower()
+                   for issue in gov_documents.check_gov_document(doc))
+
+
+def test_narrative_reference_without_explicit_legal_basis_cue_is_not_promoted():
+    response = (
+        "УСТАНОВИЛ:\nОбращение соответствует статье 8 Закона.\n"
+        "ПОСТАНОВИЛ:\nПринять обращение к производству.")
+    doc = gov_documents.parse_gov_answer(response)
+
+    assert doc is not None
+    assert doc.legal_basis == ""
+    assert doc.preamble_basis == ""

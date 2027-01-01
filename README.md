@@ -6,7 +6,7 @@
 
 - [README приложения v116](TestLegalUniversal_v116/TestLegalUniversal_v116/README.md)
 - [CHANGELOG v116](TestLegalUniversal_v116/TestLegalUniversal_v116/CHANGELOG_v116.md)
-- [Архив исходников v116](TestLegalUniversal_v116_source.zip) — 215 файлов, 38,837,740 байт; SHA-256: `c4b4dd28cf3ca3e05bb0a183b55ee104a5cbd865e791c22c28ac8d1f40822ac6`. Архив сформирован только из v116, без тестовых материалов дела, кэшей и `Memphis.enc`.
+- [Архив исходников v116](TestLegalUniversal_v116_source.zip) — 217 файлов, 38,814,084 байта; SHA-256: `19cc0474c53974f5b7dba4ccff4fc7d9dd99671e0ea54368a8ab12f5dd9e04b2`. Архив сформирован только из v116, без материалов архива дела, кэшей и `Memphis.enc`.
 - AG-I-27 контрольный журнал находится локально в папке проекта и не включается в публикацию: он содержит исходные детали дела.
 - [Исторический README v115](TestLegalUniversal_v115/TestLegalUniversal_v115/README.md), [CHANGELOG v115](TestLegalUniversal_v115/TestLegalUniversal_v115/CHANGELOG_v115.md), [архив исходников v115](TestLegalUniversal_v115_source.zip), [README v114](TestLegalUniversal_v114/TestLegalUniversal_v114/README.md) и [архив v114](TestLegalUniversal_v114_source.zip) сохранены без изменений.
 
@@ -37,7 +37,7 @@ v116 также содержит fail-closed проверку полномочи
 
 ## Проверки и ограничения
 
-Для v116 полный набор pytest: **232 passed, 1 skipped, 168 subtests passed**; `python -m compileall -q .` прошёл. Исторический suite v115: **188 passed, 1 skipped, 168 subtests passed**. GUI-клики, Windows/Nuitka-сборка, живой AI-чат, визуальная приёмка HTML/PDF и юридическая экспертиза не выполнялись; исходники не считать собранным или юридически проверенным продуктом.
+Для v116 полный набор pytest: **236 passed, 1 skipped, 168 subtests passed**; `python -m compileall -q .` прошёл. Исторический suite v115: **188 passed, 1 skipped, 168 subtests passed**. GUI-клики, Windows/Nuitka-сборка, живой AI-чат, визуальная приёмка HTML/PDF и юридическая экспертиза не выполнялись; исходники не считать собранным или юридически проверенным продуктом.
 
 Метаданные приложения унаследованы (`CURRENT_VERSION=2.51.18`, `RELEASE_DATE=2026-12-27`); эта дата позже даты подготовки записи и не подтверждает дату фактического выпуска. Текущий результат — архив исходников, не собранное приложение.
 

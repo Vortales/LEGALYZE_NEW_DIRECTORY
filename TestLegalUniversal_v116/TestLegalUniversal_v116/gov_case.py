@@ -4306,10 +4306,11 @@ class GovCaseStore:
     файлы для заявок»).
     """
 
-    def __init__(self, root, mode: str = ""):
+    def __init__(self, root, mode: str = "", *, create_root: bool = True):
         self.mode = modes.normalize(mode)
         self.root = Path(root) / modes.cases_dir(self.mode)
-        self.root.mkdir(parents=True, exist_ok=True)
+        if create_root:
+            self.root.mkdir(parents=True, exist_ok=True)
 
     def folder(self, number: str) -> Path:
         safe = re.sub(r"[^\w\-.]", "_", str(number or "").strip()) or "без-номера"
@@ -4855,8 +4856,11 @@ class GovCaseStore:
         result = []
         data_root = self.root.parent
         for route in related_modes:
+            # This is a read-only cross-mode scan. Constructing the related
+            # store must not create an empty sibling folder merely to inspect
+            # its existing records (notably cases_ib_review).
             manager = (self if route == self.mode else
-                       GovCaseStore(data_root, route))
+                       GovCaseStore(data_root, route, create_root=False))
             for case in manager.items():
                 if (route == self.mode and skip
                         and str(case.number or "") == skip):
