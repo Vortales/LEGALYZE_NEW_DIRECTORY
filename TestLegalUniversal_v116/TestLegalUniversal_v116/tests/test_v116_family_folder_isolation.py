@@ -154,3 +154,51 @@ def test_pending_ogp_route_state_changes_only_for_ib_appeal():
         == gov_case.INTAKE_REDIRECTED
     assert gov_case.ib_pending_route_result(ib_situation, redirected)["state"] \
         == gov_case.INTAKE_REDIRECTED
+
+
+def test_situation_chain_count_instruction_is_consistent_across_organizations():
+    for mode in (gov_modes.MODE_DECREE, gov_modes.MODE_IB_SITUATION):
+        case = gov_case.GovCase(number="0001", mode=mode,
+                                appeal_raw="Situation description")
+        request = gov_case.gap_request(case)
+        assert "столько вариантов, сколько объективно обосновано — от одного" in request
+        assert "Вариантов — не менее двух" not in request
+
+
+def test_fact_source_json_contract_is_present_on_all_question_paths():
+    marker = gov_case.EVIDENCE_BLOCK_START
+    closing = gov_case.EVIDENCE_BLOCK_END
+    for mode, _ in MODES_AND_FOLDERS:
+        case = gov_case.GovCase(number="0001", mode=mode,
+                                appeal_raw="Sample facts")
+        request = gov_case.clarify_request(case, "1")
+        assert marker in request and closing in request
+
+    review = gov_case.GovCase(number="0001", mode=gov_modes.MODE_REVIEW,
+                              appeal_raw="Sample appeal")
+    intake_questions = gov_case.intake_clarify_request(review, "review")
+    assert marker in intake_questions and closing in intake_questions
+
+    for mode in (gov_modes.MODE_DECREE, gov_modes.MODE_IB_SITUATION):
+        case = gov_case.GovCase(number="0001", mode=mode,
+                                appeal_raw="Sample situation")
+        first_round = gov_case.gap_request(case, round2=False)
+        chains_only = gov_case.gap_request(case, round2=True)
+        assert marker in first_round and closing in first_round
+        assert marker not in chains_only and closing not in chains_only
+
+    for mode, _ in MODES_AND_FOLDERS:
+        case = gov_case.GovCase(
+            number="0001", mode=mode, appeal_raw="Sample facts", adaptive=True,
+            work_plan=[{"n": 1, "kind": "collect", "title": "Установить событие"}],
+            work_chains=[{"letter": "A", "title": "План",
+                          "steps": [{"n": 1, "kind": "collect",
+                                     "title": "Установить событие"}],
+                          "nodes": {}}], work_letter="A")
+        answer = (marker + '[{"key":"event","value":"сообщено событие",'
+                  '"status":"reported","source":"текст материала"}]'
+                  + closing + "\n===УТОЧНЕНИЕ ЭТАПА===\n"
+                  "1. Когда произошло событие?\n===КОНЕЦ УТОЧНЕНИЯ===")
+        applied = case.apply_clarify_answer("1", answer, raw=answer)
+        assert len(applied["questions"]) == 1
+        assert case.clarify_node("1")["evidence_facts"][0]["status"] == "reported"

@@ -49,3 +49,27 @@ def test_narrative_reference_without_explicit_legal_basis_cue_is_not_promoted():
     assert doc is not None
     assert doc.legal_basis == ""
     assert doc.preamble_basis == ""
+
+
+def test_structural_basis_fallback_is_shared_by_all_four_modes():
+    # Synthetic citation text verifies parser parity only; it is not a legal
+    # assertion and is not an instruction to reuse substantive wording.
+    citation = (
+        "В соответствии со статьей 8 условного кодекса, "
+        "действие подлежит рассмотрению.")
+    response = (
+        "===ПОСТАНОВЛЕНИЕ===\n"
+        "Название документа: О проверке\n"
+        "УСТАНОВИЛ:\n" + citation + "\n"
+        "ПОСТАНОВИЛ:\nПродолжить проверку.\n"
+        "===КОНЕЦ ПОСТАНОВЛЕНИЯ===")
+
+    for mode in (gov_modes.MODE_REVIEW, gov_modes.MODE_DECREE,
+                 gov_modes.MODE_IB_REVIEW, gov_modes.MODE_IB_SITUATION):
+        base = gov_documents.PostanovlenieProkurora(gov_mode=mode)
+        doc = gov_documents.parse_gov_answer(response, base_doc=base)
+
+        assert doc is not None
+        assert doc.legal_basis == citation
+        assert citation in doc.facts_text()
+        assert doc.to_document_txt().count(citation) == 1

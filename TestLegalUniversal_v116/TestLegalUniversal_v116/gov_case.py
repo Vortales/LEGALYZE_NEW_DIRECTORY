@@ -4227,6 +4227,24 @@ EVIDENCE_STATUSES = frozenset({
 })
 
 
+def evidence_facts_prompt_lines() -> list[str]:
+    """Shared machine-readable fact/status/source contract for clarification prompts."""
+    return [
+        "ОБЯЗАТЕЛЬНО верни рядом с вопросами отдельный машинный блок "
+        "существенных фактов в точном формате ниже. Для каждого факта "
+        "укажи статус reported / confirmed / unknown / no_material / "
+        "declined / no_response / disputed / refuted. Для confirmed "
+        "обязательно укажи конкретный source (документ, файл, ссылка, "
+        "страница, запись или тайм-код); одного слова «подтверждено» мало. "
+        "Молчание не трактуй как ответ. Если существенных фактов пока "
+        "нет, верни пустой JSON-массив.",
+        EVIDENCE_BLOCK_START,
+        "[{\"key\":\"краткий ключ\",\"value\":\"факт\","
+        "\"status\":\"reported\",\"source\":\"источник или пусто\"}]",
+        EVIDENCE_BLOCK_END,
+    ]
+
+
 def answer_line(chosen, own: str = "") -> str:
     """Строка ответа прокурора на вопрос раунда (v68).
 
@@ -5590,6 +5608,11 @@ def gap_request(case: GovCase, prosecutor: str = "",
             "===КОНЕЦ ЦЕПОЧЕК===.",
             "",
         ]
+        lines.append(
+            "Если ты вернул блок уточняющих вопросов, обязательно добавь рядом "
+            "машинный блок существенных фактов в точном формате ниже. Если "
+            "ответ содержит только цепочки, JSON-блок не добавляй.")
+        lines.extend(evidence_facts_prompt_lines())
     lines += [
         ("Блок вариантов цепочки напечатай строго этими маркерами: "
          "===ЦЕПОЧКИ ЭТАПА 2===, затем по варианту — строка "
@@ -5599,8 +5622,8 @@ def gap_request(case: GovCase, prosecutor: str = "",
          + ("Предложи столько вариантов, сколько объективно обосновано — от одного; "
             "каждый шаг должен быть действием Intelligence Branch с его целью."
             if ib_mode else
-            "Вариантов — не менее двух; шаг цепочки — постановление прокурора с "
-            "его целью.")),
+            "Предложи столько вариантов, сколько объективно обосновано — от одного; "
+            "шаг цепочки — постановление прокурора с его целью.")),
         "",
         "НОРМЫ — В ПРИЛОЖЁННОМ ФАЙЛЕ: законодательная база штата во вложении; "
         "номера норм называй только по нему, не по памяти.",
@@ -7513,6 +7536,7 @@ def intake_clarify_request(case: GovCase, mode: str = "",
         f"документе одинаково, а если {actor_nom} дату не дал — оборот «от …» не "
         "печатается нигде.",
     ]
+    lines.extend(evidence_facts_prompt_lines())
     return "\n".join(lines)
 
 
@@ -7883,18 +7907,7 @@ def clarify_request(case: GovCase, kind, prosecutor: str = "",
                  "сведение (документ, дата, номер, лицо, полномочие, результат "
                  "действия, норма). Не спрашивай то, что уже есть в сведениях "
                  "по делу.")
-    lines.append("ОБЯЗАТЕЛЬНО верни рядом с вопросами отдельный машинный блок "
-                 "существенных фактов в точном формате ниже. Для каждого факта "
-                 "укажи статус reported / confirmed / unknown / no_material / "
-                 "declined / no_response / disputed / refuted. Для confirmed "
-                 "обязательно укажи конкретный source (документ, файл, ссылка, "
-                 "страница, запись или тайм-код); одного слова «подтверждено» мало. "
-                 "Молчание не трактуй как ответ. Если существенных фактов пока "
-                 "нет, верни пустой JSON-массив.")
-    lines.append(EVIDENCE_BLOCK_START)
-    lines.append("[{\"key\":\"краткий ключ\",\"value\":\"факт\","
-                 "\"status\":\"reported\",\"source\":\"источник или пусто\"}]")
-    lines.append(EVIDENCE_BLOCK_END)
+    lines.extend(evidence_facts_prompt_lines())
     # Every transition gets one explicit, node-scoped check on whether more
     # action is needed. Keep it out of the initial route/intake question and do
     # not repeat a gate already asked in this node's saved clarification rounds.

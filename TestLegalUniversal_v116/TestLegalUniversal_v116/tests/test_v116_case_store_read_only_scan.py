@@ -21,3 +21,20 @@ def test_read_only_store_can_scan_missing_root_without_creating_it(tmp_path):
 
     assert ib.items() == []
     assert not ib.root.exists()
+
+
+def test_cross_family_number_scans_never_create_sibling_roots(tmp_path):
+    related = {
+        gov_modes.MODE_REVIEW: gov_modes.MODE_IB_REVIEW,
+        gov_modes.MODE_IB_REVIEW: gov_modes.MODE_REVIEW,
+        gov_modes.MODE_DECREE: gov_modes.MODE_IB_SITUATION,
+        gov_modes.MODE_IB_SITUATION: gov_modes.MODE_DECREE,
+    }
+    for mode, sibling_mode in related.items():
+        root = tmp_path / mode
+        store = gov_case.GovCaseStore(root, mode)
+        sibling_root = root / gov_modes.cases_dir(sibling_mode)
+
+        assert not sibling_root.exists()
+        assert store.used_doc_bases() == []
+        assert not sibling_root.exists()
