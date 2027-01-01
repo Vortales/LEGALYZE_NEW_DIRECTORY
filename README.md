@@ -2,15 +2,13 @@
 
 ## Актуальная рабочая копия
 
-Последняя рабочая копия исходников приложения в этой ветке — **TestLegalUniversal v115**, созданная отдельно на базе v114. Исторические версии и архивы не перезаписывались. v115 — исходники, а не готовая Windows/Nuitka-сборка.
+Текущая версия исходников в этой ветке — **TestLegalUniversal v116**, отдельная копия на базе v115. Исторические версии v115 и старше не перезаписывались. v116 — исходники, а не проверенная Windows/Nuitka-сборка.
 
-- [README приложения v115](TestLegalUniversal_v115/TestLegalUniversal_v115/README.md)
-- [Рабочая карта v115](TestLegalUniversal_v115/README_рабочая_копия.md)
-- [CHANGELOG v115](TestLegalUniversal_v115/TestLegalUniversal_v115/CHANGELOG_v115.md)
-- [Индекс маршрутов v115](TestLegalUniversal_v115/TestLegalUniversal_v115/route_index.md) и [JSON-индекс](TestLegalUniversal_v115/TestLegalUniversal_v115/route_index.json)
-- [Команда сборки Windows/Nuitka](TestLegalUniversal_v115/TestLegalUniversal_v115/СБОРКА_NUITKA.txt)
-- [Архив исходников v115](TestLegalUniversal_v115_source.zip) — около 38 MB, без `.venv`, кэшей и байткода Python; SHA-256: `64db979b3aed84960d7cf4fcfe9eabee5eed3e5d5132fce7bb92724b05b3d91c`.
-- [Исторический README v114](TestLegalUniversal_v114/TestLegalUniversal_v114/README.md) и [архив v114](TestLegalUniversal_v114_source.zip) сохранены без изменений.
+- [README приложения v116](TestLegalUniversal_v116/TestLegalUniversal_v116/README.md)
+- [CHANGELOG v116](TestLegalUniversal_v116/TestLegalUniversal_v116/CHANGELOG_v116.md)
+- [Архив исходников v116](TestLegalUniversal_v116_source.zip) — 215 файлов, 38,836,751 байт; SHA-256: `bdf29560012f810d48babcd7635f58154b2d3210940b2e34465b4a7d87435255`. Архив сформирован только из v116, без тестовых материалов дела, кэшей и `Memphis.enc`.
+- AG-I-27 контрольный журнал находится локально в папке проекта и не включается в публикацию: он содержит исходные детали дела.
+- [Исторический README v115](TestLegalUniversal_v115/TestLegalUniversal_v115/README.md), [CHANGELOG v115](TestLegalUniversal_v115/TestLegalUniversal_v115/CHANGELOG_v115.md), [архив исходников v115](TestLegalUniversal_v115_source.zip), [README v114](TestLegalUniversal_v114/TestLegalUniversal_v114/README.md) и [архив v114](TestLegalUniversal_v114_source.zip) сохранены без изменений.
 
 ## Существенные изменения v115
 
@@ -18,26 +16,28 @@
 
 Старые данные v114 совместимы: прежнее поле/заголовок V остаётся нейтральными решениями и не становится автоматически обвинительным заключением. В шаблоне обвинительного заключения предусмотрено «УТВЕРЖДАЮ» в начале, подпись составителя итогового HTML остаётся в конце.
 
-## Runtime-инструкции v115
+## Runtime-инструкции v116
 
 `instruction_standard.txt` — редакционный стандарт автора, **не runtime-файл** и не прикладывается приложением к запросам. Актуальные runtime-инструкции перечислены по семействам:
 
-- Government: [общая](TestLegalUniversal_v115/TestLegalUniversal_v115/data/instructions/gov_common.txt), [обращение](TestLegalUniversal_v115/TestLegalUniversal_v115/data/instructions/gov_review.txt), [ситуация/постановление](TestLegalUniversal_v115/TestLegalUniversal_v115/data/instructions/gov_decree.txt).
-- IB: [общая](TestLegalUniversal_v115/TestLegalUniversal_v115/data/instructions/ib_common.txt), [обращение](TestLegalUniversal_v115/TestLegalUniversal_v115/data/instructions/ib_review.txt), [ситуация/постановление](TestLegalUniversal_v115/TestLegalUniversal_v115/data/instructions/ib_decree.txt).
-- IAD/ID: [общая для семейства](TestLegalUniversal_v115/TestLegalUniversal_v115/data/instructions/iad_common.txt), [IAD LSPD](TestLegalUniversal_v115/TestLegalUniversal_v115/data/instructions/iad_lspd.txt), [IAD Sheriff](TestLegalUniversal_v115/TestLegalUniversal_v115/data/instructions/iad_sheriff.txt), [ID FIB](TestLegalUniversal_v115/TestLegalUniversal_v115/data/instructions/id_fib.txt).
-- [Обращение гражданина в ОГП](TestLegalUniversal_v115/TestLegalUniversal_v115/data/instructions/ogp_appeal.txt).
-- [Общие статусы доказательств и требования к источникам](TestLegalUniversal_v115/TestLegalUniversal_v115/data/instructions/evidence_statuses.txt) — общие правила для Government и IB.
-- [Редакционный стандарт инструкций](TestLegalUniversal_v115/TestLegalUniversal_v115/data/instructions/instruction_standard.txt) — справочно, не runtime.
+- Government: [общая](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/gov_common.txt), [обращение](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/gov_review.txt), [ситуация/постановление](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/gov_decree.txt).
+- IB: [общая](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/ib_common.txt), [обращение](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/ib_review.txt), [ситуация/постановление](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/ib_decree.txt).
+- IAD/ID: [общая для семейства](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/iad_common.txt), [IAD LSPD](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/iad_lspd.txt), [IAD Sheriff](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/iad_sheriff.txt), [ID FIB](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/id_fib.txt).
+- [Обращение гражданина в ОГП](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/ogp_appeal.txt).
+- [Общие статусы доказательств и требования к источникам](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/evidence_statuses.txt) — общие правила для Government и IB.
+- [Редакционный стандарт инструкций](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/instruction_standard.txt) — справочно, не runtime.
+
+v116 также содержит fail-closed проверку полномочий для AS, отложенную нумерацию AS, предварительные наблюдения прокурора, фильтрацию диагностических данных, раздельные журналы Government/IB и dossier HTML/PDF. Подробности реализации — в [CHANGELOG v116](TestLegalUniversal_v116/TestLegalUniversal_v116/CHANGELOG_v116.md).
 
 При изменении инструкции сверять весь каталог `data/instructions/` с маршрутизацией в `instructions.py`; синхронизировать инструкцию, код/контракт и тесты, когда это необходимо. Не прикладывать редакционный стандарт к runtime-запросам.
 
 ## Сохраняющиеся правила нумерации
 
-В пользовательских материалах и runtime-инструкциях используется русское написание «Сан-Андреас». Формат базы дела `115-24-5/31` и принцип раздельных очередей Government/IB и ведомств IAD/ID сохраняются: у Government/IB номер обращения или ситуации получает номера документов `-1`, `-2` и далее; следующая база увеличивает часть после `/`, а обращение и ситуация ведутся независимо. Для IAD/ID сохраняется ведомственный префикс, например `LSCSD-IAD-115-24-5/31`, с отдельной очередью каждого ведомства. Старые записи автоматически не перенумеровываются.
+В пользовательских материалах и runtime-инструкциях используется русское написание «Сан-Андреас». Формат базы дела `115-24-5/31` и принцип раздельных очередей Government/IB и ведомств IAD/ID сохраняются как совместимый формат старых данных: следующая slash-база увеличивает часть после `/`, а обращение и ситуация ведутся независимо. Для IAD/ID сохраняется ведомственный префикс с отдельной очередью каждого ведомства. Старые записи автоматически не перенумеровываются. В v116 продолжение буквенно-цифровой серии также проверяется: база `AG-I-27` предлагает `AG-I-28`; выданные номера документов не переписываются, а невыданный отложенный AS-узел не занимает номер.
 
 ## Проверки и ограничения
 
-Для v115 полный набор pytest: **188 passed, 1 skipped, 168 subtests passed**. Также выполнены `compileall` и проверка whitespace через `git diff --check`. GUI, Windows/Nuitka-сборка, живой AI-чат, визуальная приёмка HTML и юридическая экспертиза не выполнялись.
+Для v116 полный набор pytest: **232 passed, 1 skipped, 168 subtests passed**; `python -m compileall -q .` прошёл. Исторический suite v115: **188 passed, 1 skipped, 168 subtests passed**. GUI-клики, Windows/Nuitka-сборка, живой AI-чат, визуальная приёмка HTML/PDF и юридическая экспертиза не выполнялись; исходники не считать собранным или юридически проверенным продуктом.
 
 Метаданные приложения унаследованы (`CURRENT_VERSION=2.51.18`, `RELEASE_DATE=2026-12-27`); эта дата позже даты подготовки записи и не подтверждает дату фактического выпуска. Текущий результат — архив исходников, не собранное приложение.
 
