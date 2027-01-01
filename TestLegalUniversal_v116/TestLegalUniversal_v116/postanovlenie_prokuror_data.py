@@ -4965,11 +4965,11 @@ def _extract_ai_preamble_basis(text: str) -> str:
 def _extract_ai_narrative_legal_basis(text: str) -> str:
     """Mirror explicit legal-citation sentences into the structured basis field.
 
-    Some answers put exact, PDF-attributed legal grounds in «УСТАНОВИЛ» but
-    omit the separate «Правовое основание» field. Preserve those sentences
-    verbatim as metadata; do not move them into the preamble or rewrite their
-    legal meaning. Rendering suppresses a duplicate copy when the sentences
-    are already present in the narrative.
+    Some answers put norm-citing reasoning in «УСТАНОВИЛ» but omit the
+    separate «Правовое основание» field. Preserve those sentences verbatim as
+    metadata; this extraction does not verify their source or legal accuracy,
+    move them into the preamble, or rewrite their meaning. Rendering suppresses
+    a duplicate copy when the sentences are already present in the narrative.
     """
     raw = str(text or "")
     if not raw.strip():

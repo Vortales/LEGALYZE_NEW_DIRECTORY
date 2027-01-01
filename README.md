@@ -6,7 +6,7 @@
 
 - [README приложения v116](TestLegalUniversal_v116/TestLegalUniversal_v116/README.md)
 - [CHANGELOG v116](TestLegalUniversal_v116/TestLegalUniversal_v116/CHANGELOG_v116.md)
-- [Архив исходников v116](TestLegalUniversal_v116_source.zip) — 217 файлов, 38,814,084 байта; SHA-256: `19cc0474c53974f5b7dba4ccff4fc7d9dd99671e0ea54368a8ab12f5dd9e04b2`. Архив сформирован только из v116, без материалов архива дела, кэшей и `Memphis.enc`.
+- [Архив исходников v116](TestLegalUniversal_v116_source.zip) — 217 файлов, 38,814,174 байта; SHA-256: `32635c638ae78dc5fbd5bd90f843133a44b60a5a96426f5bb73fdbc2f387d34d`. Архив сформирован только из v116, без материалов архива дела, кэшей и `Memphis.enc`.
 - AG-I-27 контрольный журнал находится локально в папке проекта и не включается в публикацию: он содержит исходные детали дела.
 - [Исторический README v115](TestLegalUniversal_v115/TestLegalUniversal_v115/README.md), [CHANGELOG v115](TestLegalUniversal_v115/TestLegalUniversal_v115/CHANGELOG_v115.md), [архив исходников v115](TestLegalUniversal_v115_source.zip), [README v114](TestLegalUniversal_v114/TestLegalUniversal_v114/README.md) и [архив v114](TestLegalUniversal_v114_source.zip) сохранены без изменений.
 
