@@ -2,7 +2,7 @@ import gov_modes
 import postanovlenie_prokuror_data as gov_documents
 
 
-def test_basis_in_reasoning_is_structured_without_moving_or_duplicating_text():
+def test_basis_in_reasoning_stays_in_narrative_without_duplication():
     first = (
         "В соответствии со статьей 8 Закона об ОГП, а также положениями "
         "главы I и главы II Регламента подачи обращений, обращение "
@@ -28,7 +28,9 @@ def test_basis_in_reasoning_is_structured_without_moving_or_duplicating_text():
     doc = gov_documents.parse_gov_answer(response, base_doc=base)
 
     assert doc is not None
-    assert doc.legal_basis == first + "\n" + second
+    assert doc.legal_basis == ""
+    assert gov_documents._extract_ai_narrative_legal_basis(doc.established) == (
+        first + "\n" + second)
     assert doc.preamble_basis == ""
     assert first in doc.facts_text() and second in doc.facts_text()
     assert doc.basis_text() == ""
@@ -38,6 +40,51 @@ def test_basis_in_reasoning_is_structured_without_moving_or_duplicating_text():
     assert "Правовая оценка и основание:" not in rendered
     assert not any("основание не указано" in issue.lower()
                    for issue in gov_documents.check_gov_document(doc))
+
+
+def test_noncontiguous_narrative_basis_sentences_are_not_rendered_again():
+    first = (
+        "В соответствии со статьей 8 Закона об ОГП обращение подлежит "
+        "принятию к производству.")
+    intervening = (
+        "Заявитель также просит проверить изложенные обстоятельства и "
+        "приложенные материалы.")
+    second = (
+        "На основании статьи 10 Закона об ОГП проводится надзорная проверка.")
+    response = (
+        "===ПОСТАНОВЛЕНИЕ===\n"
+        "Название документа: О принятии обращения\n"
+        "УСТАНОВИЛ:\n"
+        "Обращение зарегистрировано. " + first + " " + intervening + " "
+        + second + "\nПОСТАНОВИЛ:\nПринять обращение.\n"
+        "===КОНЕЦ ПОСТАНОВЛЕНИЯ===")
+
+    doc = gov_documents.parse_gov_answer(response)
+
+    assert doc is not None
+    assert doc.legal_basis == ""
+    assert doc.basis_text() == ""
+    rendered = doc.to_document_txt()
+    assert rendered.count(first) == 1
+    assert rendered.count(intervening) == 1
+    assert rendered.count(second) == 1
+    assert "Правовая оценка и основание:" not in rendered
+
+
+def test_only_basis_sentences_already_in_facts_are_suppressed():
+    repeated = "В соответствии со статьей 8 Закона об ОГП принимается обращение."
+    additional = "Часть 1 статьи 10 того же Закона определяет надзорные полномочия."
+    doc = gov_documents.PostanovlenieProkurora(
+        established=repeated,
+        legal_basis=repeated + "\n" + additional,
+    )
+
+    unique_basis = additional.rstrip(".")
+    assert doc.basis_text() == unique_basis
+    rendered = doc.to_document_txt()
+    assert rendered.count(repeated) == 1
+    assert rendered.count(unique_basis) == 1
+    assert "Правовая оценка и основание: " + unique_basis in rendered
 
 
 def test_narrative_reference_without_explicit_legal_basis_cue_is_not_promoted():
@@ -70,6 +117,10 @@ def test_structural_basis_fallback_is_shared_by_all_four_modes():
         doc = gov_documents.parse_gov_answer(response, base_doc=base)
 
         assert doc is not None
-        assert doc.legal_basis == citation
+        assert doc.legal_basis == ""
+        assert gov_documents._extract_ai_narrative_legal_basis(
+            doc.established) == citation
         assert citation in doc.facts_text()
-        assert doc.to_document_txt().count(citation) == 1
+        rendered = doc.to_document_txt()
+        assert rendered.count(citation) == 1
+        assert "Правовая оценка и основание:" not in rendered

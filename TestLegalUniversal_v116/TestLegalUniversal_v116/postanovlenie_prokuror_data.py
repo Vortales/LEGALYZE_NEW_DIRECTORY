@@ -3335,11 +3335,25 @@ class PostanovlenieProkurora:
             parts.append(self.get("violation_act"))
         legal = self.get("legal_basis")
         established = self.facts_text()
-        if legal and _key(legal) and _key(legal) in _key(established):
-            # A verbatim basis sentence extracted from «УСТАНОВИЛ» is stored
-            # in the structured field for validation/history, but is already
-            # printed there. Do not duplicate the same wording in the form.
-            legal = ""
+        if legal and established:
+            # AI-derived legal_basis can contain several citation-bearing
+            # sentences copied from different places in «УСТАНОВИЛ». Compare
+            # each sentence independently; comparing the whole combined field
+            # misses those non-contiguous excerpts and prints them a second time.
+            protected = re.sub(
+                r"\b(ст|ч|п|гл|пп|чч)\.",
+                lambda match: match.group(1) + "\ue000", str(legal),
+                flags=re.IGNORECASE)
+            basis_sentences = re.split(r"(?<=[.!?])\s+|\n+", protected)
+            established_key = _key(established)
+            unique_sentences = []
+            for sentence in basis_sentences:
+                sentence = sentence.replace("\ue000", ".").strip()
+                sentence_key = _key(sentence)
+                if not sentence_key or sentence_key in established_key:
+                    continue
+                unique_sentences.append(sentence)
+            legal = "\n".join(unique_sentences)
         if legal:
             # v51 (п.1): «Нормативное основание» из ответа ИИ — несколько
             # норм через «;». Раньше вся строка печаталась одним куском, и
@@ -4963,13 +4977,13 @@ def _extract_ai_preamble_basis(text: str) -> str:
 
 
 def _extract_ai_narrative_legal_basis(text: str) -> str:
-    """Mirror explicit legal-citation sentences into the structured basis field.
+    """Find citation-bearing reasoning for validation, without promoting it.
 
-    Some answers put norm-citing reasoning in «УСТАНОВИЛ» but omit the
-    separate «Правовое основание» field. Preserve those sentences verbatim as
-    metadata; this extraction does not verify their source or legal accuracy,
-    move them into the preamble, or rewrite their meaning. Rendering suppresses
-    a duplicate copy when the sentences are already present in the narrative.
+    Some answers put norm-citing reasoning in «УСТАНОВИЛ» but omit a separate
+    basis field. Keep that reasoning in its original narrative location; this
+    helper only detects it for structural validation and does not verify its
+    source or legal accuracy. It must not populate the printable `legal_basis`
+    field or create a second rendered block.
     """
     raw = str(text or "")
     if not raw.strip():
@@ -5256,11 +5270,6 @@ def parse_gov_answer(answer_text: str, base_doc: PostanovlenieProkurora | None =
                 "до проверки и восстановления текста.")
         established = clean_established(raw_established)
         doc.established = fix_gov_typos(established)
-        if not doc.get("legal_basis"):
-            # The model occasionally follows the requested legal citation in
-            # its reasoning but omits the dedicated field. Mirror only exact
-            # citation-bearing sentences; do not infer or alter a norm.
-            doc.legal_basis = _extract_ai_narrative_legal_basis(doc.established)
     if free_lines:
         joined = "\n".join(free_lines).strip()
         if not doc.get("situation"):
@@ -5449,6 +5458,10 @@ def check_gov_document(doc: PostanovlenieProkurora) -> list:
     legal_basis = " ".join(str(doc.get(key) or "") for key in
                             ("legal_basis", "violation_act", "violation_clause",
                              "preamble_basis")).strip()
+    # Citation-bearing reasoning may live only in «УСТАНОВИЛ». Count it for
+    # the structural warning, but leave the printable field empty so it stays
+    # in its original location and is not repeated as a separate basis block.
+    legal_basis += " " + _extract_ai_narrative_legal_basis(doc.established)
     legal_conclusion_marks = ("отказать", "привлечь", "признать", "возбудить",
                               "назначить", "прекратить", "переадресовать",
                               "обжал", "санкц", "взыскан", "нарушил", "нарушение")
