@@ -43,7 +43,8 @@ def _long_decree():
     )
 
 
-def test_continuous_render_reflows_a_multipage_document_without_page_counters(tmp_path):
+def test_continuous_render_reflows_a_multipage_document_without_page_counters(
+        tmp_path, monkeypatch):
     assets = doc_render.DocAssets(base_dir=APP_DIR)
     doc = _long_decree()
     pages = doc_render.render_document(doc, assets, continuous=False)
@@ -54,12 +55,24 @@ def test_continuous_render_reflows_a_multipage_document_without_page_counters(tm
         for page in pages:
             page.close()
 
+    watermark_calls = []
+    original_watermark = doc_render._watermark
+
+    def record_watermark(page, path, opacity=0.10, center_y=None):
+        watermark_calls.append((page.height, center_y))
+        return original_watermark(page, path, opacity=opacity, center_y=center_y)
+
+    monkeypatch.setattr(doc_render, "_watermark", record_watermark)
     continuous = doc_render.render_document(doc, assets, continuous=True)
     try:
         assert len(continuous) == 1
         assert continuous[0].width == doc_render.PAGE_W
         assert continuous[0].height > doc_render.PAGE_H
         assert continuous[0].height < regular_height
+        provisional, final = watermark_calls[-2:]
+        assert provisional[1] is None
+        assert final[1] == continuous[0].height // 2
+        assert provisional[0] > continuous[0].height
         paths = doc_render.save_pages(
             continuous, tmp_path, "long-decree", numbered=True,
             mode=png_output.PNG_MODE_CONTINUOUS)

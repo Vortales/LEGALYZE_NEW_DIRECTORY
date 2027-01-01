@@ -873,12 +873,15 @@ def _paste_logo(page: Image.Image, path: Path | None, size: int, center_x: int, 
     return bottom
 
 
-def _watermark(page: Image.Image, path: Path | None, opacity: float = 0.10) -> None:
+def _watermark(page: Image.Image, path: Path | None, opacity: float = 0.10,
+               center_y: int | None = None) -> None:
     """Бледный герб-«водяной знак» по центру листа.
 
     Полупрозрачность считается от «темноты» пикселя: белые части герба
     (и его фон) полностью прозрачны, поэтому на бланке не появляется
-    серый прямоугольник — видна только сама эмблема.
+    серый прямоугольник — видна только сама эмблема. Для непрерывного PNG
+    `center_y` задаётся по уже рассчитанной высоте финального холста, а не
+    по увеличенному резервному полотну для предварительной раскладки.
     """
     logo = load_asset(path)
     if logo is None:
@@ -898,10 +901,12 @@ def _watermark(page: Image.Image, path: Path | None, opacity: float = 0.10) -> N
     )
     watermark = Image.new("RGBA", logo.size, (70, 78, 96, 255))
     watermark.putalpha(alpha)
+    target_center_y = (current_page_height() // 2 if center_y is None
+                       else int(center_y))
     page.alpha_composite(
         watermark,
         ((PAGE_W - logo.width) // 2,
-         (current_page_height() - logo.height) // 2),
+         target_center_y - logo.height // 2),
     )
 
 
@@ -1123,9 +1128,10 @@ def diag_silent() -> None:
         pass
 
 
-def _new_page(assets: DocAssets) -> Image.Image:
+def _new_page(assets: DocAssets,
+              watermark_center_y: int | None = None) -> Image.Image:
     page = Image.new("RGBA", (PAGE_W, current_page_height()), (255, 255, 255, 255))
-    _watermark(page, assets.coat)
+    _watermark(page, assets.coat, center_y=watermark_center_y)
     return page
 
 
@@ -1386,7 +1392,8 @@ def _draw_continuous_footer(page, draw, doc, assets: DocAssets) -> int:
     return max(footer_top + stamp_size, line_y + 56) + 48
 
 
-def _render_document_layout(doc, assets: DocAssets, *, continuous: bool = False) -> list:
+def _render_document_layout(doc, assets: DocAssets, *, continuous: bool = False,
+                            watermark_center_y: int | None = None) -> list:
     """Render the decree layout using the active page-height context."""
     # Прокурорский бланк определяется собственным полем нумерации.
     # `facts_text()` есть и у IAD/ID: с v87 оно содержит раздел «УСТАНОВИЛ»
@@ -1406,7 +1413,7 @@ def _render_document_layout(doc, assets: DocAssets, *, continuous: bool = False)
         if callable(select):
             assets = select()
     pages: list = []
-    page = _new_page(assets)
+    page = _new_page(assets, watermark_center_y)
     draw = ImageDraw.Draw(page)
     y = _draw_header(page, draw, doc, assets)
 
@@ -1615,7 +1622,23 @@ def render_document(doc, assets: DocAssets | None = None,
     page_height = page_count * PAGE_H + 600
     token = _PAGE_HEIGHT_OVERRIDE.set(page_height)
     try:
-        result = _render_document_layout(doc, assets, continuous=True)
+        # The measured page count reserves extra canvas height for the flowing
+        # footer, but the final continuous PNG is cropped to actual content.
+        # Center on that final crop, not the larger temporary canvas, otherwise
+        # the watermark drifts down on documents that reflow substantially.
+        provisional = _render_document_layout(doc, assets, continuous=True)
+        try:
+            watermark_center_y = (provisional[0].height // 2
+                                  if provisional else page_height // 2)
+        finally:
+            for page in provisional:
+                try:
+                    page.close()
+                except Exception:
+                    pass
+        result = _render_document_layout(
+            doc, assets, continuous=True,
+            watermark_center_y=watermark_center_y)
     finally:
         _PAGE_HEIGHT_OVERRIDE.reset(token)
     return result
