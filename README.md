@@ -2,48 +2,52 @@
 
 ## Актуальная рабочая копия
 
-Текущая версия исходников в этой ветке — **TestLegalUniversal v116**, отдельная копия на базе v115. Исторические версии v115 и старше не перезаписывались. v116 — исходники, а не проверенная Windows/Nuitka-сборка.
+Текущая версия исходников в этой ветке — **TestLegalUniversal v117**, отдельная копия на базе v116. Каталоги v116 и старше не перезаписывались. v117 — исходники, а не проверенная Windows/Nuitka-сборка.
 
-- [README приложения v116](TestLegalUniversal_v116/TestLegalUniversal_v116/README.md)
-- [CHANGELOG v116](TestLegalUniversal_v116/TestLegalUniversal_v116/CHANGELOG_v116.md)
-- [Архив исходников v116](TestLegalUniversal_v116_source.zip) — 218 файлов, 38,849,850 байт; SHA-256: `c1d87d21b607a615d538b8f360e6493e3578c4f17aa6ce4dcfb7590f90502192`. Архив сформирован только из v116, без материалов архива дела, кэшей и `Memphis.enc`.
-- AG-I-27 контрольный журнал находится локально в папке проекта и не включается в публикацию: он содержит исходные детали дела.
-- [Исторический README v115](TestLegalUniversal_v115/TestLegalUniversal_v115/README.md), [CHANGELOG v115](TestLegalUniversal_v115/TestLegalUniversal_v115/CHANGELOG_v115.md), [архив исходников v115](TestLegalUniversal_v115_source.zip), [README v114](TestLegalUniversal_v114/TestLegalUniversal_v114/README.md) и [архив v114](TestLegalUniversal_v114_source.zip) сохранены без изменений.
+- [README приложения v117](TestLegalUniversal_v117/TestLegalUniversal_v117/README.md)
+- [CHANGELOG v117](TestLegalUniversal_v117/TestLegalUniversal_v117/CHANGELOG_v117.md)
+- [Архив исходников v117](TestLegalUniversal_v117_source.zip) — 207 файлов, 31,159,474 байта; SHA-256: `19b2f39b51b900df6c7248b585d0926d73227d429c73d5f8cad9366f092c4d7d`. Архив включает только исходники v117 и рабочую записку; материалы дела, логи, кэши и `Memphis.enc` исключены.
+- [Отчёт по исправлениям](Отчет_исправления_архива_v117.md).
+- Контрольные журналы AG-I-27 и материалы дела не включаются в архив исходников v117. Исторические версии уже присутствуют в ветке и не перезаписывались.
 
-## Существенные изменения v115
+## Исправления v117 по архивному разбору
+
+Преамбула печатает ID заявителя из поля `applicant_id`; исправлены шаблон даты самостоятельной ситуации IB и нормализация написания «Сан-Андреас». Индикатор выбранной аудиокоманды виден на фазах записи, финализации и загрузки; preflight-пробы composer повторяются ограниченное число раз при временном сбое CDP. Подробности и пределы доказательств — в [CHANGELOG v117](TestLegalUniversal_v117/TestLegalUniversal_v117/CHANGELOG_v117.md).
+
+## Существенные изменения v115 (историческая версия)
 
 Итоговое дело разделяет нейтральные процессуальные решения и условное обвинительное заключение. Раздел V содержит решения по каждой ветви; VI появляется только для завершённой и явно подтверждённой уголовной ветви, подготовленной к направлению по применимой процедуре. Доказательства занимают VI без заключения и VII при его наличии. Административная ветвь не получает отдельный протокол или аналог обвинительного заключения. В смешанном деле заключение относится только к уголовной ветви, а доказательства обеих ветвей сохраняют происхождение. Общий финальный HTML-путь поддерживает Government и IB с сохранением оформления режима.
 
 Старые данные v114 совместимы: прежнее поле/заголовок V остаётся нейтральными решениями и не становится автоматически обвинительным заключением. В шаблоне обвинительного заключения предусмотрено «УТВЕРЖДАЮ» в начале, подпись составителя итогового HTML остаётся в конце.
 
-## Runtime-инструкции v116
+## Runtime-инструкции v117
 
 `instruction_standard.txt` — редакционный стандарт автора, **не runtime-файл** и не прикладывается приложением к запросам. Актуальные runtime-инструкции перечислены по семействам:
 
-- Government: [общая](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/gov_common.txt), [обращение](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/gov_review.txt), [ситуация/постановление](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/gov_decree.txt).
-- IB: [общая](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/ib_common.txt), [обращение](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/ib_review.txt), [ситуация/постановление](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/ib_decree.txt).
-- IAD/ID: [общая для семейства](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/iad_common.txt), [IAD LSPD](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/iad_lspd.txt), [IAD Sheriff](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/iad_sheriff.txt), [ID FIB](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/id_fib.txt).
-- [Обращение гражданина в ОГП](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/ogp_appeal.txt).
-- [Общие статусы доказательств и требования к источникам](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/evidence_statuses.txt) — общие правила для Government и IB.
-- [Редакционный стандарт инструкций](TestLegalUniversal_v116/TestLegalUniversal_v116/data/instructions/instruction_standard.txt) — справочно, не runtime.
+- Government: [общая](TestLegalUniversal_v117/TestLegalUniversal_v117/data/instructions/gov_common.txt), [обращение](TestLegalUniversal_v117/TestLegalUniversal_v117/data/instructions/gov_review.txt), [ситуация/постановление](TestLegalUniversal_v117/TestLegalUniversal_v117/data/instructions/gov_decree.txt).
+- IB: [общая](TestLegalUniversal_v117/TestLegalUniversal_v117/data/instructions/ib_common.txt), [обращение](TestLegalUniversal_v117/TestLegalUniversal_v117/data/instructions/ib_review.txt), [ситуация/постановление](TestLegalUniversal_v117/TestLegalUniversal_v117/data/instructions/ib_decree.txt).
+- IAD/ID: [общая для семейства](TestLegalUniversal_v117/TestLegalUniversal_v117/data/instructions/iad_common.txt), [IAD LSPD](TestLegalUniversal_v117/TestLegalUniversal_v117/data/instructions/iad_lspd.txt), [IAD Sheriff](TestLegalUniversal_v117/TestLegalUniversal_v117/data/instructions/iad_sheriff.txt), [ID FIB](TestLegalUniversal_v117/TestLegalUniversal_v117/data/instructions/id_fib.txt).
+- [Обращение гражданина в ОГП](TestLegalUniversal_v117/TestLegalUniversal_v117/data/instructions/ogp_appeal.txt).
+- [Общие статусы доказательств и требования к источникам](TestLegalUniversal_v117/TestLegalUniversal_v117/data/instructions/evidence_statuses.txt) — общие правила для Government и IB.
+- [Редакционный стандарт инструкций](TestLegalUniversal_v117/TestLegalUniversal_v117/data/instructions/instruction_standard.txt) — справочно, не runtime.
 
-v116 также содержит fail-closed проверку полномочий для AS, отложенную нумерацию AS, предварительные наблюдения прокурора, фильтрацию диагностических данных, раздельные журналы Government/IB и dossier HTML/PDF. Подробности реализации — в [CHANGELOG v116](TestLegalUniversal_v116/TestLegalUniversal_v116/CHANGELOG_v116.md).
+v117 также содержит fail-closed проверку полномочий для AS, отложенную нумерацию AS, предварительные наблюдения прокурора, фильтрацию диагностических данных, раздельные журналы Government/IB и dossier HTML/PDF. Подробности реализации — в [CHANGELOG v117](TestLegalUniversal_v117/TestLegalUniversal_v117/CHANGELOG_v117.md).
 
 При изменении инструкции сверять весь каталог `data/instructions/` с маршрутизацией в `instructions.py`; синхронизировать инструкцию, код/контракт и тесты, когда это необходимо. Не прикладывать редакционный стандарт к runtime-запросам.
 
 ## Сохраняющиеся правила нумерации
 
-В пользовательских материалах и runtime-инструкциях используется русское написание «Сан-Андреас». Формат базы дела `115-24-5/31` и принцип раздельных очередей Government/IB и ведомств IAD/ID сохраняются как совместимый формат старых данных: следующая slash-база увеличивает часть после `/`, а обращение и ситуация ведутся независимо. Для IAD/ID сохраняется ведомственный префикс с отдельной очередью каждого ведомства. Старые записи автоматически не перенумеровываются. В v116 продолжение буквенно-цифровой серии также проверяется: база `AG-I-27` предлагает `AG-I-28`; выданные номера документов не переписываются, а невыданный отложенный AS-узел не занимает номер.
+В пользовательских материалах и runtime-инструкциях используется русское написание «Сан-Андреас». Формат базы дела `115-24-5/31` и принцип раздельных очередей Government/IB и ведомств IAD/ID сохраняются как совместимый формат старых данных: следующая slash-база увеличивает часть после `/`, а обращение и ситуация ведутся независимо. Для IAD/ID сохраняется ведомственный префикс с отдельной очередью каждого ведомства. Старые записи автоматически не перенумеровываются. В v117 продолжение буквенно-цифровой серии также проверяется: база `AG-I-27` предлагает `AG-I-28`; выданные номера документов не переписываются, а невыданный отложенный AS-узел не занимает номер.
 
 ## Проверки и ограничения
 
-Для v116 полный набор pytest: **236 passed, 1 skipped, 168 subtests passed**; `python -m compileall -q .` прошёл. Исторический suite v115: **188 passed, 1 skipped, 168 subtests passed**. GUI-клики, Windows/Nuitka-сборка, живой AI-чат, визуальная приёмка HTML/PDF и юридическая экспертиза не выполнялись; исходники не считать собранным или юридически проверенным продуктом.
+Для v117 полный набор pytest: **248 passed, 1 skipped, 168 subtests passed**; `python -m compileall -q .` прошёл. Исторический suite v115: **188 passed, 1 skipped, 168 subtests passed**. GUI-клики, Windows/Nuitka-сборка, живой AI-чат, визуальная приёмка HTML/PDF и юридическая экспертиза не выполнялись; исходники не считать собранным или юридически проверенным продуктом.
 
 Метаданные приложения унаследованы (`CURRENT_VERSION=2.51.18`, `RELEASE_DATE=2026-12-27`); эта дата позже даты подготовки записи и не подтверждает дату фактического выпуска. Текущий результат — архив исходников, не собранное приложение.
 
 ## История
 
-Предыдущие версии и архивы остаются самостоятельными историческими копиями. Например, [исходники v114](TestLegalUniversal_v114/TestLegalUniversal_v114/README.md) и [архив v114](TestLegalUniversal_v114_source.zip) не заменены v115.
+Исторические версии v116 и ниже остаются в ветке без изменений. Этот коммит добавляет отдельную версию v117 и её архив исходников.
 
 ## Обязательная актуализация этого README
 
